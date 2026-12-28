@@ -1,0 +1,152 @@
+{
+ "product_filters": [],
+ "products": [
+  {
+   "asin": "B0CFYLNWGG",
+   "authors": [
+    {
+     "asin": "B002XLHS8Q",
+     "name": "Adrian Tchaikovsky"
+    }
+   ],
+   "category_ladders": [
+    {
+     "ladder": [
+      {
+       "id": "19378442031",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "19378464031",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "19378471031",
+       "name": "First Contact"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "19378442031",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "19378464031",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "19378473031",
+       "name": "Genetic Engineering"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "19378442031",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "19378464031",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "19378474031",
+       "name": "Hard Science Fiction"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "19378442031",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "19378464031",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "19378479031",
+       "name": "Space Exploration"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "19378442031",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "19378464031",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "19378480031",
+       "name": "Space Opera"
+      }
+     ],
+     "root": "Genres"
+    }
+   ],
+   "content_delivery_type": "MultiPartBook",
+   "content_type": "Product",
+   "editorial_reviews": [
+    "‘This is what it's like to be sentenced to Transportation in a fictional futuristic world . . .<b> The regularity with which Tchaikovsky delivers great books is astounding. Highly recommended</b> (Tade Thompson, author of <i>Rosewater</i>)",
+    "<i>Alien Clay</i> is convincing, compelling on human and cosmic levels, and<b> unputdownable. With work like this, Adrian Tchaikovsky is fast becoming the voice of his generation in British SF</b> (Stephen Baxter, author of <i>Proxima</i>)",
+    "<b>One of our finest writers of SF right now . . . </b>an excellent story told with Adrian's trademark skill and flair (James Oswald, author of the Inspector McLean series)",
+    "A hell prison on a hell planet with a thrilling, important message: only connect. Adrian's firing on all cylinders in this one (Ian McDonald, author of <i>New Moon</i>)",
+    "<b>Is Tchaikovsky propping up the science fiction industry single-handedly?</b> He is so prolific and reliably excellent that I think he might be",
+    "Restlessly brainy and<b> utterly involving</b>, <b><i>Alien Clay</i> is as morally engaged as <i>1984 </i>and as immersive as <i>Avatar</i></b>",
+    "[Adrian Tchaikovsky] has created <b>a wonderfully strange new world</b> as the basis for an intriguing puzzle with plenty of thrills",
+    "<b>Imaginative, horrifying and always amusing</b>, it's the perfect gateway into what makes Tchaikovsky great.",
+    "<b>[A] brilliant, gripping standalone novel</b>, which reconstitutes numerous familiar SF tropes to create something thought-provoking, unexpected and at times unsettlingly weird"
+   ],
+   "format_type": "unabridged",
+   "has_children": true,
+   "is_adult_product": false,
+   "is_listenable": true,
+   "is_purchasability_suppressed": false,
+   "is_vvab": false,
+   "issue_date": "2024-03-28",
+   "language": "english",
+   "merchandising_summary": "They travelled into the unknown and left themselves behind . . . Alien Clay is a thrilling tale of alien encounter – from the acclaimed Arthur C. Clar...",
+   "narrators": [
+    {
+     "name": "Ben Allen"
+    }
+   ],
+   "product_images": {
+    "2400": "https://m.media-amazon.com/images/I/91QDz-WyfyL._SL2400_.jpg",
+    "500": "https://m.media-amazon.com/images/I/51F9ooWQRqL._SL500_.jpg"
+   },
+   "publication_datetime": "2024-03-28T08:00:00Z",
+   "publisher_name": "Tor",
+   "publisher_summary": "<p><b>They travelled into the unknown and left themselves behind . . .</b><br /><br /><b><i>Alien Clay</i> is a thrilling tale of alien encounter – fr...</p>",
+   "release_date": "2024-03-28",
+   "runtime_length_min": 835,
+   "sku": "BK_MACM_003031UK",
+   "sku_lite": "BK_MACM_003031",
+   "subtitle": "An incredible science fiction tale of first contact with the unknown, shortlisted for Best Novel at the Hugo Awards",
+   "title": "Alien Clay"
+  }
+ ],
+ "response_groups": [
+  "product_desc",
+  "always-returned",
+  "product_extended_attrs",
+  "contributors",
+  "series",
+  "media",
+  "category_ladders",
+  "product_attrs"
+ ],
+ "total_results": 1
+}

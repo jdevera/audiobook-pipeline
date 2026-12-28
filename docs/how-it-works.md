@@ -1,0 +1,58 @@
+# How abp works
+
+`abp` is a Go program that runs FFmpeg for audio, mp4chaps for chapters, AtomicParsley for tags and covers, and `parakeet-cli` from whisper.cpp for speech recognition.
+
+## Stages
+
+Commands accept a stage's number or its name.
+
+| # | Stage | What it does |
+|---|---|---|
+| 010 | Intake | Copies the source, checks each file and works out the playing order |
+| 020 | Transform | Joins or converts the files to one M4B, or keeps the original if it is already one |
+| 030 | Gather | Downloads matching editions, chapter lists and covers from Audible and Audnexus |
+| 040 | Match | Proposes an edition, details and cover, and waits for approval |
+| 050 | Chapters | Listens for each heading, proposes chapter marks, and waits for approval |
+| 060 | Ready check | Checks for missing details, chapters outside the book and duplicates |
+| 070 | Embed | Writes the tags, chapters and cover, reads them back, and compares the audio with the original |
+| 080 | Import | Moves the book into the library |
+| 090 | Publish | Asks Plex and Audiobookshelf to scan the book, and compares what they show |
+
+A stage that needs an answer sets the book to `NEEDS YOU` and gives the reason. With `ABP_AUTO_APPROVE`, Match and Chapters continue without approval when they have no doubts.
+
+When you change something, `abp` runs the affected stages again. It asks for approval again only if the result you approved has changed.
+
+## Files
+
+    ROOT/
+      inbox/            books for `abp serve` to process
+      working/          one folder per unfinished book
+      returned/         moved sources of cancelled books
+    LIBRARY/
+      Author/
+        author.json
+        author.jpg
+        Year - Title/
+          Title.m4b
+          cover.jpg
+          audiobook.json
+          pipeline.log
+          extras/       PDFs, EPUBs and other pictures
+
+`audiobook.json` holds the details and chapters. For a book in `working/`, it is the master copy. After import, the SQLite database is the master copy and `audiobook.json` is generated from it.
+
+`pipeline.log` has one line per event. The last line shows the book's current state.
+
+`audiobook.json` keeps every series a book belongs to, with its number in each. The M4B tags hold the first one.
+
+## Audio
+
+`abp` decodes the files into one stream and encodes it once, so there are no gaps at the joins. AAC files with the same format are joined without re-encoding. If at least 90% of the playing time is mono, the result is mono.
+
+The encoder is the first of `libfdk_aac`, `aac_at` (macOS) and `aac` that your FFmpeg supports. The Docker image has `aac`.
+
+## Hooks
+
+You can run your own programs before or after any stage. Put them in a folder named after the stage, such as `hooks/040-match/after/`, and point `ABP_HOOKS` at `hooks`. They run in name order. Each one receives the book's working folder, and can continue, ask for approval with a message, or fail.
+
+The repository includes one hook, which checks the chosen cover for Audible's corner banner.

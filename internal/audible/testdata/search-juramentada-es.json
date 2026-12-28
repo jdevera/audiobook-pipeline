@@ -1,0 +1,111 @@
+{
+ "product_filters": [],
+ "products": [
+  {
+   "asin": "B09GWH4DRN",
+   "authors": [
+    {
+     "asin": "B001IGFHW6",
+     "name": "Brandon Sanderson"
+    },
+    {
+     "name": "Manuel Viciano Delibano - translator"
+    }
+   ],
+   "category_ladders": [
+    {
+     "ladder": [
+      {
+       "id": "18059299031",
+       "name": "Ciencia ficción y fantasía"
+      },
+      {
+       "id": "18059582031",
+       "name": "Fantasía"
+      },
+      {
+       "id": "18059583031",
+       "name": "Acción y aventura"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "18059299031",
+       "name": "Ciencia ficción y fantasía"
+      },
+      {
+       "id": "18059582031",
+       "name": "Fantasía"
+      },
+      {
+       "id": "18059587031",
+       "name": "Epopeyas"
+      }
+     ],
+     "root": "Genres"
+    }
+   ],
+   "content_delivery_type": "MultiPartBook",
+   "content_type": "Product",
+   "format_type": "unabridged",
+   "has_children": true,
+   "is_adult_product": false,
+   "is_listenable": true,
+   "is_purchasability_suppressed": false,
+   "is_vvab": false,
+   "issue_date": "2021-11-25",
+   "language": "spanish",
+   "merchandising_summary": "<p>La humanidad se enfrenta a una nueva Desolación con el regreso de los Portadores del Vacío, un enemigo tan grande en número como en sed de venganza....</p>",
+   "narrators": [
+    {
+     "name": "Esther Solans"
+    },
+    {
+     "name": "Francesc Belda"
+    }
+   ],
+   "product_images": {
+    "2400": "https://m.media-amazon.com/images/I/91d8t-BMrmL._SL2400_.jpg",
+    "500": "https://m.media-amazon.com/images/I/51qXCqVf+ZL._SL500_.jpg"
+   },
+   "publication_datetime": "2021-11-25T09:00:00Z",
+   "publication_name": "The Cosmere (Spanish Edition)",
+   "publisher_name": "Penguin Random House Audio",
+   "publisher_summary": "<p><b><i>Juramentada</i> es la aclamada continuación de <i>El camino de los reyes</i> y de <i>Palabras radiantes </i>, y tercera parte de la decalogía...</p>",
+   "release_date": "2021-11-25",
+   "runtime_length_min": 3458,
+   "series": [
+    {
+     "asin": "B08NR5T7MB",
+     "sequence": "3",
+     "title": "El Archivo de las Tormentas",
+     "url": "/pd/El-Archivo-de-las-Tormentas-Audiolibro/B08NR5T7MB"
+    },
+    {
+     "asin": "B08CZWGB5R",
+     "sequence": "",
+     "title": "The Cosmere (Spanish Edition)",
+     "url": "/pd/The-Cosmere-Spanish-Edition-Audiolibro/B08CZWGB5R"
+    }
+   ],
+   "sku": "BK_RHSP_002749ES",
+   "sku_lite": "BK_RHSP_002749",
+   "subtitle": "El Archivo de las Tormentas 3",
+   "title": "Juramentada"
+  }
+ ],
+ "response_groups": [
+  "product_desc",
+  "always-returned",
+  "product_extended_attrs",
+  "contributors",
+  "series",
+  "media",
+  "category_ladders",
+  "product_attrs"
+ ],
+ "total_results": 1
+}

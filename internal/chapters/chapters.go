@@ -1,0 +1,258 @@
+package chapters
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/media"
+	"github.com/jdevera/audiobook-pipeline/internal/speech"
+)
+
+type Stage struct {
+	Tools       media.Tools
+	Listener    speech.Listener
+	Open        func(context.Context, func(string)) (speech.Listener, error)
+	Pauses      func(context.Context, string, float64, float64) ([]media.Pause, error)
+	AutoApprove bool
+}
+
+func (Stage) Number() book.Stage { return book.ChaptersStage }
+func (s Stage) listening() bool  { return s.Listener != nil || s.Open != nil }
+func edition(d *book.Document) *book.Edition {
+	if d.Details == nil || d.Details.Audible == nil {
+		return nil
+	}
+	for i, e := range d.Editions {
+		if e.ASIN == d.Details.Audible.ASIN && e.Store == d.Details.Audible.Store {
+			return &d.Editions[i]
+		}
+	}
+	return nil
+}
+func (s Stage) Inputs(d *book.Document) string {
+	var names []string
+	for _, f := range d.Source.Files {
+		names = append(names, f.Path)
+	}
+	data, _ := json.Marshal(struct {
+		Rules        int
+		Audio        *book.Audio
+		Source       *book.Chapters
+		Edition      *book.Edition
+		Names        []string
+		Correction   string
+		Listen, Auto bool
+	}{14, d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
+	return string(data)
+}
+func doubt(c *book.FinalChapter, reason string) {
+	if reason == "" {
+		return
+	}
+	if c.Doubt != "" {
+		c.Doubt += ". "
+	}
+	c.Doubt += reason
+}
+func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+	result, err := s.run(ctx, dir, d, approved, note)
+	var unavailable listeningError
+	if errors.As(err, &unavailable) && ctx.Err() == nil {
+		d.FinalChapters = nil
+		return book.Result{Outcome: book.NeedsYou, Message: unavailable.Error()}, nil
+	}
+	return result, err
+}
+
+func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+	if approved && d.FinalChapters != nil {
+		return book.Result{Outcome: book.Done, Message: summary(d.FinalChapters, 0)}, nil
+	}
+	if d.Audio == nil || !filepath.IsLocal(d.Audio.File) {
+		return book.Result{}, errors.New("missing audio")
+	}
+	path := filepath.Join(dir, d.Audio.File)
+	l := locator{Stage: s, ctx: ctx, path: path, duration: d.Audio.Duration, note: note}
+	if l.Pauses == nil {
+		l.Pauses = s.Tools.Pauses
+	}
+	if err := l.load(); err != nil {
+		return book.Result{}, err
+	}
+	moved := 0
+	chosen, err := l.choose(d)
+	if err != nil {
+		return book.Result{}, err
+	}
+	origin, list := chosen.origin, chosen.list
+	result := &book.FinalChapters{Origin: origin}
+	var unnamed []int
+	var clipped []int
+	var numbered bool
+	shift := 0.0
+	upperOffset := max(0, chosen.difference)
+	for i, ch := range list {
+		if err = ctx.Err(); err != nil {
+			return book.Result{}, err
+		}
+		mark := book.FinalChapter{Chapter: ch}
+		l.bounds(list, i, upperOffset)
+		if i > 0 {
+			l.lower = result.List[i-1].Start
+		}
+		if i == 0 {
+			if origin == "whole_book" {
+				doubt(&mark, "one chapter for the whole book")
+			}
+			if !s.listening() {
+				doubt(&mark, "listening is off, so the marks are unchecked")
+			}
+		}
+		if i == 0 && ch.Start != 0 {
+			doubt(&mark, "the first mark must start at zero")
+		}
+		if chosen.difference == 0 && (ch.Start < 0 || ch.Start >= d.Audio.Duration) {
+			doubt(&mark, "mark outside the book")
+		} else {
+			h := ParseHeading(ch.Title)
+			var f found
+			if chosen.difference != 0 {
+				at := ch.Start + shift
+				if at <= l.lower || at >= l.upper {
+					at = ch.Start
+				}
+				f, err = l.wide(at, chosen.difference, h)
+				if f.Score >= .6 && ch.Start > 0 {
+					shift = f.Start - ch.Start
+					upperOffset = max(0, shift)
+				}
+				if f.Start < 0 || f.Start >= d.Audio.Duration {
+					doubt(&mark, "mark outside the book")
+				}
+			} else {
+				f, err = l.near(ch.Start, h, origin == "imported")
+			}
+			if err != nil {
+				return book.Result{}, err
+			}
+			if i > 0 && (f.Start <= l.lower || f.Start >= l.upper) {
+				f.Start, f.Lead = ch.Start, 0
+				doubt(&mark, "heading outside neighbouring marks")
+			}
+			if i > 0 {
+				prev := &result.List[i-1]
+				shared := prev.Lead > 0 && math.Abs(prev.Start+prev.Lead-f.Start-f.Lead) < .001
+				if !shared && prev.Start != list[i-1].Start && f.Score < .6 && ch.Start-list[i-1].Start < 8 {
+					score, _ := Hear(prev.Heard, h)
+					shared = score >= .6
+				}
+				if !shared && f.Lead > 0 && f.Start != ch.Start && prev.Doubt != "" && ch.Start-list[i-1].Start < 8 {
+					score, _ := Hear(f.Heard, ParseHeading(list[i-1].Title))
+					shared = score >= .6
+				}
+				if shared {
+					if prev.Start != list[i-1].Start {
+						moved--
+					}
+					prev.Start, prev.Lead = list[i-1].Start, 0
+					f.Start, f.Lead = ch.Start, 0
+					doubt(prev, "shared heading")
+					doubt(&mark, "shared heading")
+				}
+			}
+			mark.Start, mark.Lead, mark.Heard = f.Start, f.Lead, f.Heard
+			if f.clipped {
+				clipped = append(clipped, i)
+			}
+			numbered = numbered || f.numbered
+			if mark.Start != ch.Start {
+				moved++
+			}
+			placeholder := origin != "imported" && placeholderName(ch, d)
+			if placeholder {
+				if title := announcedNumber(f.Heard); title != "" {
+					if mark.SourceTitle == "" {
+						mark.SourceTitle = ch.Title
+					}
+					mark.Title = title
+				}
+			}
+			if !h.Silent {
+				if s.listening() && f.Score < .6 && ch.Start != 0 && !(placeholder && f.Lead >= .15 && f.Lead <= 1.5) {
+					doubt(&mark, fmt.Sprintf("heard %q", mark.Heard))
+				}
+				if ch.Start > 0 && f.Score >= .6 && mark.Lead != 0 && (mark.Lead < .15-1e-8 || mark.Lead > 1.5+1e-8) {
+					switch {
+					case mark.Lead < 0:
+						doubt(&mark, fmt.Sprintf("starts %.2f s after the heading starts", -mark.Lead))
+					case mark.Lead < .15:
+						doubt(&mark, fmt.Sprintf("starts only %.2f s before the heading", mark.Lead))
+					default:
+						doubt(&mark, fmt.Sprintf("starts %.2f s before the heading", mark.Lead))
+					}
+				}
+				if ch.Start > 0 && mark.Lead == 0 && f.Score < .6 {
+					doubt(&mark, "no nearby pause")
+				}
+			}
+		}
+		if i > 0 {
+			gap := mark.Start - result.List[i-1].Start
+			if gap <= 0 {
+				doubt(&mark, "marks must increase")
+			} else if gap < 1 {
+				doubt(&mark, "less than a second since the previous mark")
+			}
+		}
+		if origin != "imported" && origin != "whole_book" && placeholderName(mark.Chapter, d) {
+			unnamed = append(unnamed, i)
+		}
+		result.List = append(result.List, mark)
+	}
+	if numbered {
+		for _, i := range clipped {
+			doubt(&result.List[i], "heard the title but not the number")
+		}
+	}
+	if len(unnamed) > 0 && len(unnamed) == len(result.List) {
+		doubt(&result.List[0], "all chapter names are placeholders")
+	} else {
+		for _, i := range unnamed {
+			doubt(&result.List[i], "chapter name is a placeholder")
+		}
+	}
+	d.FinalChapters = result
+	outcome := book.NeedsYou
+	if s.AutoApprove && !slices.ContainsFunc(result.List, func(c book.FinalChapter) bool { return c.Doubt != "" }) {
+		outcome = book.Done
+	}
+	msg := summary(result, moved)
+	if e := edition(d); e != nil && len(e.Chapters.List) >= len(list)*2 && !genericNames(e.Chapters.List, d.Source.Files, bookTitle(d)) && (chosen.generic || origin == "whole_book") {
+		msg += fmt.Sprintf(", the edition lists %d", len(e.Chapters.List))
+	}
+	return book.Result{Outcome: outcome, Message: msg}, nil
+}
+func summary(v *book.FinalChapters, moved int) string {
+	var issues []string
+	for _, c := range v.List {
+		if c.Doubt != "" {
+			issues = append(issues, c.Doubt)
+		}
+	}
+	label := "doubts"
+	if len(issues) == 1 {
+		label = "doubt"
+	}
+	msg := fmt.Sprintf("%d chapters, %d moved, %d %s", len(v.List), moved, len(issues), label)
+	if len(issues) > 0 {
+		msg += ": " + strings.TrimSpace(issues[0])
+	}
+	return msg
+}

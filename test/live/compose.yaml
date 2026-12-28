@@ -1,0 +1,58 @@
+services:
+  plex:
+    image: lscr.io/linuxserver/plex:1.43.4.10903-e5521bd8c-ls324
+    environment:
+      PUID: "${LIVE_UID:?}"
+      PGID: "${LIVE_GID:?}"
+      VERSION: docker
+    volumes:
+      - "${LIVE_ROOT:?}/plex:/config"
+      - "${LIVE_ROOT:?}/library:/plex-books:ro"
+      - "${LIVE_ROOT:?}/legacy:/legacy:ro"
+      - "${LIVE_ROOT:?}/baseline:/baseline:ro"
+  abs:
+    network_mode: service:plex
+    image: ghcr.io/advplyr/audiobookshelf:2.36.0
+    volumes:
+      - "${LIVE_ROOT:?}/abs:/config"
+      - "${LIVE_ROOT:?}/metadata:/metadata"
+      - "${LIVE_ROOT:?}/library:/audiobooks:ro"
+  catalogue:
+    network_mode: service:plex
+    build:
+      context: ../..
+      target: build
+    entrypoint: ["go", "run", "/fixture/catalogue.go"]
+    environment:
+      GOPROXY: "off"
+    volumes:
+      - "./catalogue.go:/fixture/catalogue.go:ro"
+      - "${LIVE_ROOT:?}/input:/input:ro"
+  abp:
+    network_mode: service:plex
+    build:
+      context: ../..
+    user: "${LIVE_UID:?}:${LIVE_GID:?}"
+    environment:
+      ABP_ROOT: /work
+      ABP_DB: /state/abp.db
+      ABP_LIBRARY: /library
+      ABP_PLEX_URL: http://127.0.0.1:32400
+      ABP_PLEX_PATH: /plex-books
+      ABP_PLEX_LIBRARY: Audiobooks
+      ABP_ABS_URL: http://127.0.0.1:80
+      ABP_ABS_PATH: /audiobooks
+      ABP_ABS_TOKEN_FILE: /state/abs-token
+      ABP_STORES: us
+      ABP_SPEECH: off
+      ABP_AUDIBLE_URL: http://127.0.0.1:8080/products
+      ABP_AUDNEXUS_URL: http://127.0.0.1:8080
+      ABP_PUBLISH_WAIT: 3m
+    volumes:
+      - "${LIVE_ROOT:?}/library:/library"
+      - "${LIVE_ROOT:?}/work:/work"
+      - "${LIVE_ROOT:?}/state:/state"
+      - "${LIVE_ROOT:?}/input:/input:ro"
+networks:
+  default:
+    internal: true

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "babcdefg",
+  "title_guess": "A Short Walk",
+  "source": {
+    "path": "A Short Walk.m4b",
+    "mode": "copy",
+    "tags": {"title": "A Short Walk", "author": "Alex Stone", "narrator": "Sam Bell", "language": "en", "year": "2020", "asin": "", "store": ""},
+    "files": [{"path": "A Short Walk.m4b", "codec": "aac", "profile": "LC", "duration": 120, "channels": 1, "sample_rate": 44100, "bitrate_k": 64}],
+    "sides": [],
+    "covers": [{"file": "gathered/covers/1", "from": "A Short Walk.m4b", "width": 1200, "height": 1200}]
+  },
+  "audio": {"file": "book.m4b", "codec": "aac", "encoder": "", "bitrate_k": 64, "channels": 1, "sample_rate": 44100, "duration": 120, "reencoded": false},
+  "chapters": {"origin": "embedded", "regular": false, "list": [{"start": 0, "title": "Morning"}, {"start": 60, "title": "Evening"}]},
+  "editions": [],
+  "details": {
+    "audible": null,
+    "title": "A Short Walk",
+    "subtitle": "",
+    "sort_title": "",
+    "series": [],
+    "credits": [{"name": "Alex Stone", "role": "author"}, {"name": "Sam Bell", "role": "narrator"}],
+    "file_under": "Alex Stone",
+    "language": "en",
+    "publisher": "",
+    "release_date": "",
+    "original_year": 2020,
+    "description": "A walk through the city.",
+    "genres": [],
+    "tags": [],
+    "abridged": false,
+    "cover": {"file": "gathered/covers/1", "width": 1200, "height": 1200},
+    "doubts": []
+  },
+  "final_chapters": {"origin": "embedded", "list": [{"start": 0, "title": "Morning", "lead": 0, "heard": "Morning", "doubt": ""}, {"start": 60, "title": "Evening", "lead": 0.4, "heard": "Evening", "doubt": ""}]},
+  "corrections": {"edition": {"value": "none", "by": "reader"}, "description": {"value": "A walk through the city.", "by": "reader"}}
+}

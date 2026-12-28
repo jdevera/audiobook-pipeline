@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "babcdefg",
+  "audio": {"file": "A Short Walk.m4b", "codec": "aac", "encoder": "", "bitrate_k": 64, "channels": 1, "sample_rate": 44100, "duration": 120, "reencoded": false},
+  "details": {
+    "audible": null,
+    "title": "A Short Walk",
+    "subtitle": "",
+    "sort_title": "",
+    "series": [],
+    "credits": [{"name": "Alex Stone", "role": "author"}, {"name": "Sam Bell", "role": "narrator"}],
+    "file_under": "Alex Stone",
+    "language": "en",
+    "publisher": "",
+    "release_date": "",
+    "original_year": 2020,
+    "description": "A walk through the city.",
+    "genres": [],
+    "tags": [],
+    "abridged": false,
+    "cover": {"file": "cover.jpg", "width": 1200, "height": 1200}
+  },
+  "final_chapters": {"origin": "embedded", "list": [{"start": 0, "title": "Morning", "lead": 0}, {"start": 60, "title": "Evening", "lead": 0.4}]}
+}

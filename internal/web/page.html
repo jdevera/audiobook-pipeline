@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="10"><title>Audiobooks</title>
+<body>
+{{if .Detail}}
+<a href="/">Books</a>
+<h1>{{.Detail.Title}}</h1>
+{{with .Detail.Document}}
+{{with .Details}}
+{{range .Doubts}}<p>{{.}}</p>{{end}}
+{{if .Subtitle}}<p>{{.Subtitle}}</p>{{end}}
+{{range .Credits}}<p>{{.Name}} ({{.Role}})</p>{{end}}
+{{range .Series}}<p>{{.Name}} {{.Position}}</p>{{end}}
+<p>{{.Language}} {{.Publisher}} {{.ReleaseDate}}</p>
+{{with .Cover}}<img src="/books/{{$.Detail.Book.ID}}/cover" alt="Cover" width="300"><p>{{.Width}}×{{.Height}}</p>{{end}}
+<p>{{.Description}}</p>
+{{end}}
+{{with .FinalChapters}}
+<ol>{{range .List}}<li>{{.Start}} {{.Title}} {{.Doubt}}</li>{{end}}</ol>
+{{end}}
+{{end}}
+<pre>{{range .Detail.Events}}{{.Line}}
+{{end}}</pre>
+{{else}}
+<h1>Books</h1>
+{{if .All}}<a href="/">Active books</a>{{else}}<a href="/?all=true">All books</a>{{end}}
+{{range .Books}}<p><a href="/books/{{.Book.ID}}">{{.Title}}</a> <code>{{.LastLine}}</code></p>{{end}}
+{{end}}
+</body></html>

@@ -1,0 +1,254 @@
+{
+ "product_filters": [],
+ "products": [
+  {
+   "asin": "B0058KEQ0C",
+   "authors": [
+    {
+     "asin": "B001HMKG1S",
+     "name": "Robert Charles Wilson"
+    }
+   ],
+   "category_ladders": [
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580636011",
+       "name": "First Contact"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580639011",
+       "name": "Hard Science Fiction"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580643011",
+       "name": "Post-Apocalyptic"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580647011",
+       "name": "Time Travel"
+      }
+     ],
+     "root": "Genres"
+    }
+   ],
+   "content_delivery_type": "MultiPartBook",
+   "content_type": "Product",
+   "editorial_reviews": [
+    "<p>“I'm not a big science fiction fan, but I'll read anything with a story and a low geek factor. Wilson is a hell of a storyteller, and the geek factor in his books is zero. Like <i>Battlestar Galactica </i>on TV, this is SF that doesn't know it's SF…. There's plenty of imagination here, as well as character and heart.” —Stephen King on Spin<br /><br />“An astonishingly successful mélange of SF thriller, growing-up saga, tender love story, father-son conflict, ecological parable, and apocalyptic fable in prose that sings the music of the spheres.” —<i>Publishers Weekly , starred review on Spin</i><br /><br />“<i>Spin </i>is many things: psychological novel, technological thriller, apocalyptic picaresque, cosmological meditation. But it is, foremost, the first major SF novel of 2005, another triumph for Robert Charles Wilson in a long string of triumphs.” —<i>Locus</i><br /><br />“Of all SF writers currently alive, Robert Charles Wilson may be the best at balancing cosmic drama with human drama.” —<i>Locus</i></p>"
+   ],
+   "format_type": "unabridged",
+   "has_children": true,
+   "is_adult_product": false,
+   "is_listenable": true,
+   "is_purchasability_suppressed": false,
+   "is_vvab": false,
+   "issue_date": "2011-07-05",
+   "language": "english",
+   "merchandising_summary": "Vortex tells the story of Turk Findley, the protagonist introduced in Axis, who is transported ten thousand years into the future by the mysterious en...",
+   "narrators": [
+    {
+     "name": "Scott Brick"
+    }
+   ],
+   "product_images": {
+    "2400": "https://m.media-amazon.com/images/I/51QYPjReORL._SL2400_.jpg",
+    "500": "https://m.media-amazon.com/images/I/51QYPjReORL._SL500_.jpg"
+   },
+   "publication_datetime": "2011-07-05T05:00:00Z",
+   "publication_name": "Spin",
+   "publisher_name": "Macmillan Audio",
+   "publisher_summary": "<p><i>Vortex </i>tells the story of Turk Findley, the protagonist introduced in Axis, who is transported ten thousand years into the future by the mys...</p>",
+   "release_date": "2011-07-05",
+   "runtime_length_min": 627,
+   "series": [
+    {
+     "asin": "B00797NR5C",
+     "sequence": "3",
+     "title": "Spin",
+     "url": "/pd/Spin-Audiobook/B00797NR5C"
+    }
+   ],
+   "sku": "BK_AREN_001256",
+   "sku_lite": "BK_AREN_001256",
+   "title": "Vortex"
+  },
+  {
+   "asin": "B002V5BI44",
+   "authors": [
+    {
+     "asin": "B001HMKG1S",
+     "name": "Robert Charles Wilson"
+    }
+   ],
+   "category_ladders": [
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580636011",
+       "name": "First Contact"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580639011",
+       "name": "Hard Science Fiction"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580643011",
+       "name": "Post-Apocalyptic"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580647011",
+       "name": "Time Travel"
+      }
+     ],
+     "root": "Genres"
+    }
+   ],
+   "content_delivery_type": "MultiPartBook",
+   "content_type": "Product",
+   "editorial_reviews": [
+    "<p>“I'm not a big science-fiction fan, but I'll read anything with a story and a low geek factor. Wilson is a hell of a storyteller, and the geek factor in his books is zero. Like <i>Battletsar Galactica</i> on TV, this is SF that doesn't know it's SF…There's plenty of imagination here, as well as character and heart.” —Stephen King on Spin<br /><br />“The long-anticipated marriage between the hard sf novel and the literary novel, resulting in an offspring possessing the robust ideational vigor of the former with the graceful narrative subtleties of the latter, might finally have occurred in the form of Robert Charles Wilson's <i>Spin</i>.…Wilson does so many fine things, it's hard to know where to begin to praise him.” —<i>The Washington Post</i><br /><br />“An astonishingly successful mélange of SF thriller, growing-up saga, tender love story, father-son conflict, ecological parable and apocalyptic fable in prose that sings the music of the spheres.” —<i>Publishers Weekly (starred review) on Spin</i><br /><br />“Robert Charles Wilson is one of the best science-fiction writers alive--a fact borne out in his latest work….Spin is the best science-fiction novel so far this year.” —<i>Rocky Mountain News</i><br /><br />“Wide-ranging and well-crafted….Wilson's most ambitious and most successful novel to date.” —<i>San Diego Union-Tribune on Spin</i><br /><br />“Spin is many things: psychological novel, technological thriller, apocalyptic picaresque, cosmological meditation. But it is, foremost, the first major SF novel of 2005, another triumph for Robert Charles Wilson in a long string of triumphs.” —<i>Locus</i></p>"
+   ],
+   "format_type": "unabridged",
+   "has_children": true,
+   "is_adult_product": false,
+   "is_listenable": true,
+   "is_purchasability_suppressed": false,
+   "is_vvab": false,
+   "issue_date": "2008-07-17",
+   "language": "english",
+   "merchandising_summary": "Wildly praised by readers and critics alike, Robert Charles Wilson's Spin won science fiction's highest honor, the Hugo Award for Best Novel. Now, in ...",
+   "narrators": [
+    {
+     "name": "Scott Brick"
+    }
+   ],
+   "product_images": {
+    "2400": "https://m.media-amazon.com/images/I/91J3RhrnaUL._SL2400_.jpg",
+    "500": "https://m.media-amazon.com/images/I/51tgCFuuAzL._SL500_.jpg"
+   },
+   "publication_datetime": "2008-07-17T06:40:00Z",
+   "publication_name": "Spin",
+   "publisher_name": "Macmillan Audio",
+   "publisher_summary": "<p>Wildly praised by readers and critics alike, Robert Charles Wilson's <i>Spin</i> won science fiction's highest honor, the Hugo Award for Best Novel...</p>",
+   "release_date": "2008-07-17",
+   "runtime_length_min": 644,
+   "series": [
+    {
+     "asin": "B00797NR5C",
+     "sequence": "2",
+     "title": "Spin",
+     "url": "/pd/Spin-Audiobook/B00797NR5C"
+    }
+   ],
+   "sku": "BK_AREN_000811",
+   "sku_lite": "BK_AREN_000811",
+   "title": "Axis"
+  }
+ ],
+ "response_groups": [
+  "product_desc",
+  "always-returned",
+  "product_extended_attrs",
+  "contributors",
+  "series",
+  "media",
+  "category_ladders",
+  "product_attrs"
+ ],
+ "total_results": 2
+}

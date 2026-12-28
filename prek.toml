@@ -1,0 +1,72 @@
+exclude = '^(plex-agent/(LICENSE|Contents/(DefaultPrefs\.json|Info\.plist|Code/(?!abp_book\.py)))|(.*/)?testdata/)'
+
+[[repos]]
+repo = "builtin"
+hooks = [
+    { id = "check-merge-conflict", args = ["--assume-in-merge"] },
+    { id = "check-added-large-files", args = ["--maxkb=500"] },
+    { id = "check-yaml" },
+    { id = "check-json" },
+    { id = "check-toml" },
+    { id = "detect-private-key" },
+    { id = "end-of-file-fixer" },
+    { id = "trailing-whitespace" },
+]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "golangci-lint"
+name = "golangci-lint"
+entry = "golangci-lint run"
+language = "system"
+files = '(\.go$|^go\.(mod|sum)$|^\.golangci\.yml$)'
+pass_filenames = false
+
+[[repos.hooks]]
+id = "go-mod-tidy"
+name = "Go module list"
+entry = "go mod tidy -diff"
+language = "system"
+files = '(\.go$|^go\.(mod|sum)$)'
+pass_filenames = false
+
+[[repos.hooks]]
+id = "shellcheck"
+name = "ShellCheck"
+entry = "tools/lint-shell.sh"
+language = "system"
+types = ["shell"]
+pass_filenames = false
+
+[[repos.hooks]]
+id = "actionlint"
+name = "actionlint"
+entry = "tools/check-workflows.sh"
+language = "system"
+files = '^\.github/workflows/.*\.ya?ml$'
+pass_filenames = false
+
+[[repos.hooks]]
+id = "plex-agent"
+name = "Plex agent tests"
+entry = "python3 -B -m unittest discover -s plex-agent/tests"
+language = "system"
+files = '^plex-agent/'
+pass_filenames = false
+
+[[repos.hooks]]
+id = "markdown"
+name = "One line per paragraph"
+entry = "go run ./tools/markdown"
+language = "system"
+files = '^(README|THIRD-PARTY|docs/(how-it-works|reference)|plex-agent/README|skills/[^/]+/SKILL)\.md$'
+
+[[repos.hooks]]
+id = "go-test"
+name = "Go tests"
+entry = "go test ./..."
+language = "system"
+stages = ["pre-push"]
+pass_filenames = false

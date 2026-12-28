@@ -1,0 +1,24 @@
+{
+ "asin": "B000AP9AGU",
+ "description": "Robert Charles Wilson (born December 15, 1953) is an American-Canadian science fiction author. Bio from Wikipedia, the free encyclopedia. Photo by Hap...",
+ "genres": [
+  {
+   "asin": "18580606011",
+   "name": "Science Fiction & Fantasy",
+   "type": "genre"
+  },
+  {
+   "asin": "18574426011",
+   "name": "Literature & Fiction",
+   "type": "genre"
+  },
+  {
+   "asin": "18571951011",
+   "name": "Biographies & Memoirs",
+   "type": "genre"
+  }
+ ],
+ "image": "https://images-na.ssl-images-amazon.com/images/I/61uSwcZgE7L.jpg",
+ "name": "Robert Charles Wilson",
+ "region": "us"
+}

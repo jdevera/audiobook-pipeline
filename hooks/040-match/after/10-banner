@@ -1,0 +1,2 @@
+#!/bin/sh
+exec abp cover check "$ABP_BOOK_DIR"

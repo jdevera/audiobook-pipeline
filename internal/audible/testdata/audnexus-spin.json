@@ -1,0 +1,55 @@
+{
+ "asin": "B002V0Q3UI",
+ "authors": [
+  {
+   "asin": "B001HMKG1S",
+   "name": "Robert Charles Wilson"
+  }
+ ],
+ "copyright": 2005,
+ "description": "One night when he was 10, Tyler stood in his backyard and watched the stars go out. They flared into brilliance, then disappeared, replaced by an empt...",
+ "formatType": "unabridged",
+ "genres": [
+  {
+   "asin": "18580606011",
+   "name": "Science Fiction & Fantasy",
+   "type": "genre"
+  },
+  {
+   "asin": "18580607011",
+   "name": "Fantasy",
+   "type": "tag"
+  },
+  {
+   "asin": "18580628011",
+   "name": "Science Fiction",
+   "type": "tag"
+  },
+  {
+   "asin": "18580643011",
+   "name": "Post-Apocalyptic",
+   "type": "tag"
+  }
+ ],
+ "image": "https://m.media-amazon.com/images/I/51WWt52Y+3L.jpg",
+ "isAdult": false,
+ "isbn": "9781427205407",
+ "language": "english",
+ "literatureType": "nonfiction",
+ "narrators": [
+  {
+   "name": "Scott Brick"
+  }
+ ],
+ "publisherName": "Macmillan Audio",
+ "region": "us",
+ "releaseDate": "2008-03-05T00:00:00.000Z",
+ "runtimeLengthMin": 1048,
+ "seriesPrimary": {
+  "asin": "B00797NR5C",
+  "name": "Spin",
+  "position": "1"
+ },
+ "summary": "One night when he was 10, Tyler stood in his backyard and watched the stars go out. They flared into brilliance, then disappeared, replaced by an empt...</p>",
+ "title": "Spin"
+}

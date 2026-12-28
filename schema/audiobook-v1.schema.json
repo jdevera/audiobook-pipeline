@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Details": {"type":"object","properties":{
+      "audible":{"type":["object","null"],"properties":{"asin":{"type":"string"},"store":{"type":"string"}}},
+      "title":{"type":"string"},"subtitle":{"type":"string"},"sort_title":{"type":"string"},
+      "series":{"description":"All series in order, each with its own optional position. Series do not determine the library path.","type":["array","null"],"items":{"$ref":"#/$defs/Series"}},
+      "credits":{"type":["array","null"],"items":{"$ref":"#/$defs/Credit"}},
+      "file_under":{"type":"string"},"language":{"type":"string"},"publisher":{"type":"string"},
+      "release_date":{"type":"string"},"original_year":{"type":"integer"},"description":{"type":"string"},
+      "genres":{"type":["array","null"],"items":{"type":"string"}},"tags":{"type":["array","null"],"items":{"type":"string"}},
+      "abridged":{"type":"boolean"},"cover":{"anyOf":[{"$ref":"#/$defs/Cover"},{"type":"null"}]},
+      "doubts":{"type":["array","null"],"items":{"type":"string"}}
+    }},
+    "Credit": {"type":"object","properties":{"name":{"type":"string"},"role":{"enum":["author","narrator","translator","editor","introduction","foreword","afterword","illustrator","contributor"]},"asin":{"type":"string"}}},
+    "Series": {"type":"object","properties":{"name":{"type":"string"},"position":{"type":"string"}}},
+    "Edition": {"type":"object","properties":{
+      "asin":{"type":"string"},"store":{"type":"string"},"found_by":{"enum":["tag","name","search","asked"]},
+      "title":{"type":"string"},"subtitle":{"type":"string"},"credits":{"type":["array","null"],"items":{"$ref":"#/$defs/Credit"}},
+      "series":{"description":"All series in order, each with its own optional position. Series do not determine the library path.","type":["array","null"],"items":{"$ref":"#/$defs/Series"}},"language":{"type":"string"},"publisher":{"type":"string"},
+      "release_date":{"type":"string"},"description":{"type":"string"},"genres":{"type":["array","null"],"items":{"type":"string"}},
+      "tags":{"type":["array","null"],"items":{"type":"string"}},"minutes":{"type":"integer"},"abridged":{"type":"boolean"},
+      "cover":{"anyOf":[{"$ref":"#/$defs/Cover"},{"type":"null"}]},
+      "chapters":{"type":"object","properties":{"seconds":{"type":"number"},"accurate":{"type":"boolean"},"list":{"type":["array","null"],"items":{"$ref":"#/$defs/Chapter"}}}}
+    }},
+    "Clues": {"type":"object","properties":{"title":{"type":"string"},"author":{"type":"string"},"narrator":{"type":"string"},"year":{"type":"string"},"language":{"type":"string"},"asin":{"type":"string"},"store":{"type":"string"}}},
+    "Source": {
+      "type": "object",
+      "properties": {
+        "edit_note":{"type":"string"},
+        "tags": {"$ref": "#/$defs/Clues"},
+        "path": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "copy",
+            "move"
+          ]
+        },
+        "files": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/SourceFile"
+          }
+        },
+        "sides": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/SideFile"
+          }
+        },
+        "covers": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Cover"
+          }
+        }
+      }
+    },
+    "SourceFile": {
+      "type": "object",
+      "properties": {
+        "profile": {"type": "string"},
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "codec": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "album": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "bitrate_k": {
+          "type": "integer"
+        },
+        "sample_rate": {
+          "type": "integer"
+        },
+        "channels": {
+          "type": "integer"
+        },
+        "disc": {
+          "type": "integer"
+        },
+        "track": {
+          "type": "integer"
+        },
+        "duration": {
+          "type": "number"
+        },
+        "chapters": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Chapter"
+          }
+        },
+        "ignored": {
+          "type": "string"
+        }
+      }
+    },
+    "Audio": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "codec": {
+          "type": "string"
+        },
+        "encoder": {
+          "type": "string"
+        },
+        "bitrate_k": {
+          "type": "integer"
+        },
+        "sample_rate": {
+          "type": "integer"
+        },
+        "channels": {
+          "type": "integer"
+        },
+        "duration": {
+          "type": "number"
+        },
+        "reencoded": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Chapters": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "type": "string",
+          "enum": [
+            "embedded",
+            "cue",
+            "file_joins",
+            "none"
+          ]
+        },
+        "regular": {
+          "type": "boolean"
+        },
+        "list": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Chapter"
+          }
+        }
+      }
+    },
+    "Chapter": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source_title": {
+          "type": "string"
+        }
+      }
+    },
+    "Cover": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        }
+      }
+    },
+    "SideFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pdf",
+            "epub",
+            "cue",
+            "image",
+            "text",
+            "other"
+          ]
+        }
+      }
+    }
+  },
+  "type": "object",
+  "properties": {
+    "details":{"$ref":"#/$defs/Details"},
+    "final_chapters":{"type":"object","properties":{"origin":{"type":"string"},"list":{"type":"array","items":{"allOf":[{"$ref":"#/$defs/Chapter"},{"type":"object","properties":{"lead":{"type":"number"},"heard":{"type":"string"},"doubt":{"type":"string"}}}]}}}},
+    "editions":{"type":"array","items":{"$ref":"#/$defs/Edition"}},
+    "corrections":{"type":"object","additionalProperties":{"type":"object","properties":{"value":{"type":"string"},"by":{"type":"string"}}}},
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "type": "string"
+    },
+    "title_guess": {
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "audio": {
+      "$ref": "#/$defs/Audio"
+    },
+    "chapters": {
+      "$ref": "#/$defs/Chapters"
+    }
+  },
+  "required": [
+    "version"
+  ]
+}

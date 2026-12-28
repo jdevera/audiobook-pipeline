@@ -1,0 +1,173 @@
+package api
+
+import (
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+
+	"golang.org/x/text/unicode/norm"
+
+	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/service"
+)
+
+const prefix = "/api/v1/"
+const version = "1"
+
+type correction struct{ ID, Field, Value string }
+type action struct {
+	ID    string
+	Stage book.Stage
+}
+
+func NewServer(newService func(string) service.Service, token string) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST "+prefix+"cover/{id}", func(w http.ResponseWriter, r *http.Request) {
+		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, service.MaxCover))
+		if err != nil {
+			reply(w, nil, &service.Error{Code: "refused", Message: err.Error()})
+			return
+		}
+		err = newService(r.Header.Get("Abp-Actor")).SetCover(r.Context(), r.PathValue("id"), data)
+		reply(w, struct{}{}, err)
+	})
+	mux.HandleFunc("GET "+prefix+"cover/{id}", func(w http.ResponseWriter, r *http.Request) {
+		data, err := newService("").Cover(r.Context(), r.PathValue("id"))
+		reply(w, data, err)
+	})
+	transfers(mux, newService)
+	authorRoutes(mux, newService)
+	mux.HandleFunc("GET "+prefix+"check", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		v, err := newService("").Check(r.Context(), q.Get("ref"), q.Get("quick") == "true")
+		reply(w, v, err)
+	})
+	mux.HandleFunc("GET "+prefix+"check/last", func(w http.ResponseWriter, r *http.Request) {
+		v, err := newService("").LastCheck(r.Context())
+		reply(w, v, err)
+	})
+	mux.HandleFunc("GET "+prefix+"library", func(w http.ResponseWriter, r *http.Request) {
+		list, err := newService("").Library(r.Context())
+		reply(w, list, err)
+	})
+	mux.HandleFunc("GET "+prefix+"chapters/{id}", func(w http.ResponseWriter, r *http.Request) {
+		v, err := newService("").Chapters(r.Context(), r.PathValue("id"))
+		reply(w, v, err)
+	})
+	mux.HandleFunc("POST "+prefix+"chapters", func(w http.ResponseWriter, r *http.Request) {
+		var a correction
+		if !read(w, r, &a) {
+			return
+		}
+		err := newService(r.Header.Get("Abp-Actor")).SetChapters(r.Context(), a.ID, a.Value)
+		reply(w, struct{}{}, err)
+	})
+	mux.HandleFunc("GET "+prefix+"books", func(w http.ResponseWriter, r *http.Request) {
+		v, err := newService("").List(r.Context(), r.URL.Query().Get("all") != "false")
+		reply(w, v, err)
+	})
+	mux.HandleFunc("GET "+prefix+"books/{id}", func(w http.ResponseWriter, r *http.Request) {
+		v, err := newService("").Show(r.Context(), r.PathValue("id"))
+		reply(w, v, err)
+	})
+	mux.HandleFunc("GET "+prefix+"resolve", func(w http.ResponseWriter, r *http.Request) {
+		v, err := newService("").Resolve(r.Context(), r.URL.Query().Get("ref"))
+		reply(w, v, err)
+	})
+	mux.HandleFunc("POST "+prefix+"add", func(w http.ResponseWriter, r *http.Request) {
+		var req service.AddRequest
+		if !read(w, r, &req) {
+			return
+		}
+		if _, err := os.Stat(req.Path); os.IsNotExist(err) {
+			for _, form := range []norm.Form{norm.NFC, norm.NFD} {
+				path := form.String(req.Path)
+				if _, err = os.Stat(path); err == nil {
+					req.Path = path
+					break
+				}
+			}
+		}
+		v, err := newService(r.Header.Get("Abp-Actor")).Add(r.Context(), req)
+		reply(w, v, err)
+	})
+	mux.HandleFunc("POST "+prefix+"set", func(w http.ResponseWriter, r *http.Request) {
+		var a correction
+		if !read(w, r, &a) {
+			return
+		}
+		err := newService(r.Header.Get("Abp-Actor")).Set(r.Context(), a.ID, a.Field, a.Value)
+		reply(w, struct{}{}, err)
+	})
+	for _, name := range []string{"approve", "pause", "resume", "run", "cancel"} {
+		mux.HandleFunc("POST "+prefix+name, func(w http.ResponseWriter, r *http.Request) {
+			var a action
+			if !read(w, r, &a) {
+				return
+			}
+			s := newService(r.Header.Get("Abp-Actor"))
+			ctx := r.Context()
+			var err error
+			switch name {
+			case "approve":
+				err = s.Approve(ctx, a.ID, a.Stage)
+			case "pause":
+				err = s.Pause(ctx, a.ID, a.Stage)
+			case "resume":
+				err = s.Resume(ctx, a.ID)
+			case "run":
+				err = s.RunFrom(ctx, a.ID, a.Stage)
+			case "cancel":
+				err = s.Cancel(ctx, a.ID)
+			}
+			reply(w, struct{}{}, err)
+		})
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Abp-Api", version)
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method != "GET" && r.Method != "HEAD" {
+			auth, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+			if !ok || token == "" || subtle.ConstantTimeCompare([]byte(auth), []byte(token)) != 1 {
+				w.WriteHeader(http.StatusUnauthorized)
+				reply(w, &service.Error{Code: "refused", Message: "unauthorized"}, nil)
+				return
+			}
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+func read(w http.ResponseWriter, r *http.Request, v any) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(v); err != nil {
+		w.WriteHeader(400)
+		reply(w, &service.Error{Code: "refused", Message: "invalid request"}, nil)
+		return false
+	}
+	return true
+}
+func reply(w http.ResponseWriter, v any, err error) {
+	if err != nil {
+		var e *service.Error
+		if !errors.As(err, &e) {
+			e = &service.Error{Code: "internal", Message: err.Error()}
+		}
+		status := 400
+		switch e.Code {
+		case "not_found", "no_such_path":
+			status = 404
+		case "ambiguous", "already_added":
+			status = 409
+		case "internal":
+			status = 500
+		}
+		w.WriteHeader(status)
+		v = e
+	}
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		return
+	}
+}

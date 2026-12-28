@@ -1,0 +1,191 @@
+{
+ "asin": "B002V0Q3UI",
+ "brandIntroDurationMs": 1904,
+ "brandOutroDurationMs": 4969,
+ "chapters": [
+  {
+   "lengthMs": 445965,
+   "startOffsetMs": 0,
+   "startOffsetSec": 0,
+   "title": "Opening Credits"
+  },
+  {
+   "lengthMs": 1760600,
+   "startOffsetMs": 445965,
+   "startOffsetSec": 445,
+   "title": "The Big House"
+  },
+  {
+   "lengthMs": 2685604,
+   "startOffsetMs": 2206565,
+   "startOffsetSec": 2206,
+   "title": "Coming of Age in Boiling Water"
+  },
+  {
+   "lengthMs": 1419240,
+   "startOffsetMs": 4892169,
+   "startOffsetSec": 4892,
+   "title": "Time Out of Joint"
+  },
+  {
+   "lengthMs": 612430,
+   "startOffsetMs": 6311409,
+   "startOffsetSec": 6311,
+   "title": "4 X 109 A.D"
+  },
+  {
+   "lengthMs": 2546318,
+   "startOffsetMs": 6923839,
+   "startOffsetSec": 6923,
+   "title": "Rumors of Apocalypse Reach the Berkshires"
+  },
+  {
+   "lengthMs": 2815560,
+   "startOffsetMs": 9470157,
+   "startOffsetSec": 9470,
+   "title": "No Single Thing Abides"
+  },
+  {
+   "lengthMs": 1327276,
+   "startOffsetMs": 12285717,
+   "startOffsetSec": 12285,
+   "title": "4 X 109 A.D"
+  },
+  {
+   "lengthMs": 2120014,
+   "startOffsetMs": 13612993,
+   "startOffsetSec": 13612,
+   "title": "Unquiet Nights"
+  },
+  {
+   "lengthMs": 2176331,
+   "startOffsetMs": 15733007,
+   "startOffsetSec": 15733,
+   "title": "Under the Skin"
+  },
+  {
+   "lengthMs": 1617627,
+   "startOffsetMs": 17909338,
+   "startOffsetSec": 17909,
+   "title": "Celestial Gardening"
+  },
+  {
+   "lengthMs": 3513412,
+   "startOffsetMs": 19526965,
+   "startOffsetSec": 19526,
+   "title": "Snapshots of the Ecopoiesis"
+  },
+  {
+   "lengthMs": 2877591,
+   "startOffsetMs": 23040377,
+   "startOffsetSec": 23040,
+   "title": "4 X 109 A.D"
+  },
+  {
+   "lengthMs": 1933180,
+   "startOffsetMs": 25917968,
+   "startOffsetSec": 25917,
+   "title": "Hospitality"
+  },
+  {
+   "lengthMs": 2325522,
+   "startOffsetMs": 27851148,
+   "startOffsetSec": 27851,
+   "title": "Four Photographs of the Kirioloj Delta"
+  },
+  {
+   "lengthMs": 2494943,
+   "startOffsetMs": 30176670,
+   "startOffsetSec": 30176,
+   "title": "4 X 109 A.D"
+  },
+  {
+   "lengthMs": 2980639,
+   "startOffsetMs": 32671613,
+   "startOffsetSec": 32671,
+   "title": "The Cold Places of the Universe"
+  },
+  {
+   "lengthMs": 1860140,
+   "startOffsetMs": 35652252,
+   "startOffsetSec": 35652,
+   "title": "Sacrificial Rites"
+  },
+  {
+   "lengthMs": 3459367,
+   "startOffsetMs": 37512392,
+   "startOffsetSec": 37512,
+   "title": "The Ticking of Expensive Clocks"
+  },
+  {
+   "lengthMs": 1042168,
+   "startOffsetMs": 40971759,
+   "startOffsetSec": 40971,
+   "title": "4 X 109 A.D"
+  },
+  {
+   "lengthMs": 3590760,
+   "startOffsetMs": 42013927,
+   "startOffsetSec": 42013,
+   "title": "Desperate Euphoria"
+  },
+  {
+   "lengthMs": 2524451,
+   "startOffsetMs": 45604687,
+   "startOffsetSec": 45604,
+   "title": "Home Before Dark"
+  },
+  {
+   "lengthMs": 885418,
+   "startOffsetMs": 48129138,
+   "startOffsetSec": 48129,
+   "title": "4 X 109 A.D"
+  },
+  {
+   "lengthMs": 1767746,
+   "startOffsetMs": 49014556,
+   "startOffsetSec": 49014,
+   "title": "By Dreams Surrounded"
+  },
+  {
+   "lengthMs": 2110438,
+   "startOffsetMs": 50782302,
+   "startOffsetSec": 50782,
+   "title": "The Morning and the Evening"
+  },
+  {
+   "lengthMs": 2258695,
+   "startOffsetMs": 52892740,
+   "startOffsetSec": 52892,
+   "title": "Spin"
+  },
+  {
+   "lengthMs": 1271051,
+   "startOffsetMs": 55151435,
+   "startOffsetSec": 55151,
+   "title": "The Abyss in Flames"
+  },
+  {
+   "lengthMs": 1943719,
+   "startOffsetMs": 56422486,
+   "startOffsetSec": 56422,
+   "title": "Ars Moriendi"
+  },
+  {
+   "lengthMs": 4059855,
+   "startOffsetMs": 58366205,
+   "startOffsetSec": 58366,
+   "title": "4 X 109 A.D. / We all Land Somewhere"
+  },
+  {
+   "lengthMs": 495790,
+   "startOffsetMs": 62426060,
+   "startOffsetSec": 62426,
+   "title": "North of Anywhere"
+  }
+ ],
+ "isAccurate": true,
+ "region": "us",
+ "runtimeLengthMs": 62921850,
+ "runtimeLengthSec": 62921
+}

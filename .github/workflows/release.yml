@@ -1,0 +1,26 @@
+name: Release images
+on:
+  push:
+    tags: ['v*.*.*']
+permissions: {}
+jobs:
+  public:
+    if: github.repository == 'jdevera/audiobook-pipeline' && github.event.created && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test and build the public image
+        env:
+          DOCKER_DEFAULT_PLATFORM: linux/amd64
+        run: tools/build-image.sh "$GITHUB_REF_NAME" "$GITHUB_SHA"
+      - name: Check the public image
+        run: tools/check-image.sh
+      - name: Publish the version and commit tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/publish-image.sh

@@ -1,0 +1,119 @@
+package web
+
+import (
+	"bytes"
+	"image"
+	"image/png"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/journal"
+
+	"github.com/jdevera/audiobook-pipeline/internal/pipeline"
+	"github.com/jdevera/audiobook-pipeline/internal/service"
+	"github.com/jdevera/audiobook-pipeline/internal/store"
+)
+
+func TestWebReadOnly(t *testing.T) {
+	root := t.TempDir()
+	db, err := store.Open(root + "/db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	s := service.NewLocal(&pipeline.Runner{Store: db, Root: root}, "me")
+	path := t.TempDir() + "/<script>"
+	os.Mkdir(path, 0777)
+	b, err := s.Add(t.Context(), service.AddRequest{Path: path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := Handler(s)
+	for _, c := range []struct {
+		method, path string
+		code         int
+		contains     string
+	}{{"GET", "/", 200, "&lt;script&gt;"}, {"GET", "/books/" + b.ID, 200, "&lt;script&gt;"}, {"GET", "/api/v1/books", 200, b.ID}, {"POST", "/", 405, ""}, {"HEAD", "/health", 200, ""}} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(c.method, c.path, nil))
+		if w.Code != c.code || !strings.Contains(w.Body.String(), c.contains) || strings.Contains(w.Body.String(), "<script>") {
+			t.Fatal(c, w.Code, w.Body.String())
+		}
+	}
+}
+func TestActivePage(t *testing.T) {
+	root := t.TempDir()
+	db, err := store.Open(root + "/db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	s := service.NewLocal(&pipeline.Runner{Store: db, Root: root}, "me")
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Cancel(t.Context(), b.ID); err != nil {
+		t.Fatal(err)
+	}
+	h := Handler(s)
+	for _, path := range []string{"/", "/?all=true"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		body := w.Body.String()
+		if !strings.Contains(body, "http-equiv=\"refresh\" content=\"10\"") || strings.Contains(body, b.ID) != (path != "/") || path == "/" && !strings.Contains(body, "?all=true") {
+			t.Fatal(body)
+		}
+	}
+}
+func TestProposalPage(t *testing.T) {
+	root := t.TempDir()
+	db, err := store.Open(root + "/db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	s := service.NewLocal(&pipeline.Runner{Store: db, Root: root}, "me")
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var img bytes.Buffer
+	png.Encode(&img, image.NewRGBA(image.Rect(0, 0, 20, 20)))
+	if err = s.SetCover(t.Context(), b.ID, img.Bytes()); err != nil {
+		t.Fatal(err)
+	}
+	d, err := s.Show(t.Context(), b.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Document.Details = &book.Details{Title: "Spin", Doubts: []string{"check the title"}, Cover: &book.Cover{File: d.Document.Corrections["cover"].Value, Width: 20, Height: 20}}
+	d.Document.FinalChapters = &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "Opening"}}}}
+	d.Document.Save(b.WorkDir + "/audiobook.json")
+	if err := db.SaveStage(t.Context(), b, d.Document, "match", journal.Event{Stage: book.Match, Kind: "done", At: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	list := httptest.NewRecorder()
+	Handler(s).ServeHTTP(list, httptest.NewRequest("GET", "/", nil))
+	if !strings.Contains(list.Body.String(), ">Spin</a>") || strings.Contains(list.Body.String(), b.TitleGuess) {
+		t.Fatal(list.Body.String())
+	}
+	h := Handler(s)
+	path := "/books/" + b.ID
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+	for _, want := range []string{"check the title", "<h1>Spin</h1>", "20×20", "Opening", path + "/cover"} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Fatal(want)
+		}
+	}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", path+"/cover", nil))
+	if w.Code != 200 || !bytes.Equal(img.Bytes(), w.Body.Bytes()) {
+		t.Fatal(w.Code)
+	}
+}

@@ -1,0 +1,93 @@
+{
+ "product": {
+  "asin": "B002V0Q3UI",
+  "authors": [
+   {
+    "asin": "B001HMKG1S",
+    "name": "Robert Charles Wilson"
+   }
+  ],
+  "category_ladders": [
+   {
+    "ladder": [
+     {
+      "id": "18580606011",
+      "name": "Science Fiction & Fantasy"
+     },
+     {
+      "id": "18580607011",
+      "name": "Fantasy"
+     }
+    ],
+    "root": "Genres"
+   },
+   {
+    "ladder": [
+     {
+      "id": "18580606011",
+      "name": "Science Fiction & Fantasy"
+     },
+     {
+      "id": "18580628011",
+      "name": "Science Fiction"
+     },
+     {
+      "id": "18580643011",
+      "name": "Post-Apocalyptic"
+     }
+    ],
+    "root": "Genres"
+   }
+  ],
+  "content_delivery_type": "MultiPartBook",
+  "content_type": "Product",
+  "editorial_reviews": [
+   "<ul> <li><b>Hugo Award, Best Novel, 2006</b></li> </ul> <p>\"Wilson continues to surprise and delight. I can't think of another science fiction writer who understands the strengths of the genre so well and who works with such confidence within its elastic boundaries.\" (<i>The New York Times</i>)<br />\"The best science fiction novel so far this year.\" (<i>Rocky Mountain News</i>)</p>"
+  ],
+  "format_type": "unabridged",
+  "has_children": true,
+  "is_adult_product": false,
+  "is_listenable": true,
+  "is_purchasability_suppressed": false,
+  "is_vvab": false,
+  "issue_date": "2008-03-05",
+  "language": "english",
+  "merchandising_summary": "One night when he was 10, Tyler stood in his backyard and watched the stars go out. They flared into brilliance, then disappeared, replaced by an empt...",
+  "narrators": [
+   {
+    "name": "Scott Brick"
+   }
+  ],
+  "product_images": {
+   "2400": "https://m.media-amazon.com/images/I/91jD9PicqlL._SL2400_.jpg",
+   "500": "https://m.media-amazon.com/images/I/51BV9oP-kPL._SL500_.jpg"
+  },
+  "publication_datetime": "2008-03-05T09:58:00Z",
+  "publication_name": "Spin",
+  "publisher_name": "Macmillan Audio",
+  "publisher_summary": "One night when he was 10, Tyler stood in his backyard and watched the stars go out. They flared into brilliance, then disappeared, replaced by an empt...</p>",
+  "release_date": "2008-03-05",
+  "runtime_length_min": 1048,
+  "series": [
+   {
+    "asin": "B00797NR5C",
+    "sequence": "1",
+    "title": "Spin",
+    "url": "/pd/Spin-Audiobook/B00797NR5C"
+   }
+  ],
+  "sku": "BK_AREN_000774",
+  "sku_lite": "BK_AREN_000774",
+  "title": "Spin"
+ },
+ "response_groups": [
+  "product_desc",
+  "always-returned",
+  "product_extended_attrs",
+  "contributors",
+  "series",
+  "media",
+  "category_ladders",
+  "product_attrs"
+ ]
+}

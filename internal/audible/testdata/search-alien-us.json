@@ -1,0 +1,144 @@
+{
+ "product_filters": [],
+ "products": [
+  {
+   "asin": "B0CLQFYQK8",
+   "authors": [
+    {
+     "asin": "B002XLHS8Q",
+     "name": "Adrian Tchaikovsky"
+    }
+   ],
+   "category_ladders": [
+    {
+     "ladder": [
+      {
+       "id": "18574426011",
+       "name": "Literature & Fiction"
+      },
+      {
+       "id": "18574456011",
+       "name": "Genre Fiction"
+      },
+      {
+       "id": "18574468011",
+       "name": "Literary Fiction"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580629011",
+       "name": "Adventure"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580636011",
+       "name": "First Contact"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580639011",
+       "name": "Hard Science Fiction"
+      }
+     ],
+     "root": "Genres"
+    },
+    {
+     "ladder": [
+      {
+       "id": "18580606011",
+       "name": "Science Fiction & Fantasy"
+      },
+      {
+       "id": "18580628011",
+       "name": "Science Fiction"
+      },
+      {
+       "id": "18580645011",
+       "name": "Space Opera"
+      }
+     ],
+     "root": "Genres"
+    }
+   ],
+   "content_delivery_type": "MultiPartBook",
+   "content_type": "Product",
+   "editorial_reviews": [
+    "<b>Praise for The Final Architecture:</b>“Enthralling, epic, immersive, and hugely intelligent.” —<b>Stephen Baxter</b><br /><br /> “Adrian Tchaikovsky: king of the spiders, master worldbuilder, and asker of intriguing questions. His books are packed with thought-provoking ideas (as well as lots of spiders; did I mention the spiders?). One of the most interesting and accomplished writers in speculative fiction.” —<b>Christopher Paolini</b><br /><br /> “Adrian Tchaikovsky’s <i>Shards of Earth</i> is one of the most stunning space operas I’ve read this year....Tchaikovsky’s world building is on glorious display as he throws all manner of spaceships, creepy aliens and strange technology into a delicious sci-fi soup. It’s dense, it’s funny, it’s exciting, it’s touching and it’s perfect for someone looking for a space opera built on a grand scale.” —<b><i>BookPage</i> (starred review)</b><br /><br /> “Dazzlingly suspenseful...Tchaikovsky’s intricately constructed world is vast yet sturdy enough to cradle inventive science, unique aliens, and complex political machinations. With a mix of lively fight scenes, friendly banter, and high-stakes intrigue, this is space opera at its best.” <b>—<i>Publishers Weekly</i> (starred review)</b><br /><br /> “Tchaikovsky writes space opera on a grand scale, creating a massive, complex, vividly realized future environment...He guides the reader through this endlessly intriguing universe with a rock-steady sure hand. Fans of space opera should leave the book in breathless anticipation of the second installment in the trilogy.” —<b><i>Booklist</i></b>—<i><b>--</b></i>",
+    "Ben Allen performs a thought-provoking science fiction story about a political dissident who is trying to survive on an alien planet that serves as a tyrannical empire's prison. Anton arrives on the planet nicknamed Kiln to discover humanity was not the first sentient lifeform to visit. Kiln's ecosystem is chaotic, hungry, and hiding several enticing secrets. Anton not only must survive the prison camp but also the bizarre alien world. Allen's clipped intonation complements the third-person prose wonderfully. The artful use of an intense tone to heighten drama results in a captivating performance. Allen maintains an understated but noticeable difference between dialogue and narrative while highlighting the moments of dark humor. He makes the immersive and imaginative story one to get lost in. J.M.M. Winner of AudioFile Earphones Award © AudioFile 2024, Portland, Maine [Published: SEPTEMBER 2024]—<i><b>AudioFile Earphones Award Winner</b></i>"
+   ],
+   "format_type": "unabridged",
+   "has_children": true,
+   "is_adult_product": false,
+   "is_listenable": true,
+   "is_purchasability_suppressed": false,
+   "is_vvab": false,
+   "issue_date": "2024-09-17",
+   "language": "english",
+   "merchandising_summary": "From Arthur C. Clarke Award-winning author Adrian Tchaikovsky comes a far-future epic that confirms his place as a modern master of science fiction, i...",
+   "narrators": [
+    {
+     "name": "Ben Allen"
+    }
+   ],
+   "product_images": {
+    "2400": "https://m.media-amazon.com/images/I/91QPDN+05OL._SL2400_.jpg",
+    "500": "https://m.media-amazon.com/images/I/51zlS-11CJL._SL500_.jpg"
+   },
+   "publication_datetime": "2024-09-17T07:00:00Z",
+   "publisher_name": "Orbit",
+   "publisher_summary": "<p><b>From Arthur C. Clarke Award-winning author Adrian Tchaikovsky comes a far-future epic that confirms his place as a modern master of science fict...</p>",
+   "release_date": "2024-09-17",
+   "runtime_length_min": 836,
+   "sku": "BK_HACH_008870",
+   "sku_lite": "BK_HACH_008870",
+   "title": "Alien Clay"
+  }
+ ],
+ "response_groups": [
+  "product_desc",
+  "always-returned",
+  "product_extended_attrs",
+  "contributors",
+  "series",
+  "media",
+  "category_ladders",
+  "product_attrs"
+ ],
+ "total_results": 1
+}

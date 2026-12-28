@@ -1,0 +1,30 @@
+[tools]
+actionlint = "1.7.12"
+go = "1.27.5"
+golangci-lint = "2.16.0"
+prek = "0.6.2"
+shellcheck = "0.12.0"
+
+[tasks.test]
+description = "Run the Go tests"
+run = "go test ./..."
+
+[tasks.lint]
+description = "Check Go code with golangci-lint"
+run = "golangci-lint run"
+
+[tasks.build]
+description = "Build the abp command in dist/"
+run = "go build -o dist/abp ./cmd/abp"
+
+[tasks.check]
+description = "Run prek checks on all tracked files"
+run = "prek run --all-files"
+
+[tasks.build-image]
+description = "Test and build the runtime and source images for a version tag"
+file = "tools/build-image.sh"
+
+[tasks.check-image]
+description = "Check the runtime image size, contents and licences"
+file = "tools/check-image.sh"
