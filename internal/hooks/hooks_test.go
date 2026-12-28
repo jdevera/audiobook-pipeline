@@ -29,6 +29,13 @@ func TestHookOrder(t *testing.T) {
 		t.Fatal(r, err, notes)
 	}
 }
+func TestSilentHook(t *testing.T) {
+	h, dir := fixture(t, "echo '  '")
+	_, err := h.Run(t.Context(), dir, book.Match, "after", func(msg string) { t.Error(msg) })
+	if err != nil {
+		t.Fatal(err)
+	}
+}
 func TestHookExits(t *testing.T) {
 	for _, v := range []struct {
 		script string

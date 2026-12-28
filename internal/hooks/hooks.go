@@ -75,7 +75,7 @@ func (h Runner) run(ctx context.Context, dir string, s book.Stage, when, path st
 		return book.Result{}, ctx.Err()
 	}
 	msg := last(&out)
-	if note != nil {
+	if note != nil && msg != "" {
 		note("hook " + filepath.Base(path) + ": " + msg)
 	}
 	if err == nil {

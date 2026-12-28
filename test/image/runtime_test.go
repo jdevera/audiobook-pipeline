@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -22,6 +23,15 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/tags"
 )
 
+func TestX86Assembly(t *testing.T) {
+	if os.Getenv("ABP_IMAGE_TEST") != "1" || runtime.GOARCH != "amd64" {
+		t.Skip("requires the x86 image")
+	}
+	out, err := exec.Command("ffmpeg", "-version").Output()
+	if err != nil || strings.Contains(string(out), "--disable-x86asm") {
+		t.Fatal(string(out), err)
+	}
+}
 func TestRuntime(t *testing.T) {
 	if os.Getenv("ABP_IMAGE_TEST") == "" {
 		t.Skip("requires the runtime filesystem")
@@ -124,7 +134,7 @@ func testHooks(t *testing.T, dir string) {
 		}
 	}
 	run()
-	if len(notes) != 1 || !strings.Contains(notes[0], "10-banner") {
+	if len(notes) != 0 {
 		t.Fatal(notes)
 	}
 	h.Dir = filepath.Join(dir, "hooks")
