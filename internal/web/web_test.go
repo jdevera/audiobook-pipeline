@@ -45,6 +45,33 @@ func TestWebReadOnly(t *testing.T) {
 		}
 	}
 }
+func TestTransformProgress(t *testing.T) {
+	root := t.TempDir()
+	db, err := store.Open(root + "/db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	s := service.NewLocal(&pipeline.Runner{Store: db, Root: root}, "me")
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.Stage, b.Status = book.Transform, book.Running
+	if err = db.UpdateBook(t.Context(), b); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.SetProgress(t.Context(), b.ID, "track 7/45"); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/", "/books/" + b.ID} {
+		w := httptest.NewRecorder()
+		Handler(s).ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if !strings.Contains(w.Body.String(), "track 7/45") {
+			t.Fatal(path, w.Body.String())
+		}
+	}
+}
 func TestActivePage(t *testing.T) {
 	root := t.TempDir()
 	db, err := store.Open(root + "/db")

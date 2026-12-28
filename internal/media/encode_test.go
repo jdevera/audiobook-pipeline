@@ -40,6 +40,21 @@ func toneAt(t *testing.T, data []byte, at float64, hz int) {
 		t.Fatal(at, hz, crossings)
 	}
 }
+func TestPCMProgress(t *testing.T) {
+	dir := t.TempDir()
+	path := mediatest.Tone(t, dir, "part.wav", mediatest.ToneOpts{Seconds: 2, Rate: 44100, Channels: 2})
+	var updates []Progress
+	_, decoded, err := (Tools{}).Encode(t.Context(), []string{path, path}, dir+"/book.m4b", Target{"aac", 128, 44100, 2}, func(p Progress) {
+		updates = append(updates, p)
+	})
+	if err != nil || len(updates) < 5 || decoded[0].Seconds != 2 || decoded[1].Seconds != 2 {
+		t.Fatal(decoded, err)
+	}
+	last := updates[len(updates)-1]
+	if last.Seconds != 4 || !last.Finalizing || last.Track != 2 || updates[1].Seconds <= 0 || updates[1].Seconds >= 2 {
+		t.Fatal(updates)
+	}
+}
 func TestJoinEncode(t *testing.T) {
 	dir := t.TempDir()
 	var files []string

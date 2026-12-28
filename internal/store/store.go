@@ -94,6 +94,11 @@ func update(ctx context.Context, q executor, b book.Book) error {
 }
 func (s *Store) UpdateBook(ctx context.Context, b book.Book) error { return update(ctx, s.db, b) }
 func addEvent(ctx context.Context, q executor, id string, e journal.Event) error {
+	if e.Kind == "started" || e.Kind == "done" || e.Kind == "failed" || e.Kind == "NEEDS YOU" || e.Kind == "cancelled" {
+		if _, err := q.ExecContext(ctx, "DELETE FROM progress WHERE book_id=?", id); err != nil {
+			return err
+		}
+	}
 	_, err := q.ExecContext(ctx, "INSERT INTO events(book_id,at,stage,kind,message,actor) VALUES(?,?,?,?,?,?)", id, stamp(e.At), e.Stage, e.Kind, e.Message, e.Actor)
 	return err
 }
@@ -393,6 +398,22 @@ func (s *Store) Status(ctx context.Context, id string) (book.Status, error) {
 	var status book.Status
 	err := s.db.QueryRowContext(ctx, "SELECT status FROM books WHERE id=?", id).Scan(&status)
 	return status, err
+}
+func (s *Store) SetProgress(ctx context.Context, id, message string) error {
+	line := journal.Event{At: time.Now(), Stage: book.Transform, Kind: "running", Message: message}.Line()
+	_, err := s.db.ExecContext(ctx, `INSERT INTO progress(book_id,line)
+		SELECT id,? FROM books WHERE id=? AND status=? AND stage=?
+		ON CONFLICT(book_id) DO UPDATE SET line=excluded.line`, line, id, book.Running, book.Transform)
+	return err
+}
+func (s *Store) Progress(ctx context.Context, id string) (string, error) {
+	var line string
+	err := s.db.QueryRowContext(ctx, `SELECT line FROM progress JOIN books ON book_id=id
+		WHERE id=? AND status=? AND stage=?`, id, book.Running, book.Transform).Scan(&line)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return line, err
 }
 func (s *Store) LastLine(ctx context.Context, id string) (string, error) {
 	var e journal.Event

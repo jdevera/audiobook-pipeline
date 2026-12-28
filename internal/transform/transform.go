@@ -20,7 +20,7 @@ type Stage struct {
 	Tools   media.Tools
 	Limits  Limits
 	encoder string
-	encode  func(context.Context, []string, string, media.Target) ([]float64, []media.Decoding, error)
+	encode  func(context.Context, []string, string, media.Target, func(media.Progress)) ([]float64, []media.Decoding, error)
 }
 
 func (Stage) Number() book.Stage { return book.Transform }
@@ -71,6 +71,9 @@ func playable(d *book.Document) []book.SourceFile {
 	return files
 }
 func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+	return s.RunWithProgress(ctx, dir, d, approved, note, nil)
+}
+func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document, approved bool, note, live func(string)) (book.Result, error) {
 	started := time.Now()
 	files := playable(d)
 	var paths []string
@@ -84,6 +87,14 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 		return book.Result{}, errors.New("no audio files")
 	}
 	plan := MakePlan(files, s.Limits)
+	p := progress{start: started, tracks: len(files), report: live}
+	for _, file := range files {
+		p.total += file.Duration
+	}
+	var report func(media.Progress)
+	if live != nil {
+		report = func(v media.Progress) { p.update(time.Now(), v) }
+	}
 	starts := make([]float64, len(paths))
 	var total float64
 	var err error
@@ -110,7 +121,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	case "keep":
 		err = keep(ctx, paths[0], tmp)
 	case "copy":
-		starts, total, err = s.Tools.JoinCopyMeasured(ctx, paths, tmp)
+		starts, total, err = s.Tools.JoinCopyMeasured(ctx, paths, tmp, report)
 	case "encode":
 		plan.Target.Encoder = s.encoder
 		if plan.Target.Encoder == "" {
@@ -124,7 +135,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 			encode = s.Tools.Encode
 		}
 		var decoded []media.Decoding
-		starts, decoded, err = encode(ctx, paths, tmp, plan.Target)
+		starts, decoded, err = encode(ctx, paths, tmp, plan.Target, report)
 		if err != nil {
 			return book.Result{}, err
 		}
@@ -145,6 +156,9 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	}
 	duration := total
 	if plan.Kind != "keep" {
+		if live != nil {
+			live(fmt.Sprintf("validating %s of audio · %s elapsed", clock(total), time.Since(started).Round(time.Second)))
+		}
 		duration, err = s.Tools.DecodedSeconds(ctx, tmp)
 		if err != nil {
 			return book.Result{}, err

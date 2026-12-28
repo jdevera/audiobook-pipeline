@@ -60,10 +60,10 @@ func (t Tools) writeAudio(ctx context.Context, dest string, args ...string) erro
 	return os.Rename(tmp, dest)
 }
 func (t Tools) JoinCopy(ctx context.Context, files []string, dest string) ([]float64, error) {
-	starts, _, err := t.JoinCopyMeasured(ctx, files, dest)
+	starts, _, err := t.JoinCopyMeasured(ctx, files, dest, nil)
 	return starts, err
 }
-func (t Tools) JoinCopyMeasured(ctx context.Context, files []string, dest string) (starts []float64, seconds float64, err error) {
+func (t Tools) JoinCopyMeasured(ctx context.Context, files []string, dest string, report func(Progress)) (starts []float64, seconds float64, err error) {
 	if len(files) == 0 {
 		return nil, 0, errors.New("no audio files")
 	}
@@ -72,13 +72,19 @@ func (t Tools) JoinCopyMeasured(ctx context.Context, files []string, dest string
 		return nil, 0, err
 	}
 	defer func() { _ = os.Remove(raw.Name()) }()
-	for _, file := range files {
+	for i, file := range files {
+		if report != nil {
+			report(Progress{Track: i + 1, Seconds: seconds})
+		}
 		starts = append(starts, seconds)
 		n, err := t.appendAAC(ctx, file, raw)
 		if err != nil {
 			return nil, 0, errors.Join(err, raw.Close())
 		}
 		seconds += n
+	}
+	if report != nil {
+		report(Progress{Track: len(files), Seconds: seconds, Finalizing: true})
 	}
 	if err = raw.Close(); err != nil {
 		return nil, 0, err

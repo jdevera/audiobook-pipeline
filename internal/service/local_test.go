@@ -22,6 +22,43 @@ func setup(t *testing.T) (Service, *pipeline.Runner) {
 	r := &pipeline.Runner{Root: dir, Store: s, Stages: []pipeline.Stage{intake.Stage{}}}
 	return NewLocal(r, "me"), r
 }
+func TestLiveProgress(t *testing.T) {
+	s, r := setup(t)
+	ctx := t.Context()
+	b, err := s.Add(ctx, AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.Stage, b.Status = book.Transform, book.Running
+	if err = r.Store.UpdateBook(ctx, b); err != nil {
+		t.Fatal(err)
+	}
+	for _, msg := range []string{"track 1/45", "track 2/45"} {
+		if err = r.Store.SetProgress(ctx, b.ID, msg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	items, err := s.List(ctx, false)
+	if err != nil || len(items) != 1 || !strings.Contains(items[0].LastLine, "track 2/45") {
+		t.Fatal(items, err)
+	}
+	d, err := s.Show(ctx, b.ID)
+	if err != nil || !strings.Contains(d.Progress, "track 2/45") || len(d.Events) != 1 {
+		t.Fatal(d, err)
+	}
+	data, err := os.ReadFile(b.WorkDir + "/pipeline.log")
+	if err != nil || strings.Contains(string(data), "track") {
+		t.Fatal(string(data), err)
+	}
+	b.Status = book.Finished
+	if err = r.Store.UpdateBook(ctx, b); err != nil {
+		t.Fatal(err)
+	}
+	d, err = s.Show(ctx, b.ID)
+	if err != nil || d.Progress != "" {
+		t.Fatal(d, err)
+	}
+}
 func TestAddTwice(t *testing.T) {
 	s, _ := setup(t)
 	path := t.TempDir()

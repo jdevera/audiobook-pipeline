@@ -46,6 +46,11 @@ func show(s service.Service) *cobra.Command {
 				return err
 			}
 		}
+		if d.Progress != "" {
+			if _, err := fmt.Fprintln(cmd.OutOrStdout(), d.Progress); err != nil {
+				return err
+			}
+		}
 		items, err := s.List(cmd.Context(), false)
 		if err != nil {
 			return err

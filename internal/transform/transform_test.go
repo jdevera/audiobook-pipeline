@@ -136,10 +136,19 @@ func TestTransformStage(t *testing.T) {
 		}
 	}
 }
+func TestLiveTransform(t *testing.T) {
+	dir, d := fixture(t, "mp3", 2)
+	var live []string
+	_, err := (Stage{}).RunWithProgress(t.Context(), dir, d, false, nil, func(msg string) { live = append(live, msg) })
+	if err != nil || len(live) < 3 || !strings.Contains(live[0], "track 1/2") ||
+		!strings.Contains(live[len(live)-2], "finalizing") || !strings.Contains(live[len(live)-1], "validating") {
+		t.Fatal(live, err)
+	}
+}
 func TestLengthMismatchFails(t *testing.T) {
 	dir, d := fixture(t, "mp3", 2)
-	s := Stage{encode: func(ctx context.Context, files []string, dest string, tg media.Target) ([]float64, []media.Decoding, error) {
-		starts, lengths, err := (media.Tools{}).Encode(ctx, files[:1], dest, tg)
+	s := Stage{encode: func(ctx context.Context, files []string, dest string, tg media.Target, report func(media.Progress)) ([]float64, []media.Decoding, error) {
+		starts, lengths, err := (media.Tools{}).Encode(ctx, files[:1], dest, tg, report)
 		return append(starts, 1), append(lengths, media.Decoding{Seconds: 1}), err
 	}}
 	_, err := s.Run(t.Context(), dir, d, false, nil)

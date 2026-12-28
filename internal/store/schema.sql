@@ -10,6 +10,9 @@ CREATE TABLE IF NOT EXISTS events (
  id INTEGER PRIMARY KEY, book_id TEXT REFERENCES books(id),
  at TEXT, stage INTEGER, kind TEXT, message TEXT, actor TEXT
 );
+CREATE TABLE IF NOT EXISTS progress (
+ book_id TEXT PRIMARY KEY REFERENCES books(id), line TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS stage_runs (
  book_id TEXT REFERENCES books(id), stage INTEGER, inputs TEXT,
  finished_at TEXT, PRIMARY KEY(book_id,stage)

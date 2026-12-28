@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"path/filepath"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
@@ -27,8 +28,20 @@ func owned(d *book.Document, n book.Stage) string {
 	return string(data)
 }
 func (r *Runner) withHooks(ctx context.Context, dir string, stage Stage, d *book.Document, approved bool, note func(string)) (book.Result, error) {
-	if r.Hooks.Dir == "" {
+	run := func() (book.Result, error) {
+		if live, ok := stage.(interface {
+			RunWithProgress(context.Context, string, *book.Document, bool, func(string), func(string)) (book.Result, error)
+		}); ok {
+			return live.RunWithProgress(ctx, dir, d, approved, note, func(msg string) {
+				if err := r.Store.SetProgress(ctx, d.ID, msg); err != nil && ctx.Err() == nil {
+					log.Printf("progress: %v", err)
+				}
+			})
+		}
 		return stage.Run(ctx, dir, d, approved, note)
+	}
+	if r.Hooks.Dir == "" {
+		return run()
 	}
 	path := filepath.Join(dir, "audiobook.json")
 	hook := func(when string) (book.Result, error) {
@@ -57,7 +70,7 @@ func (r *Runner) withHooks(ctx context.Context, dir string, stage Stage, d *book
 	if err != nil || result.Outcome == book.NeedsYou {
 		return result, err
 	}
-	result, err = stage.Run(ctx, dir, d, approved, note)
+	result, err = run()
 	if err != nil {
 		return result, err
 	}

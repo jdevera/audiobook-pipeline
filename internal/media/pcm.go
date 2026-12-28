@@ -12,11 +12,31 @@ import (
 	"strings"
 )
 
+type Progress struct {
+	Track      int
+	Seconds    float64
+	Finalizing bool
+}
+
+type pcmProgress struct {
+	io.Writer
+	bytes, bytesPerSecond int64
+	track                 int
+	report                func(Progress)
+}
+
+func (w *pcmProgress) Write(data []byte) (int, error) {
+	n, err := w.Writer.Write(data)
+	w.bytes += int64(n)
+	w.report(Progress{Track: w.track, Seconds: float64(w.bytes) / float64(w.bytesPerSecond)})
+	return n, err
+}
+
 func (t Tools) JoinEncode(ctx context.Context, files []string, dest string, tg Target) ([]float64, error) {
-	starts, _, err := t.Encode(ctx, files, dest, tg)
+	starts, _, err := t.Encode(ctx, files, dest, tg, nil)
 	return starts, err
 }
-func (t Tools) Encode(ctx context.Context, files []string, dest string, tg Target) ([]float64, []Decoding, error) {
+func (t Tools) Encode(ctx context.Context, files []string, dest string, tg Target, report func(Progress)) ([]float64, []Decoding, error) {
 	if len(files) == 0 || tg.SampleRate <= 0 || tg.Channels <= 0 {
 		return nil, nil, errors.New("invalid audio inputs")
 	}
@@ -42,16 +62,25 @@ func (t Tools) Encode(ctx context.Context, files []string, dest string, tg Targe
 	var samples int64
 	starts := make([]float64, 0, len(files))
 	decoded := make([]Decoding, 0, len(files))
-	for _, file := range files {
+	for i, file := range files {
 		starts = append(starts, float64(samples)/float64(tg.SampleRate))
 		var result Decoding
 		var n int64
-		n, result, err = t.stream(ctx, file, tg, pipe)
+		var out io.Writer = pipe
+		if report != nil {
+			report(Progress{Track: i + 1, Seconds: starts[i]})
+			frame := int64(2 * tg.Channels)
+			out = &pcmProgress{Writer: pipe, bytes: samples * frame, bytesPerSecond: frame * int64(tg.SampleRate), track: i + 1, report: report}
+		}
+		n, result, err = t.stream(ctx, file, tg, out)
 		if err != nil {
 			break
 		}
 		samples += n
 		decoded = append(decoded, result)
+	}
+	if err == nil && report != nil {
+		report(Progress{Track: len(files), Seconds: float64(samples) / float64(tg.SampleRate), Finalizing: true})
 	}
 	closeErr := pipe.Close()
 	if err != nil {

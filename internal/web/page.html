@@ -4,6 +4,7 @@
 {{if .Detail}}
 <a href="/">Books</a>
 <h1>{{.Detail.Title}}</h1>
+{{if .Detail.Progress}}<p><code>{{.Detail.Progress}}</code></p>{{end}}
 {{with .Detail.Document}}
 {{with .Details}}
 {{range .Doubts}}<p>{{.}}</p>{{end}}

@@ -56,6 +56,15 @@ func (l *local) List(ctx context.Context, all bool) ([]Summary, error) {
 		if err != nil {
 			return nil, translate(err, "internal")
 		}
+		if b.Status == book.Running && b.Stage == book.Transform {
+			progress, err := l.r.Store.Progress(ctx, b.ID)
+			if err != nil {
+				return nil, translate(err, "internal")
+			}
+			if progress != "" {
+				line = progress
+			}
+		}
 		title, err := l.r.Store.DisplayTitle(ctx, b.ID)
 		if err != nil {
 			return nil, translate(err, "internal")
@@ -74,6 +83,12 @@ func (l *local) Show(ctx context.Context, ref string) (Detail, error) {
 		return Detail{}, translate(err, "internal")
 	}
 	d := Detail{Book: b, Events: events}
+	if b.Status == book.Running && b.Stage == book.Transform {
+		d.Progress, err = l.r.Store.Progress(ctx, b.ID)
+		if err != nil {
+			return d, translate(err, "internal")
+		}
+	}
 	pending, err := l.r.Store.Pending(ctx, b.ID)
 	if err != nil {
 		return d, translate(err, "internal")

@@ -22,6 +22,7 @@ type Detail struct {
 	Book     book.Book
 	Document *book.Document
 	Events   []journal.Event
+	Progress string `json:",omitempty"`
 }
 
 func (d Detail) Title() string {
