@@ -81,9 +81,13 @@ wait_for get "$abs/status"
 get "$plex/identity" | jq -e '.MediaContainer.version | startswith("1.43.4")' >/dev/null
 get -X POST -H 'Content-Type: application/json' \
   -d '{"newRoot":{"username":"reader","password":"temporary-reader"}}' "$abs/init" >/dev/null
-get -X POST -H 'Content-Type: application/json' \
-  -d '{"username":"reader","password":"temporary-reader"}' "$abs/login" |
-  jq -er '.user.token' > "$LIVE_ROOT/state/abs-token"
+login=$(get -X POST -H 'Content-Type: application/json' -H 'x-return-tokens: true' \
+  -d '{"username":"reader","password":"temporary-reader"}' "$abs/login")
+jq -er '.user.accessToken' <<<"$login" > "$LIVE_ROOT/state/abs-login"
+key=$(jq -c '{name:"abp", userId:.user.id, isActive:true}' <<<"$login")
+printf "Authorization: Bearer %s\n" "$(cat "$LIVE_ROOT/state/abs-login")" |
+  get -H @- -X POST -H 'Content-Type: application/json' -d "$key" "$abs/api/api-keys" |
+  jq -er '.apiKey.apiKey' > "$LIVE_ROOT/state/abs-token"
 chmod 600 "$LIVE_ROOT/state/abs-token"
 abs_request() { printf "Authorization: Bearer %s\n" "$(cat "$LIVE_ROOT/state/abs-token")" | get -H @- "$@"; }
 echo "Creating Audiobookshelf library"
