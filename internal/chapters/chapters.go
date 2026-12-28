@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/media"
@@ -24,7 +25,16 @@ type Stage struct {
 }
 
 func (Stage) Number() book.Stage { return book.ChaptersStage }
-func (s Stage) listening() bool  { return s.Listener != nil || s.Open != nil }
+func (s Stage) Start(_ context.Context, d *book.Document, approved bool) (string, error) {
+	if approved && d.FinalChapters != nil {
+		return "accepting the proposed chapters", nil
+	}
+	if !s.listening() {
+		return "checking chapter marks with listening off", nil
+	}
+	return "listening for spoken headings and checking pauses. This can take a few minutes.", nil
+}
+func (s Stage) listening() bool { return s.Listener != nil || s.Open != nil }
 func edition(d *book.Document) *book.Edition {
 	if d.Details == nil || d.Details.Audible == nil {
 		return nil
@@ -72,6 +82,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 }
 
 func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+	started := time.Now()
 	if approved && d.FinalChapters != nil {
 		return book.Result{Outcome: book.Done, Message: summary(d.FinalChapters, 0)}, nil
 	}
@@ -92,6 +103,9 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 		return book.Result{}, err
 	}
 	origin, list := chosen.origin, chosen.list
+	if note != nil {
+		note(fmt.Sprintf("checking %d %s marks", len(list), markSource(origin)))
+	}
 	result := &book.FinalChapters{Origin: origin}
 	var unnamed []int
 	var clipped []int
@@ -237,7 +251,19 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 	if e := edition(d); e != nil && len(e.Chapters.List) >= len(list)*2 && !genericNames(e.Chapters.List, d.Source.Files, bookTitle(d)) && (chosen.generic || origin == "whole_book") {
 		msg += fmt.Sprintf(", the edition lists %d", len(e.Chapters.List))
 	}
-	return book.Result{Outcome: outcome, Message: msg}, nil
+	return book.Result{Outcome: outcome, Message: msg + ", took " + time.Since(started).Round(time.Millisecond).String()}, nil
+}
+func markSource(origin string) string {
+	switch origin {
+	case "file_joins":
+		return "file join"
+	case "edition":
+		return "edition"
+	case "whole_book":
+		return "whole book"
+	default:
+		return origin
+	}
 }
 func summary(v *book.FinalChapters, moved int) string {
 	var issues []string

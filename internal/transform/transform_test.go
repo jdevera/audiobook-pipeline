@@ -53,6 +53,23 @@ func TestMakePlan(t *testing.T) {
 		t.Fatal(p)
 	}
 }
+func TestStartMessage(t *testing.T) {
+	d := &book.Document{Source: book.Source{Files: []book.SourceFile{
+		{Path: "a.mp3", Codec: "mp3", Channels: 1, BitrateK: 48, Duration: 9700, SampleRate: 44100},
+		{Path: "b.mp3", Codec: "mp3", Channels: 2, BitrateK: 128, Duration: 300, SampleRate: 44100},
+		{Path: "ignored.wav", Ignored: "duplicate"},
+	}}}
+	s := Stage{}
+	msg, err := s.Start(t.Context(), d, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{"2 MP3s", "2.8 h", "48–128 kbit/s", "mono and stereo", "M4B", "64 kbit/s mono", "97%", "Long books", s.encoder} {
+		if !strings.Contains(msg, part) {
+			t.Errorf("missing %q in %q", part, msg)
+		}
+	}
+}
 func TestSourceChapters(t *testing.T) {
 	chapters := []book.Chapter{{Title: "One"}, {Start: 2, Title: "Two"}}
 	files := []book.SourceFile{{Path: "a.mp3", Title: "X", Chapters: chapters}, {Path: "b.mp3", Title: "X", Chapters: chapters}}
@@ -114,7 +131,7 @@ func TestTransformStage(t *testing.T) {
 		if c.n > 1 && (d.Chapters.Origin != "file_joins" || len(d.Chapters.List) != c.n) {
 			t.Fatal(d.Chapters)
 		}
-		if c.encode && !strings.Contains(r.Message, "joined 3 MP3s, 64k mono, ") {
+		if c.encode && (!strings.Contains(r.Message, "joined 3 MP3s, 64k mono, ") || !strings.Contains(r.Message, " in ") || !strings.Contains(r.Message, " KiB")) {
 			t.Fatal(r)
 		}
 	}

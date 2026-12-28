@@ -2,6 +2,7 @@ package chapters
 
 import (
 	"cmp"
+	"fmt"
 	"math"
 	"regexp"
 	"slices"
@@ -111,6 +112,10 @@ func (l *locator) choose(d *book.Document) (candidate, error) {
 			return options[1], nil
 		}
 		return options[0], nil
+	}
+	if l.note != nil {
+		l.note(fmt.Sprintf("comparing %d %s marks with %d edition marks by listening to up to 8 headings from each list",
+			len(options[0].list), markSource(options[0].origin), len(options[1].list)))
 	}
 	for i := range options {
 		if err := l.judge(&options[i]); err != nil {

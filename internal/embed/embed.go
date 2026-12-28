@@ -106,6 +106,12 @@ func (s Stage) verify(ctx context.Context, src, path string, expected []tags.Tag
 	return nil
 }
 
+func (s Stage) Start(_ context.Context, d *book.Document, _ bool) (string, error) {
+	if d.FinalChapters == nil {
+		return "", nil
+	}
+	return fmt.Sprintf("writing tags, cover and %d chapters, then checking the audio and metadata", len(d.FinalChapters.List)), nil
+}
 func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
 	if d.Details == nil || d.Details.Cover == nil || !filepath.IsLocal(d.Details.Cover.File) || d.FinalChapters == nil {
 		return book.Result{}, errors.New("missing cover or chapters")

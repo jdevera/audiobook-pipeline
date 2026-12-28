@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/files"
@@ -16,9 +17,10 @@ import (
 )
 
 type Stage struct {
-	Tools  media.Tools
-	Limits Limits
-	encode func(context.Context, []string, string, media.Target) ([]float64, []media.Decoding, error)
+	Tools   media.Tools
+	Limits  Limits
+	encoder string
+	encode  func(context.Context, []string, string, media.Target) ([]float64, []media.Decoding, error)
 }
 
 func (Stage) Number() book.Stage { return book.Transform }
@@ -47,7 +49,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Files  []audioFile
 		Cues   []string
 		Limits Limits
-	}{5, files, cues, s.Limits})
+	}{6, files, cues, s.Limits})
 	return string(b)
 }
 func keep(ctx context.Context, src, dest string) error { return keepWith(ctx, src, dest, os.Link) }
@@ -59,17 +61,23 @@ func keepWith(ctx context.Context, src, dest string, link func(string, string) e
 	_, err = files.Copy(ctx, src, dest)
 	return err
 }
-func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+func playable(d *book.Document) []book.SourceFile {
 	var files []book.SourceFile
-	var paths []string
 	for _, file := range d.Source.Files {
-		if file.Ignored != "" {
-			continue
+		if file.Ignored == "" {
+			files = append(files, file)
 		}
+	}
+	return files
+}
+func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+	started := time.Now()
+	files := playable(d)
+	var paths []string
+	for _, file := range files {
 		if !filepath.IsLocal(file.Path) {
 			return book.Result{}, fmt.Errorf("invalid source path: %s", file.Path)
 		}
-		files = append(files, file)
 		paths = append(paths, filepath.Join(dir, "source", file.Path))
 	}
 	if len(files) == 0 {
@@ -104,9 +112,12 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	case "copy":
 		starts, total, err = s.Tools.JoinCopyMeasured(ctx, paths, tmp)
 	case "encode":
-		plan.Target.Encoder, err = s.Tools.PickEncoder(ctx)
-		if err != nil {
-			return book.Result{}, err
+		plan.Target.Encoder = s.encoder
+		if plan.Target.Encoder == "" {
+			plan.Target.Encoder, err = s.Tools.PickEncoder(ctx)
+			if err != nil {
+				return book.Result{}, err
+			}
 		}
 		encode := s.encode
 		if encode == nil {
@@ -200,25 +211,21 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	if err = os.Rename(tmp, dest); err != nil {
 		return book.Result{}, err
 	}
-	return book.Result{Outcome: book.Done, Message: message(plan, files, chapters)}, nil
+	stat, err := os.Stat(dest)
+	if err != nil {
+		return book.Result{}, err
+	}
+	msg := fmt.Sprintf("%s, %s in %s", message(plan, files, chapters), size(stat.Size()), time.Since(started).Round(time.Millisecond))
+	return book.Result{Outcome: book.Done, Message: msg}, nil
 }
 func message(p Plan, files []book.SourceFile, c book.Chapters) string {
 	msg := "kept as it is"
 	if p.Kind != "keep" {
-		kind := strings.ToUpper(strings.TrimPrefix(filepath.Ext(files[0].Path), "."))
-		for _, file := range files {
-			if !strings.EqualFold(filepath.Ext(file.Path), "."+kind) {
-				kind = "file"
-				break
-			}
-		}
 		verb := "joined"
 		if len(files) == 1 {
 			verb = "converted"
-		} else {
-			kind += "s"
 		}
-		msg = fmt.Sprintf("%s %d %s", verb, len(files), kind)
+		msg = verb + " " + book.FileCount(files)
 		if p.Kind == "encode" {
 			layout := "mono"
 			if p.Target.Channels == 2 {

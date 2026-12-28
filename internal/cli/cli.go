@@ -197,7 +197,7 @@ func execute() error {
 			return err
 		}
 		source.Tools = tools
-		r.Stages = []pipeline.Stage{source, transform.Stage{Tools: tools, Limits: limits}}
+		r.Stages = []pipeline.Stage{source, &transform.Stage{Tools: tools, Limits: limits}}
 		if stores != "" {
 			names := strings.Split(stores, ",")
 			for i, name := range names {

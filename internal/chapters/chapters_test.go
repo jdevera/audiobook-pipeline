@@ -46,6 +46,15 @@ func fixture(t *testing.T) string {
 func doc() *book.Document {
 	return &book.Document{Audio: &book.Audio{Duration: 120, File: "book.m4b"}, Chapters: &book.Chapters{Origin: "embedded", List: []book.Chapter{{Title: "Chapter 1"}, {Title: "Chapter 2", Start: 30}, {Title: "Chapter 3", Start: 60}}}}
 }
+func TestChapterLog(t *testing.T) {
+	s := stage()
+	d := doc()
+	var notes []string
+	r, err := s.Run(t.Context(), fixture(t), d, false, func(msg string) { notes = append(notes, msg) })
+	if err != nil || len(notes) == 0 || !strings.Contains(notes[0], "3 embedded marks") || !strings.Contains(r.Message, "took ") {
+		t.Fatal(notes, r, err)
+	}
+}
 func TestPositions(t *testing.T) {
 	s := stage()
 	d := doc()

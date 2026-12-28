@@ -10,8 +10,10 @@ type Limits struct {
 	MonoShare                              float64
 }
 type Plan struct {
-	Kind   string
-	Target media.Target
+	Kind        string
+	Target      media.Target
+	mono, total float64
+	threshold   float64
 }
 
 func DefaultLimits() Limits { return Limits{64, 96, 64, 128, .90} }
@@ -58,5 +60,5 @@ func MakePlan(f []book.SourceFile, l Limits) Plan {
 	}
 	tg.SampleRate = min(48000, tg.SampleRate)
 	tg.BitrateK = min(high, max(low, tg.BitrateK))
-	return Plan{"encode", tg}
+	return Plan{Kind: "encode", Target: tg, mono: mono, total: total, threshold: l.MonoShare}
 }

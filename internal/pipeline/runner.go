@@ -250,9 +250,18 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 		}
 		changed = true
 		expected := b.Status
+		var start string
+		if s, ok := stage.(interface {
+			Start(context.Context, *book.Document, bool) (string, error)
+		}); ok {
+			start, err = s.Start(ctx, d, approved == number)
+			if err != nil {
+				return err
+			}
+		}
 		b.Stage = number
 		b.Status = book.Running
-		if err = r.record(ctx, b, expected, r.Actor, "started", ""); err != nil {
+		if err = r.record(ctx, b, expected, r.Actor, "started", start); err != nil {
 			return err
 		}
 		var noteErr error
