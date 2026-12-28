@@ -160,3 +160,5 @@ In Audiobookshelf, put *Audio file meta tags* last in the library's metadata ord
 ## Live test
 
 `test/live/run.sh` starts temporary Plex and Audiobookshelf containers and publishes generated books to them. It needs Docker Compose, curl, jq, ffmpeg, and a copy of Audnexus 1.3.2 in `ABP_AGENT_REFERENCE`.
+
+To test another Audiobookshelf version, run `ABP_ABS_VERSION=3.0.1 test/live/run.sh`. The default is the tested 2.x release.

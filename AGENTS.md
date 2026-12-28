@@ -1,5 +1,6 @@
 - Read `README.md` and `docs/how-it-works.md` first.
 - The pipeline is Go, in `cmd/abp` and `internal`. Python is only for the Plex agent and its tests.
+- Use current stable versions and add a comment beside each older version explaining why it is needed.
 - Write the test first. Run `mise run test` and `mise run check` before you commit.
 - Make audio fixtures with ffmpeg in `t.TempDir()`. Tests don't use the network or real books.
 - Never edit source files in place. Move them only with `--move` or from the inbox.
