@@ -82,6 +82,16 @@ The book is now in `library/Author/Year - Title/Title.m4b`.
 
 `abp` can also tell Plex and Audiobookshelf to scan a new book, and report any difference between what they show and what it wrote. For Plex to show the details you approved, install the agent in [plex-agent/](plex-agent/README.md).
 
+## Use a remote server
+
+The [releases](https://github.com/jdevera/audiobook-pipeline/releases) include CLI archives for macOS and Linux on ARM64 and x86-64, starting with the first release after v0.1.0. Check the archive against `SHA256SUMS`, then extract `abp` into a directory on your PATH. For remote commands you only need the CLI.
+
+```sh
+abp context add remote https://abp.example.org --token-file ~/abp-token
+abp context use remote
+abp ls
+```
+
 ## Limitations
 
 - Books that aren't on Audible need their details entered by hand, and their chapters too if the files don't match them.

@@ -15,4 +15,7 @@ notes=$(mktemp)
 trap 'rm -f "$notes"' EXIT
 git cat-file tag "$GITHUB_REF" | sed '1,/^$/d' > "$notes"
 grep -q '[^[:space:]]' "$notes" || { echo "The tag has no release notes." >&2; exit 1; }
-gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$notes"
+cd "$RUNNER_TEMP/cli"
+shasum -a 256 -c SHA256SUMS
+gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
+  --notes-file "$notes" abp-{darwin,linux}-{arm64,amd64}.tar.gz SHA256SUMS abp.rb
