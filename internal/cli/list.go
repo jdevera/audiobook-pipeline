@@ -5,6 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/jdevera/audiobook-pipeline/internal/review"
 	"github.com/jdevera/audiobook-pipeline/internal/service"
 )
 
@@ -20,10 +21,17 @@ func list(s service.Service) *cobra.Command {
 				return err
 			}
 		}
-		return nil
+		return printWaiting(cmd, items)
 	}}
 	cmd.Flags().BoolVar(&all, "all", false, "include cancelled books")
 	return cmd
+}
+func printWaiting(cmd *cobra.Command, items []service.Summary) error {
+	if msg := review.Waiting(items); msg != "" {
+		_, err := fmt.Fprintln(cmd.OutOrStdout(), msg)
+		return err
+	}
+	return nil
 }
 
 func libraryList(s service.Service) *cobra.Command {

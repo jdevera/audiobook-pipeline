@@ -6,6 +6,19 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 )
 
+func TestEditionLinks(t *testing.T) {
+	for _, input := range []string{"https://www.audible.co.uk/pd/Some-Title/B002V0Q3UI?ref=abc", "https://audible.co.uk/pd/B002V0Q3UI", "B002V0Q3UI:uk"} {
+		d := &book.Document{}
+		if _, err := Set(d, "edition", input, "me"); err != nil || d.Corrections["edition"].Value != "B002V0Q3UI:uk" {
+			t.Fatal(input, err, d.Corrections)
+		}
+	}
+	for _, input := range []string{"https://audible.co.uk.example.org/pd/B002V0Q3UI", "https://audible.com/author/B002V0Q3UI"} {
+		if _, err := Set(&book.Document{}, "edition", input, "me"); err == nil {
+			t.Fatal(input)
+		}
+	}
+}
 func TestFields(t *testing.T) {
 	for field, value := range map[string]string{"title": "Spin", "subtitle": "A", "sort_title": "B", "series": "Name #1; Other #3", "author": "A; B", "narrator": "C; D", "credits": "Alice (translator); Bob (editor)", "language": "en", "publisher": "P", "release_date": "2008-03-05", "original_year": "2005", "description": "text", "genres": "a; b", "tags": "c; d", "abridged": "true", "file_under": "B", "cover": "gathered/covers/3", "edition": "B002V0Q3UI:uk", "query": "Spin | Wilson"} {
 		d := &book.Document{Details: &book.Details{}}

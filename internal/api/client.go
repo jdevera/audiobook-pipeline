@@ -24,6 +24,16 @@ type clientService struct {
 	token             func(context.Context) (string, error)
 	http              *http.Client
 }
+type clipRequest struct {
+	ID   string
+	Mark int
+}
+
+func (c *clientService) Clip(ctx context.Context, id string, mark int) ([]byte, error) {
+	var data []byte
+	err := c.call(ctx, "clip", clipRequest{id, mark}, &data)
+	return data, err
+}
 
 func NewClient(baseURL, actor string, token func(context.Context) (string, error)) service.Service {
 	return NewNamedClient(baseURL, baseURL, actor, token)

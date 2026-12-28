@@ -53,7 +53,7 @@ func completions(root *cobra.Command, s service.Service, path string) error {
 					sub.ValidArgsFunction = names
 				}
 			}
-		case "checkout", "chapters", "set", "show", "cancel", "approve", "pause", "resume", "run":
+		case "checkout", "chapters", "set", "show", "review", "cancel", "approve", "pause", "resume", "run":
 			cmd.ValidArgsFunction = func(cmd *cobra.Command, args []string, prefix string) ([]string, cobra.ShellCompDirective) {
 				if len(args) == 0 {
 					cfg, err := contexts.Load(path)

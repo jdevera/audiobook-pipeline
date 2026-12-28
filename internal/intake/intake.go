@@ -127,15 +127,16 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	}
 	d.Source = src
 	if !approved {
+		orderQuestion := fmt.Sprintf("The file names and track numbers disagree for %d files. Is the order in order.txt right?", len(ordered))
 		if albums, several := LooksLikeSeveral(ordered); several {
-			msg := "several albums: " + strings.Join(albums, ", ")
+			msg := "These files have different album names: " + strings.Join(albums, ", ") + ". Do they belong to one book?"
 			if !clear {
-				msg += "; check order.txt, then approve"
+				msg += " " + orderQuestion
 			}
 			return book.Result{Outcome: book.NeedsYou, Message: msg}, nil
 		}
 		if !clear {
-			return book.Result{Outcome: book.NeedsYou, Message: "check order.txt, then approve"}, nil
+			return book.Result{Outcome: book.NeedsYou, Message: orderQuestion}, nil
 		}
 	}
 	return book.Result{Outcome: book.Done, Message: summary(src, ordered)}, nil

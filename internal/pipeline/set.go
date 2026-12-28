@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"time"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/correct"
+	"github.com/jdevera/audiobook-pipeline/internal/intake"
 	"github.com/jdevera/audiobook-pipeline/internal/journal"
 )
 
@@ -41,6 +43,24 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 	}
 	if d.ID != id {
 		return errors.New("wrong book ID")
+	}
+	if field == "order" {
+		if b.Status != book.NeedsApproval || b.Stage != book.Intake {
+			return errors.New("this book is not waiting for a file order")
+		}
+		order := filepath.Join(b.WorkDir, "order.txt")
+		if _, err := os.Stat(order); err != nil {
+			return err
+		}
+		files, err := intake.ParseOrder(d.Source.Files, value)
+		if err != nil {
+			return err
+		}
+		if err = book.WriteFile(order, []byte(intake.OrderText(files))); err != nil {
+			return err
+		}
+		b.Status = book.Queued
+		return r.record(ctx, b, book.NeedsApproval, actor, "approved", fmt.Sprintf("%s set the order of %d files", actor, len(files)))
 	}
 	old := d.Corrections[field].Value
 	if _, ok := d.Corrections[field]; !ok && field == "title" && d.Details != nil {

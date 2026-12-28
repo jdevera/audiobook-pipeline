@@ -26,6 +26,14 @@ type action struct {
 
 func NewServer(newService func(string) service.Service, token string) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST "+prefix+"clip", func(w http.ResponseWriter, r *http.Request) {
+		var req clipRequest
+		if !read(w, r, &req) {
+			return
+		}
+		data, err := newService("").Clip(r.Context(), req.ID, req.Mark)
+		reply(w, data, err)
+	})
 	mux.HandleFunc("POST "+prefix+"cover/{id}", func(w http.ResponseWriter, r *http.Request) {
 		data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, service.MaxCover))
 		if err != nil {

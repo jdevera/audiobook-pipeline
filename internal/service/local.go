@@ -8,6 +8,7 @@ import (
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/chapters"
+	"github.com/jdevera/audiobook-pipeline/internal/media"
 	"github.com/jdevera/audiobook-pipeline/internal/pipeline"
 	"github.com/jdevera/audiobook-pipeline/internal/store"
 )
@@ -107,6 +108,24 @@ func (l *local) name() string {
 }
 func (l *local) Set(ctx context.Context, id, field, value string) error {
 	return translate(l.r.Set(ctx, id, field, value, l.name()), "refused")
+}
+func (l *local) Clip(ctx context.Context, id string, mark int) ([]byte, error) {
+	d, err := l.Show(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if d.Book.ID != id || d.Book.Status != book.NeedsApproval || d.Book.Stage != book.ChaptersStage ||
+		d.Document == nil || d.Document.FinalChapters == nil || mark < 1 || mark > len(d.Document.FinalChapters.List) {
+		return nil, &Error{"refused", "no such chapter waiting for review"}
+	}
+	var tools media.Tools
+	for _, stage := range l.r.Stages {
+		if s, ok := stage.(chapters.Stage); ok {
+			tools = s.Tools
+		}
+	}
+	at := d.Document.FinalChapters.List[mark-1].Start
+	return tools.Clip(ctx, filepath.Join(d.Book.WorkDir, "book.m4b"), at)
 }
 func (l *local) Chapters(ctx context.Context, id string) (string, error) {
 	d, err := l.Show(ctx, id)

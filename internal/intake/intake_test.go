@@ -127,7 +127,7 @@ func TestOrder(t *testing.T) {
 	r := run(t, dir, d, false)
 	p := dir + "/order.txt"
 	data, _ := os.ReadFile(p)
-	if r.Outcome != book.NeedsYou || r.Message != "check order.txt, then approve" || string(data) != "1.mp3\n2.mp3\n10.mp3\n" {
+	if r.Outcome != book.NeedsYou || !strings.Contains(r.Message, "track numbers disagree for 3 files") || string(data) != "1.mp3\n2.mp3\n10.mp3\n" {
 		t.Fatal(r, string(data))
 	}
 	os.WriteFile(p, []byte("2.mp3\n10.mp3\n1.mp3\n"), 0600)
@@ -428,7 +428,7 @@ func TestBothWarnings(t *testing.T) {
 		mediatest.Tone(t, d.Source.Path, fmt.Sprintf("%d.mp3", i), mediatest.ToneOpts{Tags: map[string]string{"album": a, "track": fmt.Sprint(2 - i)}})
 	}
 	r := run(t, dir, d, false)
-	if !strings.Contains(r.Message, "X, Y") || !strings.Contains(r.Message, "check order.txt, then approve") {
+	if !strings.Contains(r.Message, "X, Y") || !strings.Contains(r.Message, "order.txt") {
 		t.Fatal(r)
 	}
 }

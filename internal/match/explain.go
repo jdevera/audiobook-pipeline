@@ -34,7 +34,7 @@ func creditNames(credits []book.Credit, role string) []string {
 
 // A single shared narrator earns points, but it doesn't establish that
 // the two recordings have the same cast.
-func sameNarrators(files string, credits []book.Credit) bool {
+func SameNarrators(files string, credits []book.Credit) bool {
 	people := names.Split(book.CreditNames(files), -1)
 	narrators := creditNames(credits, "narrator")
 	if files == "" || len(people) != len(narrators) {
@@ -63,7 +63,7 @@ func likelyTypo(d *book.Document, e *book.Edition) bool {
 	year, _, _ := strings.Cut(e.ReleaseDate, "-")
 	if tags.Title == "" || !sameName(tags.Title, *e) || tags.Year == "" || year != tags.Year ||
 		d.Audio == nil || d.Audio.Duration <= 0 || e.Minutes <= 0 || !sameLength(d.Audio.Duration/60, e.Minutes) ||
-		!sameNarrators(tags.Narrator, e.Credits) {
+		!SameNarrators(tags.Narrator, e.Credits) {
 		return false
 	}
 	authors := creditNames(e.Credits, "author")

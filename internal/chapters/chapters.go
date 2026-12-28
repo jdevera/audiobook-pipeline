@@ -104,7 +104,7 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 	}
 	origin, list := chosen.origin, chosen.list
 	if note != nil {
-		note(fmt.Sprintf("checking %d %s marks", len(list), markSource(origin)))
+		note(fmt.Sprintf("checking %d %s marks", len(list), SourceName(origin)))
 	}
 	result := &book.FinalChapters{Origin: origin}
 	var unnamed []int
@@ -263,7 +263,7 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 	}
 	return book.Result{Outcome: outcome, Message: msg + ", took " + time.Since(started).Round(time.Millisecond).String()}, nil
 }
-func markSource(origin string) string {
+func SourceName(origin string) string {
 	switch origin {
 	case "file_joins":
 		return "file join"

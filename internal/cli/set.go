@@ -26,12 +26,8 @@ func setField(s service.Service) *cobra.Command {
 			return err
 		}
 		if args[1] == "cover" && !reset && value != "" {
-			f, err := os.Open(value)
+			data, err := readCoverFile(value)
 			if err != nil {
-				return err
-			}
-			data, err := io.ReadAll(io.LimitReader(f, service.MaxCover+1))
-			if err = errors.Join(err, f.Close()); err != nil {
 				return err
 			}
 			return s.SetCover(cmd.Context(), b.ID, data)
@@ -40,4 +36,12 @@ func setField(s service.Service) *cobra.Command {
 	}}
 	cmd.Flags().BoolVar(&reset, "reset", false, "forget the correction")
 	return cmd
+}
+func readCoverFile(path string) ([]byte, error) {
+	f, err := os.Open(path) // #nosec G703 -- The local user supplies the cover file.
+	if err != nil {
+		return nil, err
+	}
+	data, err := io.ReadAll(io.LimitReader(f, service.MaxCover+1))
+	return data, errors.Join(err, f.Close())
 }

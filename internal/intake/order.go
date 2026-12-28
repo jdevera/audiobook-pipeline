@@ -64,25 +64,40 @@ func SortFiles(f []book.SourceFile) (ordered []book.SourceFile, clear bool) {
 	return ordered, !conflict
 }
 func order(path string, files []book.SourceFile, approved bool) ([]book.SourceFile, error) {
-	var lines []string
-	byName := map[string]book.SourceFile{}
-	for _, f := range files {
-		name := f.Path
-		if strings.ContainsAny(name, "\r\n") || strings.HasPrefix(name, "\"") {
-			name = fmt.Sprintf("%q", name)
+	if approved {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
 		}
-		lines = append(lines, name)
-		byName[name] = f
+		return ParseOrder(files, string(data))
 	}
-	if !approved {
-		return files, book.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"))
+	return files, book.WriteFile(path, []byte(OrderText(files)))
+}
+func orderName(name string) string {
+	if strings.ContainsAny(name, "\r\n") || strings.HasPrefix(name, "\"") {
+		return fmt.Sprintf("%q", name)
 	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
+	return name
+}
+func OrderText(files []book.SourceFile) string {
+	var lines []string
+	for _, f := range files {
+		if f.Ignored != "" {
+			continue
+		}
+		lines = append(lines, orderName(f.Path))
+	}
+	return strings.Join(lines, "\n") + "\n"
+}
+func ParseOrder(files []book.SourceFile, text string) ([]book.SourceFile, error) {
+	byName := map[string]book.SourceFile{}
+	for _, file := range files {
+		if file.Ignored == "" {
+			byName[orderName(file.Path)] = file
+		}
 	}
 	var result []book.SourceFile
-	for _, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+	for _, line := range strings.Split(strings.TrimSuffix(text, "\n"), "\n") {
 		name := strings.TrimSuffix(line, "\r")
 		f, ok := byName[name]
 		if !ok {

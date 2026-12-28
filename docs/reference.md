@@ -12,6 +12,7 @@
 | `abp serve` | Processes the queue and inbox continuously, and serves the status page and API |
 | `abp ls [--all]` | Lists books and their last log line. `--all` includes cancelled books |
 | `abp show BOOK [--json]` | Shows the proposal, doubts and log |
+| `abp review [BOOK] [--all] [--json]` | Asks about the first book waiting for you, or the book you name |
 | `abp set BOOK FIELD VALUE` | Corrects a field. `--reset` removes a correction |
 | `abp chapters BOOK [--import FILE]` | Prints the chapter list, or replaces it |
 | `abp approve BOOK STAGE` | Approves a proposal |
@@ -28,6 +29,28 @@
 
 `abp add` copies the source. With `--move`, `abp` takes the files and deletes them after the book is published. If you cancel a moved book, its files go to `returned/`.
 
+### Review
+
+Run `abp review` in a terminal. Press a key to answer or skip. For a match, press `a` to see all fields or return to the differences. For chapters, use the number printed beside the mark, even when doubtful marks appear first. The editor uses `EDITOR` or `vi`. Playback uses `afplay` on macOS and `ffplay` on Linux. A remote server sends only the short audio clip.
+
+With no terminal or with `--json`, review prints one question and its choices. To answer without a prompt, give the book and the action explicitly. A saved answer queues the book. Run `abp work` for a local queue, or let `abp serve` process it.
+
+```sh
+abp review BOOK --json
+abp review BOOK --all
+abp review BOOK --action yes
+abp review BOOK --action set --field narrator --value "Scott Brick"
+abp review BOOK --action edition --value B002V0Q3UI:us
+abp review BOOK --action cover --output cover.jpg
+abp review BOOK --action play --mark 3 --output clip.wav
+abp review BOOK --action move --mark 3 --value 00:01:04.387
+abp review BOOK --action rename --mark 3 --value Introduction
+abp review BOOK --action edit --value chapters.txt
+abp review BOOK --action order --value order.txt
+```
+
+The other answers are `none` for a book outside Audible, `keep` or `replace` for a duplicate, `retry` to try again, and `skip` to leave the book waiting. For `order`, include every playable file once, one path per line.
+
 ### Fields
 
 Separate several values with `; `.
@@ -40,7 +63,7 @@ abp set BOOK cover cover.jpg
 ```
 
 - Details: `title`, `subtitle`, `sort_title`, `series`, `author`, `narrator`, `credits`, `language`, `publisher`, `release_date`, `original_year`, `description`, `genres`, `tags`, `abridged`, `cover`
-- `edition`: an Audible ID and store, or `none` if the book isn't on Audible
+- `edition`: an Audible product link, an ID and store, or `none` if the book isn't on Audible. A bare ID uses the proposed store or the store in the files.
 - `query`: a title and author to search for
 - `file_under`: the author whose folder holds the book
 - `duplicate`: `keep` or `replace`, when the library already has the recording

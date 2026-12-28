@@ -42,6 +42,23 @@ func Link(store, asin string) string {
 	return "https://www.audible." + domains[store] + "/pd/" + url.PathEscape(asin)
 }
 func ValidStore(store string) bool { return domains[store] != "" }
+func EditionLink(value string) (string, bool) {
+	u, err := url.Parse(value)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil {
+		return "", false
+	}
+	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+	if len(parts) < 2 || parts[0] != "pd" {
+		return "", false
+	}
+	for store, domain := range domains {
+		if host == "audible."+domain {
+			return strings.ToUpper(parts[len(parts)-1]) + ":" + store, true
+		}
+	}
+	return "", false
+}
 func (c *Client) catalog(store string) string {
 	if c.Base != nil {
 		return strings.TrimRight(c.Base(store), "/")

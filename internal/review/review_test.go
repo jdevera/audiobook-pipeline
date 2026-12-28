@@ -1,0 +1,78 @@
+package review
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/journal"
+	"github.com/jdevera/audiobook-pipeline/internal/service"
+)
+
+type chapterSink struct {
+	service.Service
+	text string
+}
+
+func (s *chapterSink) SetChapters(_ context.Context, _ string, text string) error {
+	s.text = text
+	return nil
+}
+
+func TestQuestions(t *testing.T) {
+	for _, tc := range []struct {
+		stage          book.Stage
+		reason, action string
+	}{
+		{book.ChaptersStage, "cannot download speech model: timeout", "retry"},
+		{book.ChaptersStage, "can't find the speech program", "retry"},
+		{book.Intake, "check order.txt, then approve", "order"},
+		{book.Ready, "already in the library: Spin", "keep"},
+		{book.Import, "this would rename the folder: A → B", "yes"},
+		{book.Publish, "Plex: book not found", "retry"},
+		{book.Publish, "Plex: the author differs", "yes"},
+	} {
+		d := service.Detail{Book: book.Book{ID: "b1", Stage: tc.stage, Status: book.NeedsApproval}, Document: &book.Document{},
+			Events: []journal.Event{{Stage: tc.stage, Kind: "NEEDS YOU", Message: tc.reason}}}
+		q := Ask(d, false)
+		if !q.Offers(tc.action) || !q.Offers("skip") || tc.action == "retry" && q.Offers("yes") {
+			t.Fatal(q)
+		}
+	}
+}
+
+func TestDifferencesAndAllFields(t *testing.T) {
+	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.Match, Status: book.NeedsApproval}, Document: &book.Document{
+		Source:  book.Source{Tags: book.Clues{Author: "K D Davis", Title: "Spin", Narrator: "K C Davis"}},
+		Details: &book.Details{Title: "Spin", Publisher: "Penguin", Description: "Long description", Credits: []book.Credit{{Role: "author", Name: "KC Davis"}, {Role: "narrator", Name: "KC Davis"}}},
+	}}
+	q := Ask(d, false)
+	if q.Question != "Is this the right book?" || !q.Offers("all") || !strings.Contains(q.Text(), "K D Davis") || strings.Contains(q.Text(), "Long description") {
+		t.Fatal(q)
+	}
+	if !strings.Contains(Ask(d, true).Text(), "Long description") {
+		t.Fatal("missing full details")
+	}
+}
+
+func TestChapterNumbers(t *testing.T) {
+	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.ChaptersStage, Status: book.NeedsApproval}, Document: &book.Document{
+		FinalChapters: &book.FinalChapters{Origin: "edition", List: []book.FinalChapter{
+			{Chapter: book.Chapter{Title: "One"}}, {Chapter: book.Chapter{Title: "Two", Start: 20}, Doubt: "no nearby pause"},
+		}},
+	}}
+	q := Ask(d, false)
+	if len(q.Marks) != 2 || q.Marks[0].Number != 2 || q.Marks[1].Number != 1 {
+		t.Fatal(q)
+	}
+	s := &chapterSink{}
+	for _, a := range []Answer{{Action: "move", Mark: 2, Value: "00:00:21.500"}, {Action: "rename", Mark: 2, Value: "Introduction"}} {
+		if err := a.Apply(t.Context(), s, d); err != nil || !strings.HasPrefix(s.text, "00:00:00.000 One\n") || !strings.Contains(s.text, a.Value) {
+			t.Fatal(s.text, err)
+		}
+	}
+	if err := (Answer{Action: "move", Mark: 2, Value: "00:00:00.000"}).Apply(t.Context(), s, d); err == nil {
+		t.Fatal("accepted overlapping marks")
+	}
+}

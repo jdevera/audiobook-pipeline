@@ -58,6 +58,18 @@ func Set(d *book.Document, field, value, by string) (book.Stage, error) {
 		return owner, nil
 	}
 	if field == "edition" && value != "" && value != "none" {
+		if link, ok := audible.EditionLink(value); ok {
+			value = link
+		} else if id.MatchString(strings.ToUpper(value)) {
+			store := d.Source.Tags.Store
+			if d.Details != nil && d.Details.Audible != nil {
+				store = d.Details.Audible.Store
+			}
+			if store == "" {
+				return 0, fmt.Errorf("include the store after the ID, for example %s:uk", value)
+			}
+			value = strings.ToUpper(value) + ":" + store
+		}
 		asin, store, ok := strings.Cut(value, ":")
 		if !ok || !id.MatchString(asin) || !audible.ValidStore(store) {
 			return 0, fmt.Errorf("invalid edition %q", value)

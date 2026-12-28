@@ -25,4 +25,5 @@
 {{if .All}}<a href="/">Active books</a>{{else}}<a href="/?all=true">All books</a>{{end}}
 {{range .Books}}<p><a href="/books/{{.Book.ID}}">{{.Title}}</a> <code>{{.LastLine}}</code></p>{{end}}
 {{end}}
+{{if .Waiting}}<p>{{.Waiting}}</p>{{end}}
 </body></html>

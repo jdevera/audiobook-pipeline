@@ -11,6 +11,8 @@ import (
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/intake"
+	"github.com/jdevera/audiobook-pipeline/internal/match"
+	"github.com/jdevera/audiobook-pipeline/internal/review"
 
 	"github.com/jdevera/audiobook-pipeline/internal/pipeline"
 	"github.com/jdevera/audiobook-pipeline/internal/service"
@@ -18,13 +20,16 @@ import (
 )
 
 func setup(t *testing.T) (service.Service, func(...string) (string, error)) {
+	return setupStages(t, nil)
+}
+func setupStages(t *testing.T, stages []pipeline.Stage) (service.Service, func(...string) (string, error)) {
 	dir := t.TempDir()
 	db, err := store.Open(dir + "/db")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
-	r := &pipeline.Runner{Root: dir, Store: db}
+	r := &pipeline.Runner{Root: dir, Store: db, Stages: stages}
 	s := service.NewLocal(r, "me")
 	return s, func(args ...string) (string, error) {
 		var out bytes.Buffer
@@ -35,6 +40,35 @@ func setup(t *testing.T) (service.Service, func(...string) (string, error)) {
 		cmd.SetArgs(args)
 		err := cmd.ExecuteContext(t.Context())
 		return out.String(), err
+	}
+}
+func TestReviewReadOnlyAndAnswer(t *testing.T) {
+	s, run := setupStages(t, []pipeline.Stage{match.Stage{}})
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = run("work"); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"review"}, {"review", "--json"}} {
+		out, err := run(args...)
+		if err != nil || !strings.Contains(out, "Is this the right book?") || !strings.Contains(out, b.ID) {
+			t.Fatal(args, out, err)
+		}
+	}
+	for _, args := range [][]string{{"ls"}, {"show", b.ID}} {
+		out, err := run(args...)
+		if err != nil || !strings.HasSuffix(out, "1 book needs you. Run abp review.\n") {
+			t.Fatal(args, out, err)
+		}
+	}
+	if _, err = run("review", b.ID, "--action", "edition", "--value", "https://www.audible.co.uk/pd/Spin/B002V0Q3UI"); err != nil {
+		t.Fatal(err)
+	}
+	d, err := s.Show(t.Context(), b.ID)
+	if err != nil || d.Book.Status != book.Queued || d.Document.Corrections["edition"].Value != "B002V0Q3UI:uk" {
+		t.Fatal(d, err)
 	}
 }
 func TestAmbiguousBook(t *testing.T) {
@@ -203,19 +237,19 @@ func TestProposalComparison(t *testing.T) {
 		Details: &book.Details{Title: e.Title, Credits: e.Credits, ReleaseDate: e.ReleaseDate, Audible: &book.Audible{Store: e.Store, ASIN: e.ASIN},
 			Doubts: []string{"the author differs", "found only by search, without an ID"}},
 	}
-	text := proposalText(d)
+	text := review.ProposalText(d)
 	for _, want := range []string{"'K D Davis'", "'KC Davis'", "probably a typo", "Title: Spin", "Files: K D Davis", "Files: K C Davis, Raquel Martin", "Files: 2022", "182 min", "183.5 min", "no Audible ID"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %q in %s", want, text)
 		}
 	}
 	d.Source.Tags.Narrator = "K C Davis, Another Reader"
-	if strings.Contains(proposalText(d), "probably a typo") {
+	if strings.Contains(review.ProposalText(d), "probably a typo") {
 		t.Fatal("only one narrator agrees")
 	}
 }
 func TestProposalLabels(t *testing.T) {
-	text := proposalText(&book.Document{Details: &book.Details{Title: "Spin", FileUnder: "Same", Credits: []book.Credit{{Role: "author", Name: "Same"}, {Role: "narrator", Name: "Same"}}}})
+	text := review.ProposalText(&book.Document{Details: &book.Details{Title: "Spin", FileUnder: "Same", Credits: []book.Credit{{Role: "author", Name: "Same"}, {Role: "narrator", Name: "Same"}}}})
 	for _, want := range []string{"Title: Spin", "Author: Same", "Narrator: Same", "File under: Same"} {
 		if !strings.Contains(text, want) {
 			t.Error(text)

@@ -1,0 +1,186 @@
+package review
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/chapters"
+	"github.com/jdevera/audiobook-pipeline/internal/intake"
+	"github.com/jdevera/audiobook-pipeline/internal/service"
+)
+
+type Choice struct {
+	Key    string `json:"key"`
+	Action string `json:"action"`
+	Label  string `json:"label"`
+}
+type Mark struct {
+	Number int    `json:"number"`
+	Time   string `json:"time"`
+	Title  string `json:"title"`
+	Doubt  string `json:"doubt,omitempty"`
+}
+type Question struct {
+	ID       string   `json:"id"`
+	Question string   `json:"question"`
+	Title    string   `json:"title"`
+	Notes    []string `json:"notes,omitempty"`
+	Marks    []Mark   `json:"marks,omitempty"`
+	Choices  []Choice `json:"choices"`
+	Fields   []string `json:"fields,omitempty"`
+	Editions []string `json:"editions,omitempty"`
+}
+
+func (q Question) Offers(action string) bool {
+	for _, choice := range q.Choices {
+		if choice.Action == action {
+			return true
+		}
+	}
+	return false
+}
+
+func (q Question) Text() string {
+	var out strings.Builder
+	fmt.Fprintf(&out, "%s\n\n%s  (%s)\n", q.Question, q.Title, q.ID)
+	for _, line := range q.Notes {
+		fmt.Fprintln(&out, line)
+	}
+	for _, mark := range q.Marks {
+		fmt.Fprintf(&out, "%3d  %s  %s\n", mark.Number, mark.Time, mark.Title)
+		if mark.Doubt != "" {
+			fmt.Fprintf(&out, "     %s\n", mark.Doubt)
+		}
+	}
+	return out.String()
+}
+
+func Waiting(items []service.Summary) string {
+	n := 0
+	for _, item := range items {
+		if item.Book.Status == book.NeedsApproval {
+			n++
+		}
+	}
+	switch n {
+	case 0:
+		return ""
+	case 1:
+		return "1 book needs you. Run abp review."
+	default:
+		return fmt.Sprintf("%d books need you. Run abp review.", n)
+	}
+}
+
+func reason(d service.Detail) string {
+	for i := len(d.Events) - 1; i >= 0; i-- {
+		e := d.Events[i]
+		if e.Kind == "NEEDS YOU" && e.Stage == d.Book.Stage {
+			return e.Message
+		}
+	}
+	return ""
+}
+
+var yes = Choice{"y", "yes", "Yes"}
+var retry = Choice{"r", "retry", "Try again"}
+
+func Ask(d service.Detail, all bool) Question {
+	q := Question{ID: d.Book.ID, Title: d.Title()}
+	why := reason(d)
+	if why != "" {
+		q.Notes = []string{why}
+	}
+	switch d.Book.Stage {
+	case book.Match:
+		if d.Document != nil && d.Document.Details != nil {
+			q.match(d.Document, all)
+			if strings.Contains(why, "banner") && !strings.Contains(strings.Join(q.Notes, " "), "banner") {
+				q.Notes = append(q.Notes, why)
+			}
+		} else {
+			q.Question = "Would you like to try matching the book again?"
+			q.Choices = []Choice{retry}
+		}
+	case book.ChaptersStage:
+		if d.Document != nil && d.Document.FinalChapters != nil {
+			q.chapters(d.Document.FinalChapters)
+		} else {
+			q.Question = "Would you like to try listening again?"
+			q.Choices = []Choice{retry}
+		}
+	case book.Intake:
+		q.Question = "Are these files in the right order?"
+		q.Choices = []Choice{yes}
+		if strings.Contains(why, "order.txt") && d.Document != nil {
+			q.Notes = []string{"The filenames and track numbers disagree.", strings.TrimSpace(intake.OrderText(d.Document.Source.Files))}
+			if strings.Contains(why, "several albums:") || strings.Contains(why, "different album names:") {
+				q.Notes = append(q.Notes, "These files have different album names. Check that they belong to the same book.")
+			}
+			q.Choices = append(q.Choices, Choice{"e", "order", "Edit the order"})
+		} else {
+			q.Question = "Do these files belong to one book?"
+		}
+	case book.Transform:
+		q.Question = "Keep the converted audio?"
+		q.Choices = []Choice{yes, retry}
+	case book.Ready:
+		if len(q.Notes) > 0 {
+			q.Notes[0] = strings.NewReplacer(" (fix in 040 Match)", "", " (fix in 050 Chapters)", "", " (fix in 020 Transform)", "").Replace(why)
+		}
+		switch {
+		case strings.Contains(why, "already in the library:"):
+			q.Question = "What should happen to the older recording?"
+			q.Choices = []Choice{{"k", "keep", "Keep both"}, {"r", "replace", "Replace the old recording"}}
+		case strings.Contains(why, "050 Chapters"):
+			q.Question = "Would you like to correct the chapters?"
+			q.Choices = []Choice{{"e", "edit", "Edit the list"}}
+		case strings.Contains(why, "040 Match"):
+			q.Question = "Which details need correcting?"
+			q.Choices = []Choice{{"c", "set", "Correct something"}}
+			q.Fields = fields
+		default:
+			q.Question = "Try the checks again?"
+			q.Choices = []Choice{retry}
+		}
+	case book.Import:
+		if strings.HasPrefix(why, "this would rename the folder:") {
+			q.Question = "Rename the folder?"
+			q.Choices = []Choice{yes}
+		} else {
+			q.Question = "Try importing the book again?"
+			q.Choices = []Choice{retry}
+		}
+	case book.Publish:
+		if strings.Contains(why, "can't reach") || strings.Contains(why, "book not found") || strings.Contains(why, "library file changed") {
+			q.Question = "Check the library again?"
+			q.Choices = []Choice{retry}
+		} else {
+			q.Question = "Keep these differences in the library?"
+			q.Choices = []Choice{yes, retry}
+		}
+	default:
+		q.Question = "Continue with this book?"
+		q.Choices = []Choice{yes}
+	}
+	q.Choices = append(q.Choices, Choice{"s", "skip", "Skip"})
+	return q
+}
+
+func (q *Question) chapters(v *book.FinalChapters) {
+	q.Question = "Are the chapters right?"
+	q.Choices = []Choice{yes, {"p", "play", "Play around a mark"}, {"m", "move", "Move a mark"}, {"r", "rename", "Rename a chapter"}, {"e", "edit", "Edit the list"}}
+	var other []Mark
+	for i, c := range v.List {
+		stamp, _, _ := strings.Cut(chapters.Format([]book.Chapter{c.Chapter}), " ")
+		m := Mark{i + 1, stamp, c.Title, c.Doubt}
+		if c.Doubt == "" {
+			other = append(other, m)
+		} else {
+			q.Marks = append(q.Marks, m)
+		}
+	}
+	q.Notes = []string{fmt.Sprintf("%d chapters from %s · %d to check", len(v.List), chapters.SourceName(v.Origin), len(q.Marks))}
+	q.Marks = append(q.Marks, other...)
+}

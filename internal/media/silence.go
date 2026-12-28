@@ -10,6 +10,10 @@ import (
 	"strconv"
 )
 
+func (t Tools) Clip(ctx context.Context, audio string, at float64) ([]byte, error) {
+	return run(ctx, t.ffmpeg(), "-v", "error", "-ss", fmt.Sprint(max(0, at-3)), "-i", audio,
+		"-t", "8", "-map", "0:a:0", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", "-f", "wav", "pipe:1")
+}
 func (t Tools) CutSpeech(ctx context.Context, audio, path string, start, seconds float64) error {
 	_, err := run(ctx, t.ffmpeg(), "-v", "error", "-y", "-ss", fmt.Sprint(start), "-i", audio, "-t", fmt.Sprint(seconds+1.5), "-map", "0:a:0", "-af", "atrim=duration="+fmt.Sprint(seconds)+",apad=pad_dur=1.5", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", "-f", "wav", path)
 	return err

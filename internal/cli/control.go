@@ -31,7 +31,11 @@ func controls(s service.Service) []*cobra.Command {
 		if err != nil {
 			return err
 		}
-		return s.Approve(cmd.Context(), b.ID, stage)
+		if err = s.Approve(cmd.Context(), b.ID, stage); err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(cmd.OutOrStdout(), "Approved", b.ID, strings.ToLower(stage.Label())+". The book is queued.")
+		return err
 	})
 	pause := control("pause BOOK", "Pause after a stage", func(cmd *cobra.Command, b book.Book, args []string) error {
 		stage, err := book.ParseStage(after)

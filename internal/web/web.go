@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/jdevera/audiobook-pipeline/internal/api"
+	"github.com/jdevera/audiobook-pipeline/internal/review"
 	"github.com/jdevera/audiobook-pipeline/internal/service"
 )
 
@@ -18,6 +19,8 @@ type data struct {
 	All    bool
 	Detail *service.Detail
 }
+
+func (d data) Waiting() string { return review.Waiting(d.Books) }
 
 func Handler(s service.Service) http.Handler {
 	return WithAPI(s, api.NewServer(func(string) service.Service { return s }, ""))
@@ -68,7 +71,12 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 			http.Error(w, err.Error(), 404)
 			return
 		}
-		render(w, data{Detail: &detail})
+		books, err := s.List(r.Context(), false)
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		render(w, data{Detail: &detail, Books: books})
 	})
 	mux.Handle("/api/v1/", server)
 	return mux

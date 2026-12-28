@@ -28,6 +28,6 @@ func work(s service.Service, r *pipeline.Runner) *cobra.Command {
 				}
 			}
 		}
-		return nil
+		return printWaiting(cmd, items)
 	}}
 }
