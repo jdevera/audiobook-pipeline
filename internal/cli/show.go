@@ -7,6 +7,7 @@ import (
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/chapters"
+	"github.com/jdevera/audiobook-pipeline/internal/match"
 
 	"github.com/spf13/cobra"
 
@@ -64,27 +65,64 @@ func proposalText(d *book.Document) string {
 		}
 	}
 	for _, reason := range v.Doubts {
-		line("Doubt", reason)
+		line("Doubt", match.Explain(d, reason))
 	}
 	if d.FinalChapters != nil {
 		for _, c := range d.FinalChapters.List {
-			line("Doubt", c.Doubt)
+			if c.Doubt != "" {
+				line("Doubt", strings.TrimSpace(chapters.Format([]book.Chapter{c.Chapter}))+" — "+c.Doubt)
+			}
 		}
 	}
-	line("Title", v.Title)
-	line("Subtitle", v.Subtitle)
-	if v.Audible != nil {
-		line("Audible", strings.TrimSpace(v.Audible.Store+" "+v.Audible.ASIN))
+	compare := func(label, proposal, files string) {
+		if files != "" {
+			if proposal == "" {
+				proposal = "missing"
+			}
+			proposal += "  |  Files: " + files
+		}
+		line(label, proposal)
 	}
+	tags := d.Source.Tags
+	compare("Title", v.Title, tags.Title)
+	line("Subtitle", v.Subtitle)
+	var fileID string
+	if tags.ASIN != "" {
+		fileID = strings.TrimSpace(tags.Store + " " + tags.ASIN)
+	}
+	var editionID string
+	if v.Audible != nil {
+		editionID = strings.TrimSpace(v.Audible.Store + " " + v.Audible.ASIN)
+	}
+	compare("Audible", editionID, fileID)
+	var authors, narrators []string
 	for _, c := range v.Credits {
-		if c.Role != "" {
+		switch c.Role {
+		case "author":
+			authors = append(authors, c.Name)
+		case "narrator":
+			narrators = append(narrators, c.Name)
+		case "":
+		default:
 			line(strings.ToUpper(c.Role[:1])+c.Role[1:], c.Name)
+		}
+	}
+	compare("Author", strings.Join(authors, "; "), tags.Author)
+	compare("Narrator", strings.Join(narrators, "; "), tags.Narrator)
+	compare("Language", v.Language, tags.Language)
+	compare("Release date", v.ReleaseDate, tags.Year)
+	if d.Audio != nil && d.Audio.Duration > 0 {
+		length := fmt.Sprintf("%.1f min", d.Audio.Duration/60)
+		if e := match.SelectedEdition(d); e != nil && e.Minutes > 0 {
+			compare("Length", fmt.Sprintf("%d min", e.Minutes), length)
+		} else {
+			line("Length", length)
 		}
 	}
 	for _, s := range v.Series {
 		line("Series", strings.TrimSpace(s.Name+" "+s.Position))
 	}
-	for _, part := range [][2]string{{"Sort title", v.SortTitle}, {"File under", v.FileUnder}, {"Language", v.Language}, {"Publisher", v.Publisher}, {"Release date", v.ReleaseDate}, {"Description", v.Description}, {"Genres", strings.Join(v.Genres, "; ")}, {"Tags", strings.Join(v.Tags, "; ")}} {
+	for _, part := range [][2]string{{"Sort title", v.SortTitle}, {"File under", v.FileUnder}, {"Publisher", v.Publisher}, {"Description", v.Description}, {"Genres", strings.Join(v.Genres, "; ")}, {"Tags", strings.Join(v.Tags, "; ")}} {
 		line(part[0], part[1])
 	}
 	if v.OriginalYear != 0 {
@@ -93,9 +131,14 @@ func proposalText(d *book.Document) string {
 	if v.Abridged {
 		line("Abridged", "yes")
 	}
+	var cover, fileCover string
 	if v.Cover != nil {
-		line("Cover", fmt.Sprintf("%s %d×%d", v.Cover.File, v.Cover.Width, v.Cover.Height))
+		cover = fmt.Sprintf("%s %d×%d", v.Cover.File, v.Cover.Width, v.Cover.Height)
 	}
+	for _, c := range d.Source.Covers {
+		fileCover += fmt.Sprintf("%d×%d ", c.Width, c.Height)
+	}
+	compare("Cover", cover, strings.TrimSpace(fileCover))
 	if d.FinalChapters != nil {
 		for _, c := range d.FinalChapters.List {
 			line("Chapter", chapters.Format([]book.Chapter{c.Chapter}))

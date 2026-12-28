@@ -65,6 +65,10 @@ func Score(d *book.Document, e book.Edition) (int, []string) {
 	return points, reasons
 }
 
+func sameLength(minutes float64, edition int) bool {
+	return math.Abs(minutes-float64(edition)) <= max(2, minutes*.01)
+}
+
 func score(d *book.Document, e book.Edition) (points int, reasons []string, complete bool) {
 	sameTitle := sameName(title(d), e) || d.Source.Tags.Title != "" && sameName(d.Source.Tags.Title, e)
 	author := d.Source.Tags.Author
@@ -81,7 +85,7 @@ func score(d *book.Document, e book.Edition) (points int, reasons []string, comp
 	}
 	if d.Audio != nil && d.Audio.Duration > 0 {
 		length := d.Audio.Duration / 60
-		if math.Abs(length-float64(e.Minutes)) <= max(2, length*.01) {
+		if sameLength(length, e.Minutes) {
 			points += 4
 		} else {
 			reasons = append(reasons, fmt.Sprintf("the length differs: %.1f minutes in the file, %d in the edition", length, e.Minutes))

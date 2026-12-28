@@ -194,6 +194,26 @@ func TestAuthors(t *testing.T) {
 	}
 }
 
+func TestProposalComparison(t *testing.T) {
+	e := book.Edition{Title: "Spin", Store: "uk", ASIN: "B123", Minutes: 182, ReleaseDate: "2022-04-28",
+		Credits: []book.Credit{{Role: "author", Name: "KC Davis"}, {Role: "narrator", Name: "KC Davis"}, {Role: "narrator", Name: "Dr. Raquel Martin"}}}
+	d := &book.Document{
+		Source: book.Source{Tags: book.Clues{Title: "Spin", Author: "K D Davis", Narrator: "K C Davis, Raquel Martin", Year: "2022"}},
+		Audio:  &book.Audio{Duration: 11010.64}, Editions: []book.Edition{e},
+		Details: &book.Details{Title: e.Title, Credits: e.Credits, ReleaseDate: e.ReleaseDate, Audible: &book.Audible{Store: e.Store, ASIN: e.ASIN},
+			Doubts: []string{"the author differs", "found only by search, without an ID"}},
+	}
+	text := proposalText(d)
+	for _, want := range []string{"'K D Davis'", "'KC Davis'", "probably a typo", "Title: Spin", "Files: K D Davis", "Files: K C Davis, Raquel Martin", "Files: 2022", "182 min", "183.5 min", "no Audible ID"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in %s", want, text)
+		}
+	}
+	d.Source.Tags.Narrator = "K C Davis, Another Reader"
+	if strings.Contains(proposalText(d), "probably a typo") {
+		t.Fatal("only one narrator agrees")
+	}
+}
 func TestProposalLabels(t *testing.T) {
 	text := proposalText(&book.Document{Details: &book.Details{Title: "Spin", FileUnder: "Same", Credits: []book.Credit{{Role: "author", Name: "Same"}, {Role: "narrator", Name: "Same"}}}})
 	for _, want := range []string{"Title: Spin", "Author: Same", "Narrator: Same", "File under: Same"} {
