@@ -21,6 +21,7 @@ type Info struct {
 	Duration                                    float64
 	Chapters                                    []book.Chapter
 	HasPicture                                  bool
+	Picture                                     int // stream index of the first picture
 }
 
 var ErrNotAudio = errors.New("not audio")
@@ -79,9 +80,9 @@ func (t Tools) Probe(ctx context.Context, path string) (Info, error) {
 		return info, err
 	}
 	tags := map[string]string{}
-	for _, s := range result.Streams {
-		if s.Disposition.Picture == 1 {
-			info.HasPicture = true
+	for i, s := range result.Streams {
+		if s.Disposition.Picture == 1 && !info.HasPicture {
+			info.HasPicture, info.Picture = true, i
 		}
 		if s.Type != "audio" || info.Codec != "" {
 			continue

@@ -56,7 +56,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	}
 	var files []book.SourceFile
 	var tags []map[string]string
-	pictures := map[string]bool{}
+	pictures := map[string]int{} // stream index of each file's picture
 	for _, e := range entries {
 		if e.info.IsDir() || strings.HasPrefix(e.name, ".") || strings.Contains(e.name, "/.") {
 			continue
@@ -96,7 +96,9 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 			f.Track = info.Track
 			f.Duration = info.Duration
 			f.Chapters = info.Chapters
-			pictures[f.Path] = info.HasPicture
+			if info.HasPicture {
+				pictures[f.Path] = info.Picture
+			}
 		}
 		files = append(files, f)
 	}
@@ -196,7 +198,7 @@ func summary(src book.Source, files []book.SourceFile) string {
 	}
 	return msg
 }
-func (s Stage) covers(ctx context.Context, dir string, src *book.Source, pictures map[string]bool, note func(string)) error {
+func (s Stage) covers(ctx context.Context, dir string, src *book.Source, pictures map[string]int, note func(string)) error {
 	folder := filepath.Join(dir, "gathered", "covers")
 	if err := os.MkdirAll(folder, 0777); err != nil { // #nosec G301 -- The umask controls access to shared working folders.
 		return err
@@ -223,10 +225,11 @@ func (s Stage) covers(ctx context.Context, dir string, src *book.Source, picture
 		return nil
 	}
 	for _, f := range src.Files {
-		if f.Ignored != "" || !pictures[f.Path] {
+		stream, ok := pictures[f.Path]
+		if f.Ignored != "" || !ok {
 			continue
 		}
-		data, err := s.Tools.Picture(ctx, filepath.Join(dir, "source", f.Path))
+		data, err := s.Tools.Picture(ctx, filepath.Join(dir, "source", f.Path), stream)
 		if err != nil {
 			var exit *exec.ExitError
 			if !errors.As(err, &exit) {
