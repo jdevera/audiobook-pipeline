@@ -1,38 +1,47 @@
 FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS tools
 WORKDIR /src
-RUN apt-get update && apt-get install -y --no-install-recommends atomicparsley bzip2 autoconf automake libtool xz-utils \
+RUN apt-get update && apt-get install -y --no-install-recommends atomicparsley bzip2 autoconf automake libtool nasm xz-utils \
  && rm -rf /var/lib/apt/lists/*
 # renovate: datasource=github-releases depName=enzo1982/mp4v2 extractVersion=^v(?<version>.+)$
 ARG MP4V2=2.1.4
+# Link mp4chaps to the static library so the runtime needs no libmp4v2.
 RUN curl -fsSL https://github.com/enzo1982/mp4v2/releases/download/v${MP4V2}/mp4v2-${MP4V2}.tar.bz2 -o mp4v2.tar.bz2 \
  && echo "f4c74e7f3118122e989c6b1f2f34811f6bec86a578a6471428a78b2fb40ed877  mp4v2.tar.bz2" | sha256sum -c - \
  && tar -xjf mp4v2.tar.bz2 \
  && cd mp4v2-${MP4V2} \
- && ./configure --disable-shared --enable-static \
+ && ./configure --disable-shared \
  && make -j"$(nproc)" && make install
 RUN strip /usr/local/bin/mp4chaps
 # The tests make MP3 fixtures with ffmpeg.
 ARG LAME=4.1
+# Only FFmpeg uses the encoder. Omit the CLI and decoder, and link the
+# static archive into shared libavcodec with position-independent code.
 RUN curl -fsSL https://downloads.sourceforge.net/project/lame/lame/${LAME}/lame-${LAME}.tar.gz -o lame.tar.gz \
  && echo '9e429838b6f7d222c1c8b13aba22adf51a3dbb5e85ef835a1a9dc3d17967bb11  lame.tar.gz' | sha256sum -c - \
  && tar -xzf lame.tar.gz \
  && cd lame-${LAME} \
- && ./configure --disable-shared --enable-static --disable-frontend --disable-decoder --with-pic \
+ && ./configure --disable-shared --disable-frontend --disable-decoder --with-pic \
  && make -j"$(nproc)" && make install
 
 # renovate: datasource=github-tags depName=FFmpeg/FFmpeg extractVersion=^n(?<version>\d+\.\d+(\.\d+)?)$
 ARG FFMPEG=9.1
+# Disable autodetection to keep the build host's libraries out. abp handles
+# network requests itself and only passes local files and pipes to FFmpeg.
+# Skip manuals and debug symbols. ffmpeg and ffprobe share the same libraries.
+# No capture or playback devices. The tests and encoder probe use lavfi.
+# Keep all input decoders. Only AAC, MP3 fixtures and PCM pipes need encoders.
 RUN curl -fsSL https://ffmpeg.org/releases/ffmpeg-${FFMPEG}.tar.xz -o ffmpeg.tar.xz \
  && echo '1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433  ffmpeg.tar.xz' | sha256sum -c - \
  && tar -xJf ffmpeg.tar.xz \
  && cd ffmpeg-${FFMPEG} \
  && ./configure --disable-autodetect --disable-network --disable-doc --disable-debug \
-      --disable-ffplay --disable-x86asm --enable-shared --disable-static \
+      --enable-shared --disable-static \
       --disable-indevs --enable-indev=lavfi --disable-outdevs \
       --disable-encoders --enable-encoder=aac,libmp3lame,pcm_s16le \
       --enable-libmp3lame \
       --extra-cflags=-I/usr/local/include --extra-ldflags=-L/usr/local/lib \
       --pkg-config-flags=--static \
+ && if [ "$(uname -m)" = x86_64 ]; then grep -qx '#define HAVE_X86ASM 1' config.h; fi \
  && make -j"$(nproc)" ffmpeg ffprobe \
  && make install-libs && ldconfig \
  && install -s ffmpeg ffprobe /usr/local/bin/ \
@@ -63,13 +72,14 @@ RUN case "$TARGETARCH" in \
 
 # Keep the tested Parakeet revision until the next stable release includes it.
 ARG WHISPER=c331e9c
+# Ship one optimized executable with the whisper and ggml libraries linked
+# statically. Avoid CPU instructions specific to the machine building the image.
 RUN curl -fsSL https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/${WHISPER} -o whisper.tar.gz \
  && echo '9d6f9dbf7e5780c6a13d4c6ada4cf7281e11ae2c8944c8a538fef72a5adcb41c  whisper.tar.gz' | sha256sum -c - \
  && tar -xzf whisper.tar.gz \
  && cd whisper.cpp-${WHISPER} \
  && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
-      -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DWHISPER_BUILD_EXAMPLES=ON \
-      -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
+      -DGGML_NATIVE=OFF \
  && cmake --build build --target parakeet-cli -j"$(nproc)" \
  && install -s build/bin/parakeet-cli /usr/local/bin/
 
@@ -97,7 +107,8 @@ COPY internal/book/testdata/step-3.json ./internal/book/testdata/step-3.json
 RUN python -B -m unittest discover -s plex-agent/tests && touch /agent-tested
 
 FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS debian
-RUN apt-get update && apt-get install -y --no-install-recommends atomicparsley ca-certificates busybox-static \
+# Parakeet uses ggml's OpenMP runtime.
+RUN apt-get update && apt-get install -y --no-install-recommends atomicparsley ca-certificates busybox-static libgomp1 \
  && rm -rf /var/lib/apt/lists/* \
  && test -s /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /usr/local/bin/abp /usr/local/bin/ffmpeg /usr/local/bin/ffprobe /usr/local/bin/mp4chaps /usr/local/bin/
