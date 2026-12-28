@@ -248,6 +248,16 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 		outcome = book.Done
 	}
 	msg := summary(result, moved)
+	if outcome == book.NeedsYou {
+		msg = "Are the chapters right? " + msg
+	}
+	if note != nil {
+		for i, mark := range result.List {
+			if mark.Doubt != "" {
+				note(fmt.Sprintf("Chapter %d, %s — %s", i+1, strings.TrimSpace(Format([]book.Chapter{mark.Chapter})), mark.Doubt))
+			}
+		}
+	}
 	if e := edition(d); e != nil && len(e.Chapters.List) >= len(list)*2 && !genericNames(e.Chapters.List, d.Source.Files, bookTitle(d)) && (chosen.generic || origin == "whole_book") {
 		msg += fmt.Sprintf(", the edition lists %d", len(e.Chapters.List))
 	}

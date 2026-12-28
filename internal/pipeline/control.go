@@ -89,8 +89,19 @@ func (r *Runner) Approve(ctx context.Context, id string, s book.Stage, actor str
 	if b.Status != book.NeedsApproval || b.Stage != s {
 		return errors.New("book is not waiting for this approval")
 	}
+	events, err := r.Store.Events(ctx, b.ID)
+	if err != nil {
+		return err
+	}
+	msg := actor + " accepted"
+	for i := len(events) - 1; i >= 0; i-- {
+		if events[i].Stage == s && events[i].Kind == "NEEDS YOU" {
+			msg += ": " + events[i].Message
+			break
+		}
+	}
 	b.Status = book.Queued
-	return r.record(ctx, b, book.NeedsApproval, actor, "approved", "")
+	return r.record(ctx, b, book.NeedsApproval, actor, "approved", msg)
 }
 func (r *Runner) PauseAfter(ctx context.Context, id string, s book.Stage, actor string) error {
 	b, err := r.editable(ctx, id)

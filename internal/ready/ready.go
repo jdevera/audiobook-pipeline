@@ -159,7 +159,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 			}
 		}
 		if old.ID != d.ID && same(d, old) && answer != "keep" && answer != "replace" {
-			issues = append(issues, fmt.Sprintf("already in the library: %s %s. Use abp set BOOK duplicate keep, or replace", old.ID, old.Details.Title))
+			issues = append(issues, fmt.Sprintf("already in the library: %s %s. Keep both recordings or replace the old one?", old.ID, old.Details.Title))
 		}
 	}
 	if len(issues) > 0 {

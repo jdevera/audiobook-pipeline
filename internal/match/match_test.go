@@ -93,7 +93,7 @@ func TestSpinByID(t *testing.T) {
 	d := &book.Document{TitleGuess: "Spin", Audio: &book.Audio{Duration: 1048 * 60}, Editions: ed, Source: book.Source{Tags: book.Clues{Author: "Robert Charles Wilson", Narrator: "Scott Brick"}}}
 	s := Stage{}
 	r, err := s.Run(t.Context(), dir, d, false, nil)
-	if err != nil || r.Outcome != book.NeedsYou || r.Message != "Spin (us B002V0Q3UI), 17.5 h, no doubts" || len(d.Details.Doubts) != 0 {
+	if err != nil || r.Outcome != book.NeedsYou || !strings.Contains(r.Message, "Is this the right book?") || !strings.Contains(r.Message, "Spin (us B002V0Q3UI)") || len(d.Details.Doubts) != 0 {
 		t.Fatal(r, err, d.Details)
 	}
 	d.Details.Title = "edited"
@@ -115,7 +115,7 @@ func TestSpinByID(t *testing.T) {
 func TestSpinBySearch(t *testing.T) {
 	d := &book.Document{TitleGuess: "Spin", Audio: &book.Audio{Duration: 1048 * 60}, Editions: editions(t, "search-spin-us", "us")}
 	r, err := (Stage{AutoApprove: true}).Run(t.Context(), t.TempDir(), d, false, nil)
-	if err != nil || r.Outcome != book.NeedsYou || r.Message != "nothing fits" || d.Details.Audible != nil || d.Details.Title != "Spin" {
+	if err != nil || r.Outcome != book.NeedsYou || !strings.Contains(r.Message, "No Audible edition") || d.Details.Audible != nil || d.Details.Title != "Spin" {
 		t.Fatal(r, err, d.Details)
 	}
 }
@@ -125,7 +125,7 @@ func TestAlienClay(t *testing.T) {
 	ed[0].Cover = cover(t, dir, "a.png", 1000, "none")
 	d := &book.Document{TitleGuess: "Alien Clay", Audio: &book.Audio{Duration: 836 * 60}, Editions: ed}
 	r, err := (Stage{AutoApprove: true}).Run(t.Context(), dir, d, false, nil)
-	if err != nil || r.Outcome != book.NeedsYou || r.Message != "these fit equally well: us (Orbit, 2024), uk (Tor, 2024)" {
+	if err != nil || r.Outcome != book.NeedsYou || !strings.Contains(r.Message, "these fit equally well: us (Orbit, 2024), uk (Tor, 2024)") {
 		t.Fatal(r, err, d.Details)
 	}
 }

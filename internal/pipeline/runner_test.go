@@ -131,6 +131,10 @@ func TestNeedsYouThenApprove(t *testing.T) {
 	if err := r.Approve(t.Context(), item.ID, 10, "me"); err != nil {
 		t.Fatal(err)
 	}
+	data, err := os.ReadFile(filepath.Join(item.WorkDir, "pipeline.log"))
+	if err != nil || !strings.Contains(string(data), "approved   me accepted") || !strings.Contains(string(data), "check") {
+		t.Fatal(string(data), err)
+	}
 	work(t, r)
 	if a.calls != 2 || b.calls != 1 {
 		t.Fatal(a, b)

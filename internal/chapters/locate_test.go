@@ -47,7 +47,7 @@ func TestLocate(t *testing.T) {
 	})}
 	for i := range 2 {
 		r, err := s.Run(t.Context(), dir, d, false, nil)
-		if err != nil || !strings.HasPrefix(r.Message, "4 chapters, 2 moved, 0 doubts, took ") {
+		if err != nil || !strings.Contains(r.Message, "Are the chapters right?") || !strings.Contains(r.Message, "4 chapters, 2 moved, 0 doubts, took ") {
 			t.Fatal(r, err, d.FinalChapters)
 		}
 		list := d.FinalChapters.List

@@ -107,7 +107,7 @@ func TestDuplicate(t *testing.T) {
 			}
 		}
 		r, err := s.Run(t.Context(), dir, d, true, nil)
-		if err != nil || answer == "" && r.Message != "already in the library: b7k2m4qx Spin. Use abp set BOOK duplicate keep, or replace" || answer != "" && r.Outcome != book.Done {
+		if err != nil || answer == "" && r.Message != "already in the library: b7k2m4qx Spin. Keep both recordings or replace the old one?" || answer != "" && r.Outcome != book.Done {
 			t.Fatal(r, err)
 		}
 	}

@@ -190,13 +190,14 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	if s.AutoApprove && len(v.Doubts) == 0 {
 		outcome = book.Done
 	}
-	return book.Result{Outcome: outcome, Message: message(d)}, nil
+	msg := message(d)
+	if outcome == book.NeedsYou {
+		msg = "Is this the right book? " + msg
+	}
+	return book.Result{Outcome: outcome, Message: msg}, nil
 }
 func message(d *book.Document) string {
 	v := d.Details
-	if len(v.Doubts) > 0 {
-		return v.Doubts[0]
-	}
 	name := v.Title
 	if v.Audible != nil {
 		name += fmt.Sprintf(" (%s %s)", v.Audible.Store, v.Audible.ASIN)
@@ -204,5 +205,12 @@ func message(d *book.Document) string {
 	if d.Audio != nil {
 		name += fmt.Sprintf(", %.1f h", d.Audio.Duration/3600)
 	}
-	return name + ", no doubts"
+	if len(v.Doubts) == 0 {
+		return name + ", no doubts"
+	}
+	var doubts []string
+	for _, reason := range v.Doubts {
+		doubts = append(doubts, Explain(d, reason))
+	}
+	return name + ". " + strings.Join(doubts, " ")
 }
