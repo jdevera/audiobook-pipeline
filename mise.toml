@@ -1,5 +1,6 @@
 [tools]
 actionlint = "1.7.12"
+cocogitto = "7.0.0"
 go = "1.27.5"
 golangci-lint = "2.16.0"
 prek = "0.6.2"
@@ -28,3 +29,7 @@ file = "tools/build-image.sh"
 [tasks.check-image]
 description = "Check the runtime image size, contents and licences"
 file = "tools/check-image.sh"
+
+[tasks.release]
+description = "Prepare release notes and confirm a version tag (vX.Y.Z [--dry-run])"
+file = "tools/release.sh"

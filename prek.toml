@@ -1,3 +1,4 @@
+default_install_hook_types = ["pre-commit", "commit-msg", "pre-push"]
 exclude = '^(plex-agent/(LICENSE|Contents/(DefaultPrefs\.json|Info\.plist|Code/(?!abp_book\.py)))|(.*/)?testdata/)'
 
 [[repos]]
@@ -15,6 +16,13 @@ hooks = [
 
 [[repos]]
 repo = "local"
+
+[[repos.hooks]]
+id = "conventional-commit"
+name = "Conventional commit message"
+entry = "cog verify --file"
+language = "system"
+stages = ["commit-msg"]
 
 [[repos.hooks]]
 id = "golangci-lint"
@@ -61,7 +69,7 @@ id = "markdown"
 name = "One line per paragraph"
 entry = "go run ./tools/markdown"
 language = "system"
-files = '^(README|THIRD-PARTY|docs/(how-it-works|reference)|plex-agent/README|skills/[^/]+/SKILL)\.md$'
+files = '^(README|THIRD-PARTY|docs/(how-it-works|reference)|plex-agent/README|tools/release-notes|skills/[^/]+/SKILL)\.md$'
 
 [[repos.hooks]]
 id = "go-test"

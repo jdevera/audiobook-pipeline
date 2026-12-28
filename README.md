@@ -100,7 +100,7 @@ Install FFmpeg, mp4chaps, AtomicParsley and [mise](https://mise.jdx.dev), then r
 
 ```sh
 mise install
-prek install                           # sets up Git checks
+prek install                           # checks files, commit messages and pushes
 mise run build                         # writes dist/abp
 mise run test
 ```

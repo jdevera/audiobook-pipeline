@@ -6,5 +6,6 @@
 - Never edit source files in place. Move them only with `--move` or from the inbox.
 - Write `NAME.partial`, then rename. Run one stage per book and one conversion at a time.
 - Raise a stage's rule number when its results change. Keep unknown fields in `audiobook.json`.
+- Use Conventional Commits, for example `fix(media): preserve the sample clock`.
 - Scripts go in `tools/`. Keep each `run` step in a GitHub workflow to three lines or fewer.
 - In Markdown, write each paragraph on one line.

@@ -57,3 +57,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: PATH="$RUNNER_TEMP/bin:$PATH" tools/publish-image.sh "$RUNNER_TEMP/images"
+
+  release:
+    needs: publish
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish the annotated tag's notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/create-release.sh
