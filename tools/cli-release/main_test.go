@@ -8,12 +8,15 @@ import (
 
 func TestFormula(t *testing.T) {
 	var checksums []string
-	for i, platform := range []string{"darwin-arm64", "darwin-amd64", "linux-arm64", "linux-amd64"} {
+	for i, platform := range []string{"darwin-arm64", "linux-arm64", "linux-amd64"} {
 		checksums = append(checksums, fmt.Sprintf("%064x  abp-%s.tar.gz", i, platform))
 	}
 	got, err := formula("v1.2.3", strings.Join(checksums, "\n"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if strings.Contains(got, "darwin-amd64") || !strings.Contains(got, "depends_on arch: :arm64") {
+		t.Error("macOS must require Apple silicon")
 	}
 	for i, line := range checksums {
 		hash, file, _ := strings.Cut(line, "  ")

@@ -30,9 +30,13 @@ func formula(tag, sums string) (string, error) {
 		target := system
 		if system == "macos" {
 			target = "darwin"
+			out.WriteString("  on_macos do\n    depends_on arch: :arm64\n  end\n\n")
 		}
 		fmt.Fprintf(&out, "  on_%s do\n", system)
 		for _, arch := range []string{"arm64", "amd64"} {
+			if target == "darwin" && arch == "amd64" {
+				continue
+			}
 			file := "abp-" + target + "-" + arch + ".tar.gz"
 			if !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(hashes[file]) {
 				return "", fmt.Errorf("missing or invalid checksum for %s", file)

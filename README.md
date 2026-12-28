@@ -90,7 +90,7 @@ Starting with the first release after v0.1.0, install the CLI with Homebrew.
 brew install jdevera/tap/abp
 ```
 
-You can also download the CLI from [GitHub releases](https://github.com/jdevera/audiobook-pipeline/releases) for macOS and Linux on ARM64 and x86-64. Check the archive against `SHA256SUMS`, then extract `abp` into a directory on your PATH. For remote commands you only need the CLI.
+You can also download the CLI from [GitHub releases](https://github.com/jdevera/audiobook-pipeline/releases) for Apple silicon Macs and Linux on ARM64 and x86-64. Check the archive against `SHA256SUMS`, then extract `abp` into a directory on your PATH. For remote commands you only need the CLI.
 
 ```sh
 abp context add remote https://abp.example.org --token-file ~/abp-token

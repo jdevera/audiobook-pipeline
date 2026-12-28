@@ -18,4 +18,4 @@ grep -q '[^[:space:]]' "$notes" || { echo "The tag has no release notes." >&2; e
 cd "$RUNNER_TEMP/cli"
 shasum -a 256 -c SHA256SUMS
 gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
-  --notes-file "$notes" abp-{darwin,linux}-{arm64,amd64}.tar.gz SHA256SUMS abp.rb
+  --notes-file "$notes" abp-darwin-arm64.tar.gz abp-linux-{arm64,amd64}.tar.gz SHA256SUMS abp.rb
