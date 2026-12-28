@@ -26,9 +26,9 @@ func formula(tag, sums string) (string, error) {
   license "MIT"
 
 `, tag[1:])
-	for _, system := range []string{"mac", "linux"} {
+	for _, system := range []string{"macos", "linux"} {
 		target := system
-		if system == "mac" {
+		if system == "macos" {
 			target = "darwin"
 		}
 		fmt.Fprintf(&out, "  on_%s do\n", system)
@@ -40,7 +40,7 @@ func formula(tag, sums string) (string, error) {
 			if arch == "arm64" {
 				out.WriteString("    if Hardware::CPU.arm?\n")
 			} else {
-				out.WriteString("    else\n")
+				out.WriteString("    elsif Hardware::CPU.intel?\n")
 			}
 			fmt.Fprintf(&out, `      url "https://github.com/jdevera/audiobook-pipeline/releases/download/%s/%s"
       sha256 "%s"

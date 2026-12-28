@@ -84,7 +84,13 @@ The book is now in `library/Author/Year - Title/Title.m4b`.
 
 ## Use a remote server
 
-The [releases](https://github.com/jdevera/audiobook-pipeline/releases) include CLI archives for macOS and Linux on ARM64 and x86-64, starting with the first release after v0.1.0. Check the archive against `SHA256SUMS`, then extract `abp` into a directory on your PATH. For remote commands you only need the CLI.
+Starting with the first release after v0.1.0, install the CLI with Homebrew.
+
+```sh
+brew install jdevera/tap/abp
+```
+
+You can also download the CLI from [GitHub releases](https://github.com/jdevera/audiobook-pipeline/releases) for macOS and Linux on ARM64 and x86-64. Check the archive against `SHA256SUMS`, then extract `abp` into a directory on your PATH. For remote commands you only need the CLI.
 
 ```sh
 abp context add remote https://abp.example.org --token-file ~/abp-token
