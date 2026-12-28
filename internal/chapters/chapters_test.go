@@ -46,6 +46,33 @@ func fixture(t *testing.T) string {
 func doc() *book.Document {
 	return &book.Document{Audio: &book.Audio{Duration: 120, File: "book.m4b"}, Chapters: &book.Chapters{Origin: "embedded", List: []book.Chapter{{Title: "Chapter 1"}, {Title: "Chapter 2", Start: 30}, {Title: "Chapter 3", Start: 60}}}}
 }
+func TestLastEditionMark(t *testing.T) {
+	for _, tc := range []struct {
+		start float64
+		want  string
+	}{{119.971, "29 ms"}, {120, "at the end"}, {121, "after the end"}, {117, ""}} {
+		d := doc()
+		d.Chapters = nil
+		d.Details = &book.Details{Audible: &book.Audible{ASIN: "id"}}
+		d.Editions = []book.Edition{{ASIN: "id", Chapters: book.EditionChapters{Seconds: 180, List: []book.Chapter{
+			{Title: "Opening Credits"}, {Title: "Bonus excerpt", Start: tc.start},
+		}}}}
+		s := stage()
+		s.Listener = listener(func(float64) string { return "" })
+		s.Pauses = func(context.Context, string, float64, float64) ([]media.Pause, error) { return nil, nil }
+		r, err := s.Run(t.Context(), fixture(t), d, false, nil)
+		if err != nil || r.Outcome != book.NeedsYou {
+			t.Fatal(r, err)
+		}
+		last := d.FinalChapters.List[1]
+		if last.Start != tc.start || strings.Contains(last.Doubt, "may be missing") != (tc.want != "") || !strings.Contains(last.Doubt, tc.want) {
+			t.Fatal(last)
+		}
+		if tc.want != "" && strings.Contains(last.Doubt, "no nearby pause") {
+			t.Fatal(last)
+		}
+	}
+}
 func TestChapterProgress(t *testing.T) {
 	s := stage()
 	d := doc()

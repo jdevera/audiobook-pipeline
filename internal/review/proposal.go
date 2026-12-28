@@ -9,6 +9,16 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/match"
 )
 
+func chapterDoubt(d *book.Document, i int) string {
+	v := d.FinalChapters
+	mark := v.List[i]
+	if v.Origin == "edition" && i == len(v.List)-1 && d.Audio != nil {
+		if reason := chapters.EndDoubt(mark.Start, d.Audio.Duration); reason != "" {
+			return reason
+		}
+	}
+	return mark.Doubt
+}
 func ProposalText(d *book.Document) string {
 	var out strings.Builder
 	v := d.Details
@@ -23,9 +33,9 @@ func ProposalText(d *book.Document) string {
 		line("Doubt", match.Explain(d, reason))
 	}
 	if d.FinalChapters != nil {
-		for _, c := range d.FinalChapters.List {
-			if c.Doubt != "" {
-				line("Doubt", strings.TrimSpace(chapters.Format([]book.Chapter{c.Chapter}))+" — "+c.Doubt)
+		for i, c := range d.FinalChapters.List {
+			if reason := chapterDoubt(d, i); reason != "" {
+				line("Doubt", strings.TrimSpace(chapters.Format([]book.Chapter{c.Chapter}))+" — "+reason)
 			}
 		}
 	}

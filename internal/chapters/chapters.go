@@ -59,7 +59,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Names        []string
 		Correction   string
 		Listen, Auto bool
-	}{14, d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
+	}{15, d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
 	return string(data)
 }
 func doubt(c *book.FinalChapter, reason string) {
@@ -224,6 +224,11 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 				}
 			}
 		}
+		if i == len(list)-1 && origin == "edition" {
+			if reason := EndDoubt(mark.Start, d.Audio.Duration); reason != "" {
+				mark.Doubt = reason
+			}
+		}
 		if i > 0 {
 			gap := mark.Start - result.List[i-1].Start
 			if gap <= 0 {
@@ -271,6 +276,26 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 		msg += fmt.Sprintf(", the edition lists %d", len(e.Chapters.List))
 	}
 	return book.Result{Outcome: outcome, Message: msg + ", took " + time.Since(started).Round(time.Millisecond).String()}, nil
+}
+
+// A final edition mark can fall inside the file but leave too little
+// audio for a spoken heading. Check its position after alignment.
+func EndDoubt(start, duration float64) string {
+	if duration <= 0 || start < 0 || duration-start >= 1 {
+		return ""
+	}
+	const missing = "This chapter may be missing. "
+	if start > duration {
+		return missing + "The mark is after the end of the audio."
+	}
+	if start == duration {
+		return missing + "The mark is at the end of the audio."
+	}
+	ms := int(math.Round((duration - start) * 1000))
+	if ms == 0 {
+		return missing + "Less than 1 ms of audio remains after this mark."
+	}
+	return fmt.Sprintf("%sOnly %d ms of audio remain after this mark.", missing, ms)
 }
 func SourceName(origin string) string {
 	switch origin {

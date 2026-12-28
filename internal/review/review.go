@@ -105,7 +105,7 @@ func Ask(d service.Detail, all bool) Question {
 		}
 	case book.ChaptersStage:
 		if d.Document != nil && d.Document.FinalChapters != nil {
-			q.chapters(d.Document.FinalChapters)
+			q.chapters(d.Document)
 		} else {
 			q.Question = "Would you like to try listening again?"
 			q.Choices = []Choice{retry}
@@ -168,14 +168,15 @@ func Ask(d service.Detail, all bool) Question {
 	return q
 }
 
-func (q *Question) chapters(v *book.FinalChapters) {
+func (q *Question) chapters(d *book.Document) {
+	v := d.FinalChapters
 	q.Question = "Are the chapters right?"
 	q.Choices = []Choice{yes, {"p", "play", "Play around a mark"}, {"m", "move", "Move a mark"}, {"r", "rename", "Rename a chapter"}, {"e", "edit", "Edit the list"}}
 	var other []Mark
 	for i, c := range v.List {
 		stamp, _, _ := strings.Cut(chapters.Format([]book.Chapter{c.Chapter}), " ")
-		m := Mark{i + 1, stamp, c.Title, c.Doubt}
-		if c.Doubt == "" {
+		m := Mark{i + 1, stamp, c.Title, chapterDoubt(d, i)}
+		if m.Doubt == "" {
 			other = append(other, m)
 		} else {
 			q.Marks = append(q.Marks, m)

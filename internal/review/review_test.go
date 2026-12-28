@@ -56,6 +56,18 @@ func TestDifferencesAndAllFields(t *testing.T) {
 	}
 }
 
+func TestSavedLastMark(t *testing.T) {
+	d := &book.Document{Details: &book.Details{Title: "Spin"}, Audio: &book.Audio{Duration: 11010.640},
+		FinalChapters: &book.FinalChapters{Origin: "edition", List: []book.FinalChapter{
+			{Chapter: book.Chapter{Title: "One"}}, {Chapter: book.Chapter{Title: "Excerpt", Start: 11010.611}, Doubt: `heard "". no nearby pause`},
+		}}}
+	q := Ask(service.Detail{Book: book.Book{Stage: book.ChaptersStage, Status: book.NeedsApproval}, Document: d}, false)
+	for _, text := range []string{q.Text(), ProposalText(d)} {
+		if !strings.Contains(text, "29 ms") || !strings.Contains(text, "may be missing") || strings.Contains(text, "no nearby pause") {
+			t.Fatal(text)
+		}
+	}
+}
 func TestChapterNumbers(t *testing.T) {
 	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.ChaptersStage, Status: book.NeedsApproval}, Document: &book.Document{
 		FinalChapters: &book.FinalChapters{Origin: "edition", List: []book.FinalChapter{
