@@ -2,10 +2,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-version=${1:?Usage: tools/build-image.sh vX.Y.Z [commit]}
+version=${1:?Usage: tools/build-image.sh vX.Y.Z [commit] [architecture]}
 commit=${2:-$(git rev-parse HEAD)}
 [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected vX.Y.Z" >&2; exit 1; }
 [[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo "Expected a full commit ID" >&2; exit 1; }
+
+if [[ -n ${3:-} ]]; then
+  case "$3:$(uname -m)" in
+    amd64:x86_64|arm64:aarch64) export DOCKER_DEFAULT_PLATFORM="linux/$3" ;;
+    *) echo "Expected a native $3 runner" >&2; exit 1 ;;
+  esac
+fi
 
 docker build --target test .
 docker build --build-arg "VERSION=$version" --target sources -t abp-sources .

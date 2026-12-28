@@ -21,3 +21,13 @@ docker run --rm --network none --entrypoint sh abp-runtime -ec '
   for dir in /usr/share/src/abp /abp /upstream /debian; do test ! -e "$dir"; done
   test -z "$(find / -name "*parakeet*.bin" -o -name "*.gguf" 2>/dev/null)"
 '
+
+if [[ -n ${1:-} ]]; then
+  arch=$1
+  output=${2:?Expected an output directory}
+  mkdir -p "$output"
+  for kind in runtime sources; do
+    [[ $(docker image inspect --format '{{.Os}}/{{.Architecture}}' "abp-$kind") == "linux/$arch" ]]
+    docker image save --platform "linux/$arch" -o "$output/$kind.tar" "abp-$kind"
+  done
+fi

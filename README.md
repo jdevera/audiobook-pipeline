@@ -34,7 +34,7 @@ To place chapters, `abp` listens for the spoken headings. Speech recognition run
 
 ## Try it
 
-You need Docker. The image is built for x86-64 and is a download of about 25 MB.
+You need Docker. The same tag works on x86-64 and ARM64. The download is about 25 MB.
 
 ```sh
 image=ghcr.io/jdevera/abp:v0.1.0
