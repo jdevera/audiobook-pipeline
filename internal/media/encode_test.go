@@ -274,6 +274,15 @@ func TestFalseFrameCounts(t *testing.T) {
 		if index < 0 || binary.BigEndian.Uint32(data[index+4:])&1 == 0 {
 			t.Fatal("missing frame count")
 		}
+		// FFmpeg 9 writes only 47 of LAME's 576 delay samples at 22.05 kHz.
+		// The full Xing header packs the delay and padding into two 12-bit fields.
+		if i%3 == 0 && binary.BigEndian.Uint32(data[index+4:]) == 15 {
+			delay := data[index+141:]
+			packed := binary.BigEndian.Uint16(delay)
+			if packed>>4 == 47 {
+				binary.BigEndian.PutUint16(delay, 576<<4|packed&15)
+			}
+		}
 		n := binary.BigEndian.Uint32(data[index+8:])
 		if i%2 == 0 {
 			n /= 2
@@ -305,28 +314,28 @@ func TestFalseFrameCounts(t *testing.T) {
 		if i%2 != 0 {
 			hz = 1760
 		}
+		toneAt(t, data, start+.01, hz)
 		end := float64(total) / 44100
 		if i+1 < len(starts) {
 			end = starts[i+1]
 		}
-		// The damaged headers can leave a quiet lead-in. Compare every window carrying
-		// the tone with the source, using the sustained tone as the reference level.
-		first := int(start * 44100)
-		level := tonePower(source, first+4410, hz)
-		if level < 10000 {
-			t.Fatal("missing source tone", i, hz)
-		}
-		checkTone := func(at int) {
-			original := tonePower(source, at, hz)
-			if original >= level*.5 && tonePower(data, at, hz) < original*.5 {
-				t.Fatal("shortened tone", i, at, hz)
+		toneAt(t, data, start+.9, hz)
+		for j := int(start * 44100); j+220 < int(end*44100); j += 220 {
+			original := tonePower(source, j, hz)
+			if original > 10000 && tonePower(data, j, hz) < original*.5 {
+				t.Fatal("shortened tone", i, j, hz)
 			}
 		}
-		for j := first; j+220 < int(end*44100); j += 220 {
-			checkTone(j)
+		if i == 0 {
+			continue
 		}
-		checkTone(first + 110)
-		checkTone(int(end*44100) - 330)
+		boundary := int(start * 44100)
+		for _, offset := range []int{-220, 220} {
+			at := boundary + offset - 110
+			if tonePower(data, at, hz) < .5*tonePower(source, at, hz) {
+				t.Fatal(i, start, offset)
+			}
+		}
 	}
 }
 func tonePower(data []byte, at, hz int) float64 {
