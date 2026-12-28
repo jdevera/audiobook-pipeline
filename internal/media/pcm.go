@@ -27,7 +27,7 @@ func (t Tools) Encode(ctx context.Context, files []string, dest string, tg Targe
 	if tg.Encoder == "aac" {
 		args = append(args, "-profile:a", "aac_low", "-aac_coder", "twoloop")
 	}
-	// The default millisecond movie clock rounds the edit list, including AAC priming.
+	// Use the sample clock for exact edit lists, including AAC priming, across FFmpeg versions.
 	args = append(args, "-movie_timescale", strconv.Itoa(tg.SampleRate), "-f", "mp4", tmp)
 	cmd := exec.CommandContext(ctx, t.ffmpeg(), args...)
 	var stderr bytes.Buffer

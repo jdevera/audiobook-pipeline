@@ -47,7 +47,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Files  []audioFile
 		Cues   []string
 		Limits Limits
-	}{4, files, cues, s.Limits})
+	}{5, files, cues, s.Limits})
 	return string(b)
 }
 func keep(ctx context.Context, src, dest string) error { return keepWith(ctx, src, dest, os.Link) }

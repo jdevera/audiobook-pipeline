@@ -19,9 +19,9 @@ RUN curl -fsSL https://downloads.sourceforge.net/project/lame/lame/${LAME}/lame-
  && ./configure --disable-shared --enable-static --disable-frontend --disable-decoder --with-pic \
  && make -j"$(nproc)" && make install
 
-ARG FFMPEG=8.1.4
+ARG FFMPEG=9.1
 RUN curl -fsSL https://ffmpeg.org/releases/ffmpeg-${FFMPEG}.tar.xz -o ffmpeg.tar.xz \
- && echo '8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac  ffmpeg.tar.xz' | sha256sum -c - \
+ && echo '1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433  ffmpeg.tar.xz' | sha256sum -c - \
  && tar -xJf ffmpeg.tar.xz \
  && cd ffmpeg-${FFMPEG} \
  && ./configure --disable-autodetect --disable-network --disable-doc --disable-debug \
@@ -48,15 +48,17 @@ RUN mkdir -p /notices/ffmpeg /notices/lame /notices/mp4v2 \
 
 FROM tools AS speech
 ARG TARGETARCH
+ARG CMAKE=4.5.2
 RUN case "$TARGETARCH" in \
-      amd64) arch=x86_64; sha=773cc679c3a7395413bd096523f8e5d6c39f8718af4e12eb4e4195f72f35e4ab ;; \
-      arm64) arch=aarch64; sha=0634996f918b3bab11f45522899c81c987b09c9a64d15f6a0d2bb51c42099534 ;; \
+      amd64) arch=x86_64; sha=0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a ;; \
+      arm64) arch=aarch64; sha=293b43e1be5c99147cdbe5eac3b217991df9da70657f45f04bf017d809faf553 ;; \
       *) exit 1 ;; \
     esac \
- && curl -fsSL "https://cmake.org/files/v4.1/cmake-4.1.2-linux-${arch}.tar.gz" -o cmake.tar.gz \
+ && curl -fsSL "https://cmake.org/files/v${CMAKE%.*}/cmake-${CMAKE}-linux-${arch}.tar.gz" -o cmake.tar.gz \
  && echo "$sha  cmake.tar.gz" | sha256sum -c - \
  && tar -xzf cmake.tar.gz --strip-components=1 -C /usr/local
 
+# Keep the tested Parakeet revision until the next stable release includes it.
 ARG WHISPER=c331e9c
 RUN curl -fsSL https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/${WHISPER} -o whisper.tar.gz \
  && echo '9d6f9dbf7e5780c6a13d4c6ada4cf7281e11ae2c8944c8a538fef72a5adcb41c  whisper.tar.gz' | sha256sum -c - \
@@ -83,6 +85,7 @@ RUN go build -tags timetzdata -mod=readonly -trimpath -ldflags="-s -w" -o /usr/l
 
 RUN bash tools/go-notices.sh
 
+# Plex runs legacy agents under Python 2.7.
 FROM python:2.7.18-slim AS agent-test
 WORKDIR /app
 COPY plex-agent/Contents ./plex-agent/Contents
