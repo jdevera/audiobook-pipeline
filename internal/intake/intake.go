@@ -27,7 +27,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Rules      int
 		Path, Mode string
 		Unfinished Endings
-	}{8, d.Source.Path, d.Source.Mode, s.Unfinished})
+	}{9, d.Source.Path, d.Source.Mode, s.Unfinished})
 	return string(data)
 }
 func Kind(path string) string {
@@ -168,23 +168,13 @@ func filter(files []book.SourceFile) (playable, ignored []book.SourceFile, err e
 	return playable, ignored, nil
 }
 func summary(src book.Source, files []book.SourceFile) string {
-	format := strings.ToUpper(filepath.Ext(files[0].Path)[1:])
 	var duration float64
 	chapters := 0
 	for _, f := range files {
 		duration += f.Duration
 		chapters += len(f.Chapters)
-		if !strings.EqualFold(filepath.Ext(f.Path)[1:], format) {
-			format = "file"
-		}
 	}
-	if len(files) > 1 {
-		format += "s"
-	}
-	msg := fmt.Sprintf("%d %s, %.1f h", len(files), format, duration/3600)
-	if duration < 3600 {
-		msg = fmt.Sprintf("%d %s, %.1f min", len(files), format, duration/60)
-	}
+	msg := book.FileCount(files) + ", " + book.Duration(duration)
 	if chapters == 0 {
 		msg += ", no chapters"
 	} else {
@@ -205,7 +195,7 @@ func (s Stage) covers(ctx context.Context, dir string, src *book.Source, picture
 	}
 	seen := map[[32]byte]bool{}
 	save := func(from string, data []byte) error {
-		img, w, h, err := media.RepairImage(data)
+		img, w, h, ext, err := media.RepairImage(data)
 		if err != nil {
 			if note != nil {
 				note("skipped damaged cover: " + from)
@@ -217,7 +207,7 @@ func (s Stage) covers(ctx context.Context, dir string, src *book.Source, picture
 			return nil
 		}
 		seen[key] = true
-		name := fmt.Sprintf("gathered/covers/%d", len(src.Covers)+1)
+		name := fmt.Sprintf("gathered/covers/%d%s", len(src.Covers)+1, ext)
 		if err = book.WriteFile(filepath.Join(dir, name), img); err != nil {
 			return err
 		}

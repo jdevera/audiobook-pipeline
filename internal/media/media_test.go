@@ -40,12 +40,12 @@ func TestRepairImage(t *testing.T) {
 	var buf bytes.Buffer
 	jpeg.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 9, 7)), nil)
 	data := buf.Bytes()
-	got, w, h, e := RepairImage(append([]byte("Album cover\x00"), data...))
+	got, w, h, _, e := RepairImage(append([]byte("Album cover\x00"), data...))
 	if e != nil || w != 9 || h != 7 || !bytes.Equal(got, data) {
 		t.Fatal(w, h, e)
 	}
 	for _, b := range [][]byte{data[:len(data)/2], []byte("random bytes")} {
-		if _, _, _, e = RepairImage(b); e == nil {
+		if _, _, _, _, e = RepairImage(b); e == nil {
 			t.Fatal("accepted bad image")
 		}
 	}

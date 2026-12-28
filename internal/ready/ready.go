@@ -85,7 +85,7 @@ func matchProblems(dir string, d *book.Document) []string {
 	} else {
 		raw, err := os.ReadFile(filepath.Join(dir, v.Cover.File))
 		if err == nil {
-			_, _, _, err = media.RepairImage(raw)
+			_, _, _, _, err = media.RepairImage(raw)
 		}
 		if err != nil {
 			problems = append(problems, "unreadable cover")

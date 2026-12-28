@@ -159,7 +159,7 @@ func TestCoverCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := d.Document.Corrections["cover"].Value
-	if !strings.HasPrefix(file, "gathered/covers/") {
+	if !strings.HasPrefix(file, "gathered/covers/") || !strings.HasSuffix(file, ".png") {
 		t.Fatal(file)
 	}
 	d.Document.Details = &book.Details{Title: "Spin", Doubts: []string{"check the title"}, Cover: &book.Cover{File: file, Width: 500, Height: 500}}

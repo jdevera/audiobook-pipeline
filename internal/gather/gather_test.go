@@ -61,9 +61,21 @@ func TestGatherStage(t *testing.T) {
 	}
 	for _, e := range d.Editions {
 		if e.Cover != nil {
+			if e.Cover.File != "gathered/covers/edition-"+e.Store+"-"+e.ASIN+".jpg" {
+				t.Fatal(e.Cover.File)
+			}
 			if _, err = os.Stat(dir + "/" + e.Cover.File); err != nil {
 				t.Fatal(err)
 			}
+		}
+	}
+}
+func TestQueryAuthorInitials(t *testing.T) {
+	for _, name := range []string{"K C Davis", "K.C. Davis", "K. C. Davis", "KC Davis"} {
+		d := &book.Document{TitleGuess: name + " - Spin", Source: book.Source{Tags: book.Clues{Author: "KC Davis"}}}
+		titles, author := queries(d)
+		if titles[0] != "Spin" || author != "KC Davis" {
+			t.Fatal(titles, author)
 		}
 	}
 }

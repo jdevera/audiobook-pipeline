@@ -284,7 +284,7 @@ func TestDamagedCoverRecovered(t *testing.T) {
 	}
 	c := d.Source.Covers[0]
 	b, e := os.ReadFile(filepath.Join(dir, c.File))
-	if e != nil || !bytes.Equal(b, buf.Bytes()) || c.Width != 9 || c.Height != 7 || !strings.HasPrefix(c.File, "gathered/covers/") {
+	if e != nil || !bytes.Equal(b, buf.Bytes()) || c.Width != 9 || c.Height != 7 || c.File != "gathered/covers/1.jpg" {
 		t.Fatal(c, e)
 	}
 }

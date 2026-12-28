@@ -12,17 +12,20 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 )
 
-func RepairImage(b []byte) (img []byte, w, h int, err error) {
+func RepairImage(b []byte) (img []byte, w, h int, ext string, err error) {
 	for i := range min(1024, len(b)) {
 		if !bytes.HasPrefix(b[i:], []byte("\xff\xd8\xff")) && !bytes.HasPrefix(b[i:], []byte("\x89PNG\r\n\x1a\n")) {
 			continue
 		}
-		picture, _, err := image.Decode(bytes.NewReader(b[i:]))
+		picture, format, err := image.Decode(bytes.NewReader(b[i:]))
 		if err == nil {
-			return b[i:], picture.Bounds().Dx(), picture.Bounds().Dy(), nil
+			if format == "jpeg" {
+				format = "jpg"
+			}
+			return b[i:], picture.Bounds().Dx(), picture.Bounds().Dy(), "." + format, nil
 		}
 	}
-	return nil, 0, 0, errors.New("invalid cover image")
+	return nil, 0, 0, "", errors.New("invalid cover image")
 }
 
 // Picture copies one picture stream, using the index found by Probe.
@@ -42,7 +45,7 @@ func (t Tools) ExtractCover(ctx context.Context, audio, dest string) (book.Cover
 	if err != nil {
 		return book.Cover{}, false, err
 	}
-	img, w, h, err := RepairImage(data)
+	img, w, h, _, err := RepairImage(data)
 	if err != nil {
 		return book.Cover{}, false, err
 	}

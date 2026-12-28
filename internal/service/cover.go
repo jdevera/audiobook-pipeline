@@ -25,11 +25,11 @@ func (l *local) SetCover(ctx context.Context, id string, data []byte) error {
 	if b.ID != id || b.Status == book.Running || b.Status == book.Cancelled || b.Status == book.Cancelling || b.Status == book.CheckedOut {
 		return &Error{"refused", "book cannot be edited"}
 	}
-	img, _, _, err := media.RepairImage(data)
+	img, _, _, ext, err := media.RepairImage(data)
 	if err != nil {
 		return translate(err, "refused")
 	}
-	name := fmt.Sprintf("gathered/covers/%x", sha256.Sum256(img))
+	name := fmt.Sprintf("gathered/covers/%x%s", sha256.Sum256(img), ext)
 	path := filepath.Join(b.WorkDir, name)
 	if err = os.MkdirAll(filepath.Dir(path), 0777); err != nil {
 		return err

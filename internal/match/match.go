@@ -53,7 +53,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Editions    []book.Edition
 		Corrections map[string]book.Correction
 		Auto        bool
-	}{11, d.TitleGuess, d.Source.Tags, d.Audio, d.Source.Covers, d.Editions, corrections, s.AutoApprove})
+	}{12, d.TitleGuess, d.Source.Tags, d.Audio, d.Source.Covers, d.Editions, corrections, s.AutoApprove})
 	return string(data)
 }
 func editionLabel(e book.Edition) string {

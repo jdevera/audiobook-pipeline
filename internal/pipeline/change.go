@@ -44,7 +44,7 @@ func (r *Runner) change(ctx context.Context, b book.Book, field, value, actor st
 			if err != nil {
 				return err
 			}
-			_, w, h, err := media.RepairImage(raw)
+			_, w, h, _, err := media.RepairImage(raw)
 			if err != nil {
 				return err
 			}

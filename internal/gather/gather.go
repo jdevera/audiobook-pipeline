@@ -31,7 +31,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Duration       float64
 		Stores         []string
 		Edition, Query string
-	}{8, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, d.Corrections["edition"].Value, d.Corrections["query"].Value})
+	}{9, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, d.Corrections["edition"].Value, d.Corrections["query"].Value})
 	return string(b)
 }
 
@@ -59,7 +59,7 @@ func queries(d *book.Document) ([]string, string) {
 		add(q)
 		author = a
 	} else {
-		if a, t, ok := strings.Cut(name, " - "); ok && (author == "" || strings.EqualFold(book.AuthorNames(a), author)) {
+		if a, t, ok := strings.Cut(name, " - "); ok && (author == "" || match.SameAuthor(a, author)) {
 			name = t
 			if author == "" {
 				author = book.AuthorNames(a)
@@ -150,6 +150,9 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 		}
 	}
 	titles, author := queries(d)
+	if note != nil && len(titles) != 0 {
+		note(fmt.Sprintf("searching Audible for %q in %s", titles[0], strings.Join(ordered, ", ")))
+	}
 	for _, store := range ordered {
 		var items []book.Edition
 		for _, by := range []string{author, ""} {
@@ -245,7 +248,7 @@ func covers(ctx context.Context, client *audible.Client, dir string, editions []
 			}
 			continue
 		}
-		img, w, h, err := media.RepairImage(data)
+		img, w, h, ext, err := media.RepairImage(data)
 		if err != nil {
 			if note != nil {
 				note("damaged cover: " + e.ASIN)
@@ -256,7 +259,7 @@ func covers(ctx context.Context, client *audible.Client, dir string, editions []
 		if err = os.MkdirAll(folder, 0777); err != nil {
 			return 0, err
 		} // #nosec G301 -- The umask controls shared folders.
-		name := fmt.Sprintf("gathered/covers/edition-%s-%s", e.Store, e.ASIN)
+		name := fmt.Sprintf("gathered/covers/edition-%s-%s%s", e.Store, e.ASIN, ext)
 		if !filepath.IsLocal(name) || strings.ContainsAny(e.ASIN, "/\\") {
 			return 0, fmt.Errorf("invalid ASIN %q", e.ASIN)
 		}

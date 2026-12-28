@@ -136,6 +136,17 @@ func TestJuramentada(t *testing.T) {
 		t.Fatal(err, d.Details)
 	}
 }
+func TestAuthorInitials(t *testing.T) {
+	e := book.Edition{Title: "Spin", Credits: []book.Credit{{Role: "author", Name: "KC Davis"}}}
+	d := &book.Document{TitleGuess: "K C Davis - Spin", Source: book.Source{Tags: book.Clues{Author: "K. C. Davis"}}}
+	if _, why := Score(d, e); len(why) != 0 {
+		t.Fatal(why)
+	}
+	d.Source.Tags.Author = "K D Davis"
+	if _, why := Score(d, e); !slices.Contains(why, "the author differs: K D Davis in the file, KC Davis in the edition") {
+		t.Fatal(why)
+	}
+}
 func TestScore(t *testing.T) {
 	d := &book.Document{TitleGuess: "Á Book: extra [B002V0Q3UI] (Unabridged)", Audio: &book.Audio{Duration: 600 * 60}, Source: book.Source{Tags: book.Clues{Author: "A", Narrator: "B"}}}
 	e := book.Edition{Title: "A-book", Minutes: 606, Credits: []book.Credit{{Role: "author", Name: "A"}, {Role: "narrator", Name: "B"}}}

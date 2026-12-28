@@ -23,9 +23,12 @@ func normalized(value string) string {
 		return -1
 	}, norm.NFD.String(value))
 }
+func SameAuthor(a, b string) bool {
+	return normalized(book.AuthorNames(a)) == normalized(book.AuthorNames(b))
+}
 func title(d *book.Document) string {
 	name := d.TitleGuess
-	if a, t, ok := strings.Cut(name, " - "); ok && normalized(book.AuthorNames(a)) == normalized(d.Source.Tags.Author) {
+	if a, t, ok := strings.Cut(name, " - "); ok && SameAuthor(a, d.Source.Tags.Author) {
 		name = t
 	}
 	return book.TitleClue(decorations.ReplaceAllString(name, ""))
@@ -65,9 +68,11 @@ func Score(d *book.Document, e book.Edition) (int, []string) {
 func score(d *book.Document, e book.Edition) (points int, reasons []string, complete bool) {
 	sameTitle := sameName(title(d), e) || d.Source.Tags.Title != "" && sameName(d.Source.Tags.Title, e)
 	author := d.Source.Tags.Author
+	source := "the file"
 	if q, a, ok := d.Query(); ok {
 		sameTitle = sameName(q, e)
 		author = a
+		source = "the query"
 	}
 	if sameTitle {
 		points += 4
@@ -92,7 +97,19 @@ func score(d *book.Document, e book.Edition) (points int, reasons []string, comp
 		if common(v.value, v.role, e.Credits) {
 			points += 2
 		} else {
-			reasons = append(reasons, "the "+v.role+" differs")
+			reason := "the " + v.role + " differs"
+			if v.role == "author" {
+				var authors []string
+				for _, c := range e.Credits {
+					if c.Role == "author" {
+						authors = append(authors, c.Name)
+					}
+				}
+				if len(authors) > 0 {
+					reason += fmt.Sprintf(": %s in %s, %s in the edition", author, source, strings.Join(authors, "; "))
+				}
+			}
+			reasons = append(reasons, reason)
 		}
 	}
 	complete = sameTitle && e.Title != "" && author != "" && d.Source.Tags.Narrator != "" && d.Audio != nil && d.Audio.Duration > 0 && e.Minutes > 0 && len(reasons) == 0
@@ -109,7 +126,7 @@ var seriesNumber = regexp.MustCompile(`,\s*\d+(?:\.\d+)?$`)
 
 func sourceTitle(d *book.Document) string {
 	name := title(d)
-	if author, rest, ok := strings.Cut(name, ";"); ok && normalized(book.AuthorNames(author)) == normalized(d.Source.Tags.Author) {
+	if author, rest, ok := strings.Cut(name, ";"); ok && SameAuthor(author, d.Source.Tags.Author) {
 		name = strings.TrimSpace(rest)
 	}
 	album := book.TitleClue(decorations.ReplaceAllString(d.Source.Tags.Title, ""))
