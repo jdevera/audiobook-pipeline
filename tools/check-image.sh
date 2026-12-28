@@ -29,5 +29,6 @@ if [[ -n ${1:-} ]]; then
   for kind in runtime sources; do
     [[ $(docker image inspect --format '{{.Os}}/{{.Architecture}}' "abp-$kind") == "linux/$arch" ]]
     docker image save --platform "linux/$arch" -o "$output/$kind.tar" "abp-$kind"
+    tools/check-archive.sh "$output/$kind.tar" "$arch"
   done
 fi
