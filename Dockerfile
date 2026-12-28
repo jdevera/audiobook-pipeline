@@ -2,6 +2,7 @@ FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51
 WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends atomicparsley bzip2 autoconf automake libtool xz-utils \
  && rm -rf /var/lib/apt/lists/*
+# renovate: datasource=github-releases depName=enzo1982/mp4v2 extractVersion=^v(?<version>.+)$
 ARG MP4V2=2.1.4
 RUN curl -fsSL https://github.com/enzo1982/mp4v2/releases/download/v${MP4V2}/mp4v2-${MP4V2}.tar.bz2 -o mp4v2.tar.bz2 \
  && echo "f4c74e7f3118122e989c6b1f2f34811f6bec86a578a6471428a78b2fb40ed877  mp4v2.tar.bz2" | sha256sum -c - \
@@ -19,6 +20,7 @@ RUN curl -fsSL https://downloads.sourceforge.net/project/lame/lame/${LAME}/lame-
  && ./configure --disable-shared --enable-static --disable-frontend --disable-decoder --with-pic \
  && make -j"$(nproc)" && make install
 
+# renovate: datasource=github-tags depName=FFmpeg/FFmpeg extractVersion=^n(?<version>\d+\.\d+(\.\d+)?)$
 ARG FFMPEG=9.1
 RUN curl -fsSL https://ffmpeg.org/releases/ffmpeg-${FFMPEG}.tar.xz -o ffmpeg.tar.xz \
  && echo '1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433  ffmpeg.tar.xz' | sha256sum -c - \
@@ -48,6 +50,7 @@ RUN mkdir -p /notices/ffmpeg /notices/lame /notices/mp4v2 \
 
 FROM tools AS speech
 ARG TARGETARCH
+# renovate: datasource=github-releases depName=Kitware/CMake extractVersion=^v(?<version>.+)$
 ARG CMAKE=4.5.2
 RUN case "$TARGETARCH" in \
       amd64) arch=x86_64; sha=0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a ;; \

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommits", "docker:pinDigests"],
+  "schedule": ["* 0-6 1 * *"],
+  "minimumReleaseAge": "7 days",
+  "postUpdateOptions": ["gomodTidy"],
+  "packageRules": [
+    {
+      "description": "One pull request a month",
+      "matchPackageNames": ["*"],
+      "groupName": "monthly updates"
+    },
+    {
+      "description": "Their checksums in the Dockerfile are updated by hand",
+      "matchFileNames": ["Dockerfile"],
+      "matchManagers": ["custom.regex"],
+      "groupName": "programs built in the image"
+    },
+    {
+      "description": "Plex runs agents in Python 2.7",
+      "matchPackageNames": ["python"],
+      "enabled": false
+    },
+    {
+      "description": "Server versions for the live test are chosen by hand",
+      "matchFileNames": ["test/live/**"],
+      "enabled": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^Dockerfile$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( extractVersion=(?<extractVersion>\\S+))?\\nARG \\w+=(?<currentValue>\\S+)"]
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
+      "matchStrings": ["go (run|install) (?<depName>(?<packageName>golang\\.org/x/vuln|github\\.com/google/go-containerregistry))\\S*@(?<currentValue>v\\S+)"],
+      "datasourceTemplate": "go"
+    }
+  ]
+}
