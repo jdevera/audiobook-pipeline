@@ -42,9 +42,14 @@ func TestModelResume(t *testing.T) {
 	if _, err := m.Download(t.Context(), nil); err == nil {
 		t.Fatal("accepted truncated model")
 	}
+	var progress []string
+	m.Progress = func(msg string) { progress = append(progress, msg) }
 	path, err := m.Download(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(progress, "\n"), fmt.Sprintf("5 of %d bytes", len(sample))) || !strings.Contains(strings.Join(progress, "\n"), "verifying") {
+		t.Fatal(progress)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil || string(data) != sample {

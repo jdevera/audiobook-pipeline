@@ -61,7 +61,7 @@ func TestTransformProgress(t *testing.T) {
 	if err = db.UpdateBook(t.Context(), b); err != nil {
 		t.Fatal(err)
 	}
-	if err = db.SetProgress(t.Context(), b.ID, "track 7/45"); err != nil {
+	if err = db.SetProgress(t.Context(), b.ID, b.Stage, "track 7/45"); err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range []string{"/", "/books/" + b.ID} {

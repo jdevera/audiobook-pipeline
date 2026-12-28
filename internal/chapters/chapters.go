@@ -19,7 +19,7 @@ import (
 type Stage struct {
 	Tools       media.Tools
 	Listener    speech.Listener
-	Open        func(context.Context, func(string)) (speech.Listener, error)
+	Open        func(context.Context, func(string), func(string)) (speech.Listener, error)
 	Pauses      func(context.Context, string, float64, float64) ([]media.Pause, error)
 	AutoApprove bool
 }
@@ -72,7 +72,10 @@ func doubt(c *book.FinalChapter, reason string) {
 	c.Doubt += reason
 }
 func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
-	result, err := s.run(ctx, dir, d, approved, note)
+	return s.RunWithProgress(ctx, dir, d, approved, note, nil)
+}
+func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document, approved bool, note, live func(string)) (book.Result, error) {
+	result, err := s.run(ctx, dir, d, approved, note, live)
 	var unavailable listeningError
 	if errors.As(err, &unavailable) && ctx.Err() == nil {
 		d.FinalChapters = nil
@@ -81,7 +84,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	return result, err
 }
 
-func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved bool, note, live func(string)) (book.Result, error) {
 	started := time.Now()
 	if approved && d.FinalChapters != nil {
 		return book.Result{Outcome: book.Done, Message: summary(d.FinalChapters, 0)}, nil
@@ -91,6 +94,9 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 	}
 	path := filepath.Join(dir, d.Audio.File)
 	l := locator{Stage: s, ctx: ctx, path: path, duration: d.Audio.Duration, note: note}
+	if live != nil {
+		l.live = func(msg string) { live(fmt.Sprintf("%s · %s elapsed", msg, time.Since(started).Round(time.Second))) }
+	}
 	if l.Pauses == nil {
 		l.Pauses = s.Tools.Pauses
 	}
@@ -107,6 +113,7 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 		note(fmt.Sprintf("checking %d %s marks", len(list), SourceName(origin)))
 	}
 	result := &book.FinalChapters{Origin: origin}
+	l.checking(result, len(list), moved)
 	var unnamed []int
 	var clipped []int
 	var numbered bool
@@ -229,6 +236,7 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 			unnamed = append(unnamed, i)
 		}
 		result.List = append(result.List, mark)
+		l.checking(result, len(list), moved)
 	}
 	if numbered {
 		for _, i := range clipped {
@@ -243,6 +251,7 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 		}
 	}
 	d.FinalChapters = result
+	l.checking(result, len(list), moved)
 	outcome := book.NeedsYou
 	if s.AutoApprove && !slices.ContainsFunc(result.List, func(c book.FinalChapter) bool { return c.Doubt != "" }) {
 		outcome = book.Done

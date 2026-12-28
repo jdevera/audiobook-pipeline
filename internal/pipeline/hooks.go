@@ -33,7 +33,7 @@ func (r *Runner) withHooks(ctx context.Context, dir string, stage Stage, d *book
 			RunWithProgress(context.Context, string, *book.Document, bool, func(string), func(string)) (book.Result, error)
 		}); ok {
 			return live.RunWithProgress(ctx, dir, d, approved, note, func(msg string) {
-				if err := r.Store.SetProgress(ctx, d.ID, msg); err != nil && ctx.Err() == nil {
+				if err := r.Store.SetProgress(ctx, d.ID, stage.Number(), msg); err != nil && ctx.Err() == nil {
 					log.Printf("progress: %v", err)
 				}
 			})

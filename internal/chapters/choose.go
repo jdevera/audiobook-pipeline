@@ -21,15 +21,20 @@ type candidate struct {
 	generic, numbered bool
 	partial           float64
 	share, difference float64
+	checked, samples  int
 }
 
-func (l *locator) judge(c *candidate) error {
+func (c *candidate) headings() []int {
 	var marks []int
 	for index, ch := range c.list {
 		if !ParseHeading(ch.Title).Silent {
 			marks = append(marks, index)
 		}
 	}
+	return marks
+}
+func (l *locator) judge(c *candidate) error {
+	marks := c.headings()
 	count := min(8, len(marks))
 	for i := range count {
 		index := marks[i*(len(marks)-1)/max(1, count-1)]
@@ -49,6 +54,8 @@ func (l *locator) judge(c *candidate) error {
 		if f.complete() {
 			c.share += 1 / float64(count)
 		}
+		c.checked++
+		l.comparing()
 	}
 	return nil
 }
@@ -116,6 +123,13 @@ func (l *locator) choose(d *book.Document) (candidate, error) {
 	if l.note != nil {
 		l.note(fmt.Sprintf("comparing %d %s marks with %d edition marks by listening to up to 8 headings from each list",
 			len(options[0].list), SourceName(options[0].origin), len(options[1].list)))
+	}
+	if l.live != nil {
+		l.candidates = options
+		for i := range options {
+			options[i].samples = min(8, len(options[i].headings()))
+		}
+		l.comparing()
 	}
 	for i := range options {
 		if err := l.judge(&options[i]); err != nil {

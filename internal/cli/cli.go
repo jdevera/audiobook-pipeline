@@ -218,8 +218,10 @@ func execute() error {
 			}
 			chapterStage := chapters.Stage{Tools: tools, AutoApprove: autoChapters}
 			if program != "off" {
-				chapterStage.Open = func(ctx context.Context, note func(string)) (speech.Listener, error) {
-					return model.Open(ctx, program, override, tools, note)
+				chapterStage.Open = func(ctx context.Context, note, progress func(string)) (speech.Listener, error) {
+					m := model
+					m.Progress = progress
+					return m.Open(ctx, program, override, tools, note)
 				}
 			}
 			r.Stages = append(r.Stages, gather.Stage{Stores: names, Client: catalogClient()}, match.Stage{AutoApprove: autoMatch}, chapterStage, ready.Stage{Store: r.Store, Tools: tools}, embed.Stage{Tools: tools, Tags: tags.Writer{Program: setting("ATOMICPARSLEY", "AtomicParsley")}, Marks: marks.Writer{Program: setting("MP4CHAPS", "mp4chaps")}, Library: setting("LIBRARY", "")})

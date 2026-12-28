@@ -34,7 +34,7 @@ func TestLiveProgress(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, msg := range []string{"track 1/45", "track 2/45"} {
-		if err = r.Store.SetProgress(ctx, b.ID, msg); err != nil {
+		if err = r.Store.SetProgress(ctx, b.ID, b.Stage, msg); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -49,6 +49,17 @@ func TestLiveProgress(t *testing.T) {
 	data, err := os.ReadFile(b.WorkDir + "/pipeline.log")
 	if err != nil || strings.Contains(string(data), "track") {
 		t.Fatal(string(data), err)
+	}
+	b.Stage = book.ChaptersStage
+	if err = r.Store.UpdateBook(ctx, b); err != nil {
+		t.Fatal(err)
+	}
+	if err = r.Store.SetProgress(ctx, b.ID, b.Stage, "checking 12/45 marks"); err != nil {
+		t.Fatal(err)
+	}
+	items, err = s.List(ctx, false)
+	if err != nil || len(items) != 1 || !strings.Contains(items[0].LastLine, "050 CHAPTERS") || !strings.Contains(items[0].LastLine, "checking 12/45") {
+		t.Fatal(items, err)
 	}
 	b.Status = book.Finished
 	if err = r.Store.UpdateBook(ctx, b); err != nil {

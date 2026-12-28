@@ -20,6 +20,7 @@ const modelName = "ggml-parakeet-tdt-0.6b-v3-q8_0.bin"
 type Model struct {
 	Dir, URL, SHA256 string
 	Size             int64
+	Progress         func(string)
 }
 
 func DefaultModel(dir string) Model {
@@ -119,9 +120,15 @@ func (m Model) fetch(ctx context.Context, tmp string, note func(string)) (err er
 		note("downloading speech model " + modelName)
 	}
 	if offset < m.Size {
+		if m.Progress != nil {
+			m.Progress(fmt.Sprintf("downloading speech model · %d of %d bytes", offset, m.Size))
+		}
 		if err := m.receive(ctx, f, offset); err != nil {
 			return err
 		}
+	}
+	if m.Progress != nil {
+		m.Progress(fmt.Sprintf("verifying speech model · %d bytes", m.Size))
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return err
@@ -170,7 +177,7 @@ func (m Model) receive(ctx context.Context, f *os.File, offset int64) error {
 		return fmt.Errorf("model server returned %s", resp.Status)
 	}
 	log.Printf("Downloading speech model: %d of %d bytes", offset, m.Size)
-	progress := &modelProgress{file: f, size: m.Size, written: offset, last: time.Now()}
+	progress := &modelProgress{file: f, size: m.Size, written: offset, last: time.Now(), live: m.Progress}
 	n, err := io.Copy(progress, io.LimitReader(resp.Body, m.Size-offset+1))
 	if err != nil {
 		return err
@@ -185,11 +192,17 @@ type modelProgress struct {
 	file          *os.File
 	size, written int64
 	last          time.Time
+	live          func(string)
+	lastUpdate    time.Time
 }
 
 func (p *modelProgress) Write(data []byte) (int, error) {
 	n, err := p.file.Write(data)
 	p.written += int64(n)
+	if p.live != nil && time.Since(p.lastUpdate) >= 5*time.Second {
+		p.live(fmt.Sprintf("downloading speech model · %d of %d bytes", p.written, p.size))
+		p.lastUpdate = time.Now()
+	}
 	if time.Since(p.last) >= 30*time.Second {
 		log.Printf("Downloading speech model: %d of %d bytes", p.written, p.size)
 		p.last = time.Now()

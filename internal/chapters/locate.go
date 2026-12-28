@@ -42,6 +42,9 @@ type transcripts struct {
 type locator struct {
 	Stage
 	note         func(string)
+	live         func(string)
+	phase        string
+	candidates   []candidate
 	ctx          context.Context
 	path, cache  string
 	duration     float64
@@ -84,11 +87,14 @@ func (l *locator) listen(start float64, h Heading) (found, error) {
 	if !ok || text == "" && !l.heard.Retried[key] {
 		var err error
 		if l.Open != nil {
-			l.Listener, err = l.Open(l.ctx, l.note)
+			l.Listener, err = l.Open(l.ctx, l.note, l.live)
 			if err != nil {
 				return f, listeningError{err}
 			}
 			l.Open = nil
+			if l.live != nil && l.phase != "" {
+				l.live(l.phase)
+			}
 		}
 		text, err = l.Listener.Listen(l.ctx, l.path, start, seconds)
 		if err == nil && text == "" {

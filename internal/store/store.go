@@ -399,17 +399,17 @@ func (s *Store) Status(ctx context.Context, id string) (book.Status, error) {
 	err := s.db.QueryRowContext(ctx, "SELECT status FROM books WHERE id=?", id).Scan(&status)
 	return status, err
 }
-func (s *Store) SetProgress(ctx context.Context, id, message string) error {
-	line := journal.Event{At: time.Now(), Stage: book.Transform, Kind: "running", Message: message}.Line()
+func (s *Store) SetProgress(ctx context.Context, id string, stage book.Stage, message string) error {
+	line := journal.Event{At: time.Now(), Stage: stage, Kind: "running", Message: message}.Line()
 	_, err := s.db.ExecContext(ctx, `INSERT INTO progress(book_id,line)
 		SELECT id,? FROM books WHERE id=? AND status=? AND stage=?
-		ON CONFLICT(book_id) DO UPDATE SET line=excluded.line`, line, id, book.Running, book.Transform)
+		ON CONFLICT(book_id) DO UPDATE SET line=excluded.line`, line, id, book.Running, stage)
 	return err
 }
 func (s *Store) Progress(ctx context.Context, id string) (string, error) {
 	var line string
 	err := s.db.QueryRowContext(ctx, `SELECT line FROM progress JOIN books ON book_id=id
-		WHERE id=? AND status=? AND stage=?`, id, book.Running, book.Transform).Scan(&line)
+		WHERE id=? AND status=?`, id, book.Running).Scan(&line)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}

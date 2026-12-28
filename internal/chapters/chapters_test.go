@@ -46,6 +46,26 @@ func fixture(t *testing.T) string {
 func doc() *book.Document {
 	return &book.Document{Audio: &book.Audio{Duration: 120, File: "book.m4b"}, Chapters: &book.Chapters{Origin: "embedded", List: []book.Chapter{{Title: "Chapter 1"}, {Title: "Chapter 2", Start: 30}, {Title: "Chapter 3", Start: 60}}}}
 }
+func TestChapterProgress(t *testing.T) {
+	s := stage()
+	d := doc()
+	d.Details = &book.Details{Audible: &book.Audible{ASIN: "id"}}
+	d.Editions = []book.Edition{{ASIN: "id", Chapters: book.EditionChapters{Seconds: 120, List: d.Chapters.List}}}
+	var live, notes []string
+	_, err := s.RunWithProgress(t.Context(), fixture(t), d, false, func(msg string) { notes = append(notes, msg) }, func(msg string) { live = append(live, msg) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Join(live, "\n")
+	for _, want := range []string{"comparing", "embedded 3/3", "edition 0/3", "edition 3/3", "checking", "3/3 marks", "moved", "doubts", "elapsed"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in %s", want, text)
+		}
+	}
+	if strings.Contains(text, "%") || strings.Contains(strings.Join(notes, "\n"), "3/3") {
+		t.Fatal(live, notes)
+	}
+}
 func TestChapterLog(t *testing.T) {
 	s := stage()
 	d := doc()
@@ -186,7 +206,7 @@ func TestListeningStartsOnDemand(t *testing.T) {
 	s.Listener = nil
 	dir := fixture(t)
 	var calls int
-	s.Open = func(context.Context, func(string)) (speech.Listener, error) {
+	s.Open = func(context.Context, func(string), func(string)) (speech.Listener, error) {
 		calls++
 		return nil, errors.New("speech program missing")
 	}
