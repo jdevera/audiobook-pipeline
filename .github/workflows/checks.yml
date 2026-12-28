@@ -18,7 +18,10 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: tools/check-commits.sh "$BASE" "$HEAD_SHA"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tools/check-commits.sh "$BASE" "$HEAD_SHA"
       - run: prek run --all-files
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg atomicparsley
       - run: go test -race -count=1 ./...
