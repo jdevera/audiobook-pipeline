@@ -2,6 +2,10 @@
 
 # abp
 
+[![Checks](https://img.shields.io/github/actions/workflow/status/jdevera/audiobook-pipeline/checks.yml?branch=main&label=checks&logo=githubactions&logoColor=white&style=flat-square&labelColor=1f2733)](https://github.com/jdevera/audiobook-pipeline/actions/workflows/checks.yml) [![Release](https://img.shields.io/github/v/release/jdevera/audiobook-pipeline?color=f2a65a&style=flat-square&labelColor=1f2733)](https://github.com/jdevera/audiobook-pipeline/releases/latest) [![Docker image for amd64 and arm64](https://img.shields.io/badge/docker-amd64%20%7C%20arm64-8ac6d0?logo=docker&logoColor=white&style=flat-square&labelColor=1f2733)](https://github.com/jdevera/audiobook-pipeline/pkgs/container/abp) [![Go version](https://img.shields.io/github/go-mod/go-version/jdevera/audiobook-pipeline?color=8ac6d0&logo=go&logoColor=white&style=flat-square&labelColor=1f2733)](go.mod) [![MIT license](https://img.shields.io/github/license/jdevera/audiobook-pipeline?color=9bc995&style=flat-square&labelColor=1f2733)](LICENSE)
+
+[![5/6 Vibes Rising | Vibescale](https://vibescale.github.io/badge-bar/5.svg)](https://vibescale.github.io/#5)
+
 `abp` (audiobook pipeline) converts an audiobook to a single M4B with tags, a cover and chapters, then files it in a library folder. The source can be one file or a folder of them, in MP3, M4B, M4A, AAC, FLAC, Ogg, Opus, WMA or WAV. DRM-protected files aren't supported.
 
 | Source | What `abp` does |
