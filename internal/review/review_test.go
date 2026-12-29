@@ -68,6 +68,31 @@ func TestPublishReview(t *testing.T) {
 		t.Fatal(q.Choices)
 	}
 }
+func TestMatchEditionsUpFront(t *testing.T) {
+	e := book.Edition{Title: "Spin", Publisher: "Press", ReleaseDate: "2020-01-02", Language: "en", Store: "us", ASIN: "US1", Minutes: 282, Credits: []book.Credit{{Role: "narrator", Name: "Sam Bell"}}}
+	uk, es := e, e
+	uk.Store, uk.ASIN = "uk", "UK1"
+	es.Store, es.ASIN, es.Minutes = "es", "ES1", 300
+	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.Match, Status: book.NeedsApproval}, Document: &book.Document{
+		TitleGuess: "Spin", Audio: &book.Audio{Duration: 282 * 60}, Editions: []book.Edition{e, uk, es},
+		Details: &book.Details{Title: "Spin", Audible: &book.Audible{Store: e.Store, ASIN: e.ASIN}, Credits: e.Credits},
+	}, Events: []journal.Event{{Stage: book.Match, Kind: "NEEDS YOU", Message: "No doubts. Please approve this match because auto-approval is off."}}}
+	for _, all := range []bool{false, true} {
+		q := Ask(d, all)
+		for _, want := range []string{"Selected", "US1", "UK1", "ES1", "282 min", "300 min", "first", "auto-approval is off"} {
+			if !strings.Contains(q.Text(), want) {
+				t.Fatal(q.Text())
+			}
+		}
+	}
+	d.Document.Details.Audible = &book.Audible{Store: uk.Store, ASIN: uk.ASIN}
+	d.Document.Corrections = map[string]book.Correction{"edition": {Value: "UK1:uk"}}
+	q := Ask(d, false)
+	if !strings.Contains(q.Text(), "You chose") || !strings.Contains(q.Text(), "2. UK") {
+		t.Fatal(q.Text())
+	}
+}
+
 func TestDifferencesAndAllFields(t *testing.T) {
 	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.Match, Status: book.NeedsApproval}, Document: &book.Document{
 		Source:  book.Source{Tags: book.Clues{Author: "K D Davis", Title: "Spin", Narrator: "K C Davis"}},

@@ -581,6 +581,9 @@ h1{font-weight:500}
 #reasons{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;}
 #reasons p{margin:8px 0}
 .reviewbox{max-width:980px}
+.editions{margin:12px 0 20px;display:grid;gap:6px}
+.editions>div{padding:12px 16px;background:white;border-left:3px solid var(--line);font-size:14px}
+.editions>.selected{border-color:var(--blue);background:#edf3fa;color:#143b72}
 .reviewbox .panel{margin-top:20px}
 .reviewbox .paneltop{align-items:flex-start}
 .reviewbox .paneltop h2{font-size:19px}

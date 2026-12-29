@@ -15,6 +15,8 @@ import (
 
 type Stage struct{ AutoApprove bool }
 
+const ManualApproval = "No doubts. Please approve this match because auto-approval is off."
+
 func (Stage) Number() book.Stage { return book.Match }
 func sameRecording(a, b book.Edition) bool {
 	year := func(date string) string {
@@ -53,7 +55,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Editions    []book.Edition
 		Corrections map[string]book.Correction
 		Auto        bool
-	}{12, d.TitleGuess, d.Source.Tags, d.Audio, d.Source.Covers, d.Editions, corrections, s.AutoApprove})
+	}{13, d.TitleGuess, d.Source.Tags, d.Audio, d.Source.Covers, d.Editions, corrections, s.AutoApprove})
 	return string(data)
 }
 func editionLabel(e book.Edition) string {
@@ -193,6 +195,9 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	msg := message(d)
 	if outcome == book.NeedsYou {
 		msg = "Is this the right book? " + msg
+		if len(v.Doubts) == 0 {
+			msg += ". " + ManualApproval
+		}
 	}
 	return book.Result{Outcome: outcome, Message: msg}, nil
 }
@@ -206,7 +211,7 @@ func message(d *book.Document) string {
 		name += fmt.Sprintf(", %.1f h", d.Audio.Duration/3600)
 	}
 	if len(v.Doubts) == 0 {
-		return name + ", no doubts"
+		return name
 	}
 	var doubts []string
 	for _, reason := range v.Doubts {

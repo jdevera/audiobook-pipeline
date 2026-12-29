@@ -22,6 +22,34 @@ func SelectedEdition(d *book.Document) *book.Edition {
 	return nil
 }
 
+func SelectionReason(d *book.Document, selected *book.Edition) string {
+	if d.Corrections["edition"].Value == selected.ASIN+":"+selected.Store {
+		return "You chose this edition."
+	}
+	points, _ := Score(d, *selected)
+	tied := false
+	for i := range d.Editions {
+		other := &d.Editions[i]
+		if other == selected {
+			continue
+		}
+		score, _ := Score(d, *other)
+		if score == points {
+			tied = true
+			if !sameRecording(*selected, *other) {
+				return "Several editions fit equally well. The first is selected for review."
+			}
+		}
+	}
+	if tied {
+		return "Several stores appear to list the same recording. The first equally good match was selected."
+	}
+	if len(d.Editions) == 1 {
+		return "This was the only edition found."
+	}
+	return "This edition matched the most clues in the files."
+}
+
 func creditNames(credits []book.Credit, role string) []string {
 	var result []string
 	for _, c := range credits {

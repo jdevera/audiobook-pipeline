@@ -179,9 +179,6 @@ func (t *reviewTerminal) answer(ctx context.Context, s service.Service, d servic
 			a.Cover, err = readCoverFile(a.Value)
 		}
 	case "edition":
-		if _, err = fmt.Fprintln(t.out, strings.Join(q.Editions, "\n")); err != nil {
-			return a, err
-		}
 		a.Value, err = t.prompt("Edition number, Audible link or ID")
 	case "play", "rename", "move":
 		var n string

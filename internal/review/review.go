@@ -7,6 +7,7 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/chapters"
 	"github.com/jdevera/audiobook-pipeline/internal/intake"
+	"github.com/jdevera/audiobook-pipeline/internal/match"
 	"github.com/jdevera/audiobook-pipeline/internal/service"
 )
 
@@ -23,15 +24,17 @@ type Mark struct {
 	Doubt    string `json:"doubt,omitempty"`
 }
 type Question struct {
-	All      bool     `json:"all,omitempty"`
-	ID       string   `json:"id"`
-	Question string   `json:"question"`
-	Title    string   `json:"title"`
-	Notes    []string `json:"notes,omitempty"`
-	Marks    []Mark   `json:"marks,omitempty"`
-	Choices  []Choice `json:"choices"`
-	Fields   []string `json:"fields,omitempty"`
-	Editions []string `json:"editions,omitempty"`
+	All       bool     `json:"all,omitempty"`
+	ID        string   `json:"id"`
+	Question  string   `json:"question"`
+	Title     string   `json:"title"`
+	Notes     []string `json:"notes,omitempty"`
+	Marks     []Mark   `json:"marks,omitempty"`
+	Choices   []Choice `json:"choices"`
+	Fields    []string `json:"fields,omitempty"`
+	Editions  []string `json:"editions,omitempty"`
+	Selected  int      `json:"selected,omitempty"`
+	Selection string   `json:"selection,omitempty"`
 }
 
 func (q Question) Offers(action string) bool {
@@ -53,6 +56,15 @@ func (q Question) Body() string {
 	}
 	for _, line := range q.Notes {
 		fmt.Fprintln(&out, line)
+	}
+	if len(q.Editions) > 0 {
+		fmt.Fprintln(&out, "\nAudible editions")
+		if q.Selection != "" {
+			fmt.Fprintln(&out, q.Selection)
+		}
+		for _, line := range q.Editions {
+			fmt.Fprintln(&out, "  "+line)
+		}
 	}
 	for i, mark := range q.Marks {
 		heading := ""
@@ -126,6 +138,9 @@ func Ask(d service.Detail, all bool) Question {
 	case book.Match:
 		if d.Document != nil && d.Document.Details != nil {
 			q.match(d.Document, all)
+			if strings.Contains(why, match.ManualApproval) {
+				q.Notes = append([]string{match.ManualApproval}, q.Notes...)
+			}
 			if strings.Contains(why, "banner") && !strings.Contains(strings.Join(q.Notes, " "), "banner") {
 				q.Notes = append(q.Notes, why)
 			}

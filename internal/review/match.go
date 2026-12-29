@@ -33,10 +33,7 @@ func (q *Question) match(d *book.Document, all bool) {
 	} else {
 		q.Choices = append(q.Choices, Choice{"a", "all", "Show all fields"})
 	}
-	for i, e := range d.Editions {
-		year, _, _ := strings.Cut(e.ReleaseDate, "-")
-		q.Editions = append(q.Editions, fmt.Sprintf("%d. %s · %s · %s · %s · %d min · %s:%s", i+1, e.Title, names(e.Credits, "narrator"), e.Publisher, year, e.Minutes, e.ASIN, e.Store))
-	}
+	q.editions(d)
 	q.Notes = nil
 	year, _, _ := strings.Cut(v.ReleaseDate, "-")
 	var edition []string
@@ -96,5 +93,57 @@ func (q *Question) match(d *book.Document, all bool) {
 				break
 			}
 		}
+	}
+}
+
+func (q *Question) editions(d *book.Document) {
+	selected := match.SelectedEdition(d)
+	if selected != nil {
+		q.Selection = match.SelectionReason(d, selected)
+	}
+	for i := range d.Editions {
+		e := &d.Editions[i]
+		label := fmt.Sprintf("%d. %s %s", i+1, strings.ToUpper(e.Store), e.ASIN)
+		if e == selected {
+			q.Selected = i + 1
+			label += " · Selected"
+		}
+		var values []string
+		add := func(field, value, previous string) {
+			if selected == nil || e == selected || value != previous {
+				if value == "" {
+					value = "unknown"
+				}
+				values = append(values, field+" "+value)
+			}
+		}
+		base := selected
+		if base == nil {
+			base = e
+		}
+		add("Title", e.Title, base.Title)
+		add("Author", names(e.Credits, "author"), names(base.Credits, "author"))
+		add("Narrator", names(e.Credits, "narrator"), names(base.Credits, "narrator"))
+		add("Publisher", e.Publisher, base.Publisher)
+		year, _, _ := strings.Cut(e.ReleaseDate, "-")
+		baseYear, _, _ := strings.Cut(base.ReleaseDate, "-")
+		add("Year", year, baseYear)
+		add("Language", e.Language, base.Language)
+		if e.Minutes > 0 && (e == selected || selected == nil || e.Minutes != base.Minutes) {
+			values = append(values, fmt.Sprintf("%d min", e.Minutes))
+		} else if e.Minutes == 0 && base.Minutes > 0 {
+			values = append(values, "Length unknown")
+		}
+		if e.Abridged != base.Abridged {
+			if e.Abridged {
+				values = append(values, "Abridged")
+			} else {
+				values = append(values, "Unabridged")
+			}
+		}
+		if len(values) == 0 {
+			values = append(values, "Same details as selected")
+		}
+		q.Editions = append(q.Editions, label+" · "+strings.Join(values, " · "))
 	}
 }

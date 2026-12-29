@@ -93,7 +93,7 @@ func TestSpinByID(t *testing.T) {
 	d := &book.Document{TitleGuess: "Spin", Audio: &book.Audio{Duration: 1048 * 60}, Editions: ed, Source: book.Source{Tags: book.Clues{Author: "Robert Charles Wilson", Narrator: "Scott Brick"}}}
 	s := Stage{}
 	r, err := s.Run(t.Context(), dir, d, false, nil)
-	if err != nil || r.Outcome != book.NeedsYou || !strings.Contains(r.Message, "Is this the right book?") || !strings.Contains(r.Message, "Spin (us B002V0Q3UI)") || len(d.Details.Doubts) != 0 {
+	if err != nil || r.Outcome != book.NeedsYou || !strings.Contains(r.Message, "Is this the right book?") || !strings.Contains(r.Message, "Spin (us B002V0Q3UI)") || !strings.Contains(r.Message, "auto-approval is off") || len(d.Details.Doubts) != 0 {
 		t.Fatal(r, err, d.Details)
 	}
 	d.Details.Title = "edited"

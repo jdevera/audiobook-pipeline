@@ -168,12 +168,13 @@ function renderReview(detail, q) {
   const choices = q.choices || []
   const marks = q.marks || []
   const notes = (q.notes || []).map(line => '<p>' + text(line) + '</p>').join('')
+  const editions = q.editions?.length ? '<h3>Audible editions</h3><p>' + text(q.selection) + '</p><div class="editions">' + q.editions.map((e,i) => '<div class="' + (i+1 === q.selected ? 'selected' : '') + '">' + text(e) + '</div>').join('') + '</div>' : ''
   const marksTable = rows => '<table class="dataTable"><thead><tr><th>Mark</th><th>Start</th><th>Duration</th><th>Title</th></tr></thead><tbody>' + rows.map(mark => '<tr><td data-label="Mark">' + mark.number + '</td><td data-label="Start">' + text(mark.time) + '</td><td data-label="Duration">' + text(mark.duration) + '</td><td data-label="Title">' + text(mark.title) + (mark.doubt ? '<div class="chapterNote">' + text(mark.doubt) + '</div>' : '') + (choices.some(c => c.action === 'play') ? '<button class="link play" data-mark="' + mark.number + '">Listen around mark</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
   const flagged = marks.filter(m => m.doubt)
   const other = marks.filter(m => !m.doubt)
   let chapters = flagged.length ? '<h3>Check ' + (flagged.length === 1 ? 'this chapter' : 'these chapters') + '</h3>' + marksTable(flagged) : ''
   if (other.length) chapters += '<details class="full" ' + (q.all || !flagged.length ? 'open' : '') + '><summary class="link">' + (flagged.length ? 'Other chapters' : 'All chapters') + '</summary>' + marksTable(other) + '</details>'
-  panel.innerHTML = '<div id="reasons">' + notes + '</div><div id="audio"></div>' + chapters + '<div class="actions" id="choices"></div><div id="action"></div><p class="feedback" id="feedback" role="status"></p>'
+  panel.innerHTML = '<div id="reasons">' + notes + '</div>' + editions + '<div id="audio"></div>' + chapters + '<div class="actions" id="choices"></div><div id="action"></div><p class="feedback" id="feedback" role="status"></p>'
   const feedback = element('feedback')
   const action = element('action')
   const current = {ID:book.ID, UpdatedAt:book.UpdatedAt}
@@ -225,7 +226,6 @@ function renderReview(detail, q) {
     const label = name === 'edition' ? 'Edition number, Audible link or ID' : name === 'move' ? 'New start time' : name === 'rename' ? 'New chapter title' : 'Value'
     form.innerHTML = (name === 'set' ? '<label>Field<select name="field">' + fields.map(f => '<option>' + text(f) + '</option>').join('') + '</select></label>' : '') +
       (chapter ? '<label>Chapter<select name="mark">' + marks.map(m => '<option value="' + m.number + '">' + m.number + ' · ' + text(m.title) + '</option>').join('') + '</select></label>' : '') +
-      (name === 'edition' ? '<ol>' + (q.editions || []).map(e => '<li>' + text(e) + '</li>').join('') + '</ol>' : '') +
       '<label>' + text(label) + (edit ? '<textarea name="value" required></textarea>' : '<input name="value" required>') + '</label><button class="btn primary" type="submit">' + (chapter || name === 'edit' ? 'Preview changes' : 'Save and continue') + '</button><button class="btn" type="button">Go back</button>'
     const input = form.elements.value
     if (name === 'edit') input.value = [...marks].sort((a,b)=>a.number-b.number).map(m => m.time + ' ' + m.title).join('\n')
