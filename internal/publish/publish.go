@@ -175,6 +175,12 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 		}
 		return book.Result{}, fmt.Errorf("no server differences to accept")
 	}
+	if len(s.Servers) == 0 {
+		if err = s.Store.Accept(ctx, d.ID, nil); err != nil {
+			return book.Result{}, err
+		}
+		return book.Result{Outcome: book.Done, Message: "import complete"}, nil
+	}
 	var want book.LibraryDocument
 	if err = json.Unmarshal(rec.Document, &want); err != nil {
 		return book.Result{}, err
@@ -242,9 +248,6 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 	if err = s.Store.Accept(ctx, d.ID, nil); err != nil {
 		return book.Result{}, err
 	}
-	if len(names) == 0 {
-		return book.Result{Outcome: book.Done, Message: strings.Join(skipped, "; ")}, nil
-	}
 	msg := strings.Join(names, " and ") + " show it correctly"
 	if len(skipped) > 0 {
 		msg += "; " + strings.Join(skipped, "; ")
@@ -285,9 +288,6 @@ func (s Stage) Finalize(ctx context.Context, root string, b book.Book, e journal
 	}
 	if err = files.Verify(ctx, rec.Path, hashes); err != nil {
 		return err
-	}
-	if len(s.Servers) == 0 {
-		return nil
 	}
 	if filepath.Dir(b.WorkDir) != filepath.Join(root, "working") || !strings.HasPrefix(filepath.Base(b.WorkDir), b.ID+" - ") {
 		return fmt.Errorf("unsafe working folder")

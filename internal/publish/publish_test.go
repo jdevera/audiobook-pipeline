@@ -92,6 +92,28 @@ func setup(t *testing.T) (*pipeline.Runner, *Stage, book.Book, string) {
 	return r, st, b, folder
 }
 
+func TestPublishWithoutServers(t *testing.T) {
+	r, _, b, folder := setup(t)
+	ctx := t.Context()
+	if err := r.Work(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	got, err := r.Store.FindBook(ctx, b.ID)
+	if err != nil || got.Status != book.Imported {
+		t.Fatal(got, err)
+	}
+	if _, err = os.Stat(b.WorkDir); !os.IsNotExist(err) {
+		t.Fatal("working folder still exists", err)
+	}
+	if err = r.Store.CheckImport(ctx, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	log, err := os.ReadFile(filepath.Join(folder, "pipeline.log"))
+	if err != nil || !strings.Contains(string(log), "PUBLISH    done") {
+		t.Fatal(string(log), err)
+	}
+}
+
 func TestPublish(t *testing.T) {
 	for _, mode := range []string{"slow", "wrong", "down", "changed"} {
 		t.Run(mode, func(t *testing.T) {

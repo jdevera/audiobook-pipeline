@@ -15,8 +15,8 @@ Commands accept a stage's number or its name.
 | 050 | Chapters | Listens for each heading, proposes chapter marks, and waits for approval |
 | 060 | Ready check | Checks for missing details, chapters outside the book and duplicates |
 | 070 | Embed | Writes the tags, chapters and cover, reads them back, and compares the audio with the original |
-| 080 | Import | Moves the book into the library |
-| 090 | Publish | Asks Plex and Audiobookshelf to scan the book, and compares what they show |
+| 080 | Import | Stages the book in the library, verifies it and renames the finished folder into place |
+| 090 | Publish | Checks configured servers, saves the final log and removes the verified book’s working folder |
 
 A stage that needs an answer sets the book to `NEEDS YOU` and gives the reason. With `ABP_AUTO_APPROVE`, Match and Chapters continue without approval when they have no doubts.
 
@@ -38,6 +38,10 @@ When you change something, `abp` runs the affected stages again. It asks for app
           audiobook.json
           pipeline.log
           extras/       PDFs, EPUBs and other pictures
+
+Import hard-links the finished M4B when the filesystem allows it. Until Publish finishes, the working and library paths refer to the same audio file. ABP copies the audio across filesystems, when hard links are unavailable or when hooks are configured. The cover and log have separate copies.
+
+With no servers configured, Publish skips the scans and finishes after verifying the library files and saving the log. If a server check needs a decision, the working folder stays until Publish finishes.
 
 `audiobook.json` holds the details and chapters. For a book in `working/`, it is the master copy. After import, the SQLite database is the master copy and `audiobook.json` is generated from it.
 

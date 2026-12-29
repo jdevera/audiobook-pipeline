@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/jdevera/audiobook-pipeline/internal/authors"
 	"github.com/jdevera/audiobook-pipeline/internal/book"
@@ -18,10 +19,12 @@ import (
 )
 
 type Stage struct {
-	Authors *authors.Manager
-	Store   *store.Store
-	Root    string
-	stop    func(string) error
+	Authors   *authors.Manager
+	Store     *store.Store
+	Root      string
+	CopyAudio bool
+	link      func(string, string) error
+	stop      func(string) error
 }
 
 func (Stage) Number() book.Stage { return book.Import }
@@ -98,6 +101,43 @@ func (s Stage) checkpoint(name string) error {
 	return nil
 }
 
+func syncFile(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	return errors.Join(f.Sync(), f.Close())
+}
+
+func (s Stage) stageAudio(ctx context.Context, src, dest string) (files.Digest, error) {
+	info, err := os.Lstat(src)
+	if err != nil {
+		return files.Digest{}, err
+	}
+	if !info.Mode().IsRegular() {
+		return files.Digest{}, errors.New("embedded audio is not a regular file")
+	}
+	// A hook can edit the working file. An existing link may belong to another book.
+	if s.CopyAudio || info.Sys().(*syscall.Stat_t).Nlink != 1 {
+		return files.Copy(ctx, src, dest)
+	}
+	link := s.link
+	if link == nil {
+		link = os.Link
+	}
+	err = link(src, dest)
+	if errors.Is(err, syscall.EXDEV) || errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.EACCES) || errors.Is(err, syscall.EMLINK) || files.Unsupported(err) {
+		return files.Copy(ctx, src, dest)
+	}
+	if err != nil {
+		return files.Digest{}, err
+	}
+	if err = syncFile(dest); err != nil {
+		return files.Digest{}, err
+	}
+	return files.Hash(ctx, dest)
+}
+
 func (s Stage) build(ctx context.Context, dir, tmp, name string, d *book.Document) (store.ImportRecord, error) {
 	var rec store.ImportRecord
 	data, err := finalDocument(d, name)
@@ -106,6 +146,13 @@ func (s Stage) build(ctx context.Context, dir, tmp, name string, d *book.Documen
 	}
 	rec.Document = data
 	m := manifest{}
+	m[name], err = s.stageAudio(ctx, filepath.Join(dir, "embedded.m4b"), filepath.Join(tmp, name))
+	if err != nil {
+		return rec, err
+	}
+	if err = s.checkpoint("copy"); err != nil {
+		return rec, err
+	}
 	copyFile := func(src, dest string) error {
 		target := filepath.Join(tmp, dest)
 		sum, err := files.Copy(ctx, src, target)
@@ -115,7 +162,7 @@ func (s Stage) build(ctx context.Context, dir, tmp, name string, d *book.Documen
 		m[dest] = sum
 		return s.checkpoint("copy")
 	}
-	for _, pair := range [][2]string{{"embedded.m4b", name}, {"cover.jpg", "cover.jpg"}, {"pipeline.log", "pipeline.log"}} {
+	for _, pair := range [][2]string{{"cover.jpg", "cover.jpg"}, {"pipeline.log", "pipeline.log"}} {
 		if err = copyFile(filepath.Join(dir, pair[0]), pair[1]); err != nil {
 			return rec, err
 		}
@@ -125,11 +172,7 @@ func (s Stage) build(ctx context.Context, dir, tmp, name string, d *book.Documen
 		if err = book.WriteFile(path, value); err != nil {
 			return rec, err
 		}
-		f, err := os.Open(path)
-		if err != nil {
-			return rec, err
-		}
-		if err = errors.Join(f.Sync(), f.Close()); err != nil {
+		if err = syncFile(path); err != nil {
 			return rec, err
 		}
 		m[key] = files.Digest{Size: int64(len(value)), SHA256: fmt.Sprintf("%x", sha256.Sum256(value))}

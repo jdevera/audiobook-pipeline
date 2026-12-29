@@ -227,7 +227,10 @@ func execute() error {
 			}
 			r.Stages = append(r.Stages, gather.Stage{Stores: names, Client: catalogClient()}, match.Stage{AutoApprove: autoMatch}, chapterStage, ready.Stage{Store: r.Store, Tools: tools}, embed.Stage{Tools: tools, Tags: tags.Writer{Program: setting("ATOMICPARSLEY", "AtomicParsley")}, Marks: marks.Writer{Program: setting("MP4CHAPS", "mp4chaps")}, Library: setting("LIBRARY", "")})
 			if root := setting("LIBRARY", ""); root != "" {
-				r.Stages = append(r.Stages, library.Stage{Store: r.Store, Root: root, Authors: &authors.Manager{Store: r.Store, Client: catalogClient()}})
+				r.Stages = append(r.Stages, library.Stage{
+					Store: r.Store, Root: root, Authors: &authors.Manager{Store: r.Store, Client: catalogClient()},
+					CopyAudio: r.Hooks.Dir != "",
+				})
 				wait, err := time.ParseDuration(setting("PUBLISH_WAIT", "5m"))
 				if err != nil || wait <= 0 {
 					return errors.New("invalid publish wait")

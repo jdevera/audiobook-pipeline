@@ -76,6 +76,49 @@ func setup(t *testing.T) (Stage, string, *book.Document) {
 	return Stage{Store: db, Root: filepath.Join(root, "library")}, dir, d
 }
 
+func TestImportAudioStorage(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		copyAudio bool
+		linkErr   error
+		linked    bool
+	}{
+		{name: "same filesystem", linked: true},
+		{name: "different filesystem", linkErr: syscall.EXDEV},
+		{name: "unsupported", linkErr: syscall.ENOTSUP},
+		{name: "hooks", copyAudio: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, dir, d := setup(t)
+			s.CopyAudio = tc.copyAudio
+			if tc.linkErr != nil {
+				s.link = func(string, string) error { return tc.linkErr }
+			}
+			result, err := s.Run(t.Context(), dir, d, false, nil)
+			if err != nil || result.Outcome != book.Done {
+				t.Fatal(result, err)
+			}
+			folder := filepath.Join(s.Root, "Robert", "2005 - Spin")
+			for _, pair := range [][2]string{{"embedded.m4b", "Spin.m4b"}, {"cover.jpg", "cover.jpg"}, {"pipeline.log", "pipeline.log"}} {
+				src, err := os.Stat(filepath.Join(dir, pair[0]))
+				if err != nil {
+					t.Fatal(err)
+				}
+				dst, err := os.Stat(filepath.Join(folder, pair[1]))
+				if err != nil || os.SameFile(src, dst) != (tc.linked && pair[0] == "embedded.m4b") {
+					t.Fatal(pair, err)
+				}
+			}
+			if err = os.RemoveAll(dir); err != nil {
+				t.Fatal(err)
+			}
+			if err = s.Store.CheckImport(t.Context(), d.ID); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
 func TestImport(t *testing.T) {
 	s, dir, d := setup(t)
 	d.Details.Series = append(d.Details.Series, book.Series{Name: "Other", Position: "3"})
@@ -229,6 +272,7 @@ func TestLeftover(t *testing.T) {
 
 func TestCorruptCopy(t *testing.T) {
 	s, dir, d := setup(t)
+	s.CopyAudio = true
 	s.stop = func(at string) error {
 		if at == "copy" {
 			return os.WriteFile(filepath.Join(s.Root, ".abp-"+d.ID, "Spin.m4b"), []byte("broken"), 0600)
