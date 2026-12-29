@@ -45,6 +45,18 @@ func TestQuestions(t *testing.T) {
 	}
 }
 
+func TestPublishReview(t *testing.T) {
+	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.Publish, Status: book.NeedsApproval}, Events: []journal.Event{{Stage: book.Publish, Kind: "NEEDS YOU", Message: `Plex: Title — shows "Other" · approved "Spin"; Audiobookshelf: Narrators — shows "Sam Brown" · approved "Sam Bell"`}}}
+	q := Ask(d, false)
+	for _, want := range []string{"Plex\n", "Audiobookshelf\n", "Shows     Sam Brown", "Approved  Sam Bell"} {
+		if !strings.Contains(q.Text(), want) {
+			t.Fatal(q.Text())
+		}
+	}
+	if q.Choices[0].Label != "Accept differences and finish" || q.Choices[1].Label != "Check again" || q.Choices[2].Label != "Leave waiting" {
+		t.Fatal(q.Choices)
+	}
+}
 func TestDifferencesAndAllFields(t *testing.T) {
 	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.Match, Status: book.NeedsApproval}, Document: &book.Document{
 		Source:  book.Source{Tags: book.Clues{Author: "K D Davis", Title: "Spin", Narrator: "K C Davis"}},

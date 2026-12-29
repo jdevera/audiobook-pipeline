@@ -87,7 +87,7 @@ func setup(t *testing.T) (*pipeline.Runner, *Stage, book.Book, string) {
 	if err = db.SaveStage(t.Context(), b, d, "ok", journal.Event{Stage: book.Import, Kind: "done"}); err != nil {
 		t.Fatal(err)
 	}
-	st := &Stage{Store: db, Wait: 40 * time.Millisecond, Poll: time.Millisecond}
+	st := &Stage{Store: db, Wait: 2 * time.Second, Poll: time.Millisecond}
 	r := &pipeline.Runner{Root: root, Store: db, Stages: []pipeline.Stage{st}}
 	return r, st, b, folder
 }
@@ -190,6 +190,15 @@ func TestServerPresentation(t *testing.T) {
 	got.Narrators = []string{"Sam Brown"}
 	if diff := Compare(&d, got, "Audiobookshelf"); len(diff) != 1 || !strings.Contains(diff[0], "Sam Brown") || !strings.Contains(diff[0], "Sam Bell") {
 		t.Fatal(diff)
+	}
+	got.Narrators = []string{"Sam Bell"}
+	got.Title, got.Publisher = "Other", "New Press"
+	got.Chapters[0].Title = "First"
+	diff := strings.Join(Compare(&d, got, "Audiobookshelf"), "\n")
+	for _, want := range []string{"Other", "A Short Walk", "New Press", "First", "Morning", "approved"} {
+		if !strings.Contains(diff, want) {
+			t.Fatal(diff)
+		}
 	}
 }
 

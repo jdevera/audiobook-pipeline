@@ -18,6 +18,15 @@ type Server = servers.Server
 func Compare(want *book.LibraryDocument, got Shown, server string) []string {
 	var problems []string
 	add := func(reason string) { problems = append(problems, server+": "+reason) }
+	compare := func(field, shown, expected string) {
+		if shown == "" {
+			shown = "(missing)"
+		}
+		if expected == "" {
+			expected = "(empty)"
+		}
+		add(fmt.Sprintf("%s — shows %q · approved %q", field, shown, expected))
+	}
 	details := want.Details
 	var authors, narrators []string
 	for _, credit := range details.Credits {
@@ -30,14 +39,14 @@ func Compare(want *book.LibraryDocument, got Shown, server string) []string {
 	}
 	withSubtitle := server == "Plex" && details.Subtitle != "" && got.Title == details.Title+": "+details.Subtitle
 	if details.Title != got.Title && !withSubtitle {
-		add(fmt.Sprintf("title is %q, expected %q", got.Title, details.Title))
+		compare("Title", got.Title, details.Title)
 	}
 	if server == "Plex" {
 		if len(authors) > 0 && authors[0] != got.Author {
-			add("the author differs")
+			compare("Author", got.Author, authors[0])
 		}
 	} else if !slices.Equal(authors, got.Authors) {
-		add("the authors differ")
+		compare("Authors", strings.Join(got.Authors, ", "), strings.Join(authors, ", "))
 	}
 	sameNarrator := func(a, b string) bool {
 		if server == "Audiobookshelf" {
@@ -46,20 +55,20 @@ func Compare(want *book.LibraryDocument, got Shown, server string) []string {
 		return a == b
 	}
 	if !slices.EqualFunc(narrators, got.Narrators, sameNarrator) {
-		add(fmt.Sprintf("narrators are %q, expected %q", got.Narrators, narrators))
+		compare("Narrators", strings.Join(got.Narrators, ", "), strings.Join(narrators, ", "))
 	}
 	year := details.OriginalYear
 	if year == 0 && len(details.ReleaseDate) >= 4 {
 		year, _ = strconv.Atoi(details.ReleaseDate[:4])
 	}
 	if year != got.Year {
-		add(fmt.Sprintf("year is %d, expected %d", got.Year, year))
+		compare("Year", strconv.Itoa(got.Year), strconv.Itoa(year))
 	}
 	if details.Publisher != got.Publisher {
-		add("the publisher differs")
+		compare("Publisher", got.Publisher, details.Publisher)
 	}
 	if !slices.Equal(details.Genres, got.Genres) {
-		add("the genres differ")
+		compare("Genres", strings.Join(got.Genres, ", "), strings.Join(details.Genres, ", "))
 	}
 	strip := func(text string) string {
 		return strings.Map(func(r rune) rune {
@@ -70,25 +79,36 @@ func Compare(want *book.LibraryDocument, got Shown, server string) []string {
 		}, text)
 	}
 	if strip(details.Description) != strip(got.Description) {
-		add("the description differs")
+		shown, approved := []rune(strip(got.Description)), []rune(strip(details.Description))
+		i := 0
+		for i < min(len(shown), len(approved)) && shown[i] == approved[i] {
+			i++
+		}
+		excerpt := func(text []rune) string {
+			if i == len(text) {
+				return "(end of description)"
+			}
+			return string(text[i:min(len(text), i+48)])
+		}
+		compare("Description near the first difference", excerpt(shown), excerpt(approved))
 	}
 	if math.Abs(want.Audio.Duration-got.Duration) > 2 {
-		add(fmt.Sprintf("duration is %.1f s, expected %.1f s", got.Duration, want.Audio.Duration))
+		compare("Duration", fmt.Sprintf("%.1f s", got.Duration), fmt.Sprintf("%.1f s", want.Audio.Duration))
 	}
 	if !got.HasCover {
-		add("no cover")
+		compare("Cover", "", "Cover image")
 	}
 	if server == "Audiobookshelf" {
 		marks := want.FinalChapters.List
 		if len(marks) != len(got.Chapters) {
-			add(fmt.Sprintf("%d chapters, expected %d", len(got.Chapters), len(marks)))
+			compare("Chapter count", strconv.Itoa(len(got.Chapters)), strconv.Itoa(len(marks)))
 		}
 		for i := range min(len(marks), len(got.Chapters)) {
 			if marks[i].Title != got.Chapters[i].Title {
-				add(fmt.Sprintf("chapter %d has a different title", i+1))
+				compare(fmt.Sprintf("Chapter %d title", i+1), got.Chapters[i].Title, marks[i].Title)
 			}
 			if math.Abs(marks[i].Start-got.Chapters[i].Start) > .1+1e-9 {
-				add(fmt.Sprintf("chapter %d starts at %.3f s, expected %.3f s", i+1, got.Chapters[i].Start, marks[i].Start))
+				compare(fmt.Sprintf("Chapter %d start", i+1), fmt.Sprintf("%.3f s", got.Chapters[i].Start), fmt.Sprintf("%.3f s", marks[i].Start))
 			}
 		}
 	}

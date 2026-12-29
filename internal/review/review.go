@@ -184,13 +184,16 @@ func Ask(d service.Detail, all bool) Question {
 			q.Choices = []Choice{retry}
 		}
 	case book.Publish:
+		q.Notes = publishNotes(d, why)
 		if strings.Contains(why, "can't reach") || strings.Contains(why, "book not found") || strings.Contains(why, "library file changed") {
 			q.Question = "Check the library again?"
-			q.Choices = []Choice{retry}
+			q.Choices = []Choice{{"r", "retry", "Check again"}}
 		} else {
-			q.Question = "Keep these differences in the library?"
-			q.Choices = []Choice{yes, retry}
+			q.Question = "The library already contains this book. Accept these differences?"
+			q.Choices = []Choice{{"y", "yes", "Accept differences and finish"}, {"r", "retry", "Check again"}}
 		}
+		q.Choices = append(q.Choices, Choice{"s", "skip", "Leave waiting"})
+		return q
 	default:
 		q.Question = "Continue with this book?"
 		q.Choices = []Choice{yes}
