@@ -7,7 +7,7 @@
 | Command | What it does |
 |---|---|
 | `abp add PATH [--move] [--pause-after STAGE]` | Queues a book and prints its ID |
-| `abp work` | Processes the queue, then exits |
+| `abp work [--workers N]` | Processes the queue, then exits |
 | `abp models download` | Downloads the speech model in advance and prints its path |
 | `abp serve` | Processes the queue and inbox continuously, and serves the status page and API |
 | `abp status [--log] [--json]` | Shows the worker, automatic work, decisions, stopped books and completed work. Use `abp library` for imported books |
@@ -94,6 +94,7 @@ Flags override environment variables. The database must be on a local disk.
 
 | Environment | Flag | Default |
 |---|---|---|
+| ABP_WORKERS | --workers | 1. Maximum books in progress for `abp work` and `abp serve` |
 | ABP_ROOT | --root | ~/.local/state/abp |
 | ABP_DB | --db | abp.db under the root |
 | ABP_LIBRARY | | unset. Books stop after Embed |
@@ -114,6 +115,8 @@ Flags override environment variables. The database must be on a local disk.
 | ABP_STEREO_MIN | --stereo-min | 64 kbit/s |
 | ABP_STEREO_MAX | --stereo-max | 128 kbit/s |
 | ABP_MONO_SHARE | --mono-share | 0.90 of playing time |
+
+Set `ABP_WORKERS=2` to let a second book progress while the first is running. Each book runs one phase at a time. Only one conversion can run at once. ABP serializes duplicate checks through Import so the next book sees what the previous one installed.
 
 `ABP_UNFINISHED` lists extra file endings that mark a file as incomplete, such as `.tmp`. `abp add` rejects a source with incomplete files, and the inbox waits until they are gone.
 

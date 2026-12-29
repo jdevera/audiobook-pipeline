@@ -88,6 +88,23 @@ func TestReady(t *testing.T) {
 	check("book.m4b", "no author", "no narrator", "no title", "cover", "no chapters", "Match", "Chapters")
 }
 
+func TestDuplicateDuringPublish(t *testing.T) {
+	s, dir, d := setup(t)
+	old := *d
+	old.ID = "earlier"
+	b := book.Book{ID: old.ID, Status: book.Running, Stage: book.Publish}
+	if err := s.Store.CreateBook(t.Context(), b, "x", "copy"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Store.SaveStage(t.Context(), b, &old, "ok", journal.Event{Kind: "done", Stage: book.Import}); err != nil {
+		t.Fatal(err)
+	}
+	result, err := s.Run(t.Context(), dir, d, false, nil)
+	if err != nil || result.Outcome != book.NeedsYou || !strings.Contains(result.Message, old.ID) {
+		t.Fatal(result, err)
+	}
+}
+
 func TestDuplicate(t *testing.T) {
 	s, dir, d := setup(t)
 	old := *d

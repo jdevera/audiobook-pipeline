@@ -46,6 +46,27 @@ func setupRunner(t *testing.T, stages []pipeline.Stage) (service.Service, *pipel
 		return out.String(), err
 	}
 }
+func TestWorkerLimit(t *testing.T) {
+	for _, tc := range []struct {
+		env  string
+		args []string
+		want int
+	}{
+		{"", []string{"work"}, 1},
+		{"2", []string{"work"}, 2},
+		{"2", []string{"work", "--workers", "3"}, 3},
+		{"0", []string{"work"}, 0},
+		{"bad", []string{"work"}, 0},
+		{"", []string{"work", "--workers", "-1"}, 0},
+	} {
+		t.Setenv("ABP_WORKERS", tc.env)
+		_, r, run := setupRunner(t, nil)
+		_, err := run(tc.args...)
+		if (err != nil) != (tc.want == 0) || tc.want > 0 && r.Workers != tc.want {
+			t.Fatal(tc, err, r.Workers)
+		}
+	}
+}
 func TestListStateAndLog(t *testing.T) {
 	s, r, run := setupRunner(t, nil)
 	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})

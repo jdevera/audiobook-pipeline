@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -78,6 +79,96 @@ func state(t *testing.T, r *Runner, b book.Book, status book.Status) {
 		t.Fatal(got, err)
 	}
 }
+
+type stageProbe struct {
+	n       book.Stage
+	started chan string
+	release chan struct{}
+	calls   atomic.Int32
+}
+
+func (s *stageProbe) Number() book.Stage           { return s.n }
+func (s *stageProbe) Inputs(*book.Document) string { return "fixed" }
+func (s *stageProbe) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+	s.calls.Add(1)
+	s.started <- d.ID
+	select {
+	case <-ctx.Done():
+		return book.Result{}, ctx.Err()
+	case <-s.release:
+		return book.Result{Outcome: book.Done}, nil
+	}
+}
+
+func TestParallelBooks(t *testing.T) {
+	r, _, _ := setup(t)
+	r.Workers = 2
+	probe := &stageProbe{n: book.Gather, started: make(chan string, 8), release: make(chan struct{})}
+	r.Stages = []Stage{probe}
+	books := []book.Book{add(t, r, 0), add(t, r, 0), add(t, r, 0)}
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- r.Work(ctx, true) }()
+	seen := map[string]bool{}
+	for range 2 {
+		select {
+		case id := <-probe.started:
+			seen[id] = true
+		case <-ctx.Done():
+			t.Fatal("two books did not run together")
+		}
+	}
+	if !seen[books[0].ID] || !seen[books[1].ID] || probe.calls.Load() != 2 {
+		t.Fatal(seen, probe.calls.Load())
+	}
+	state(t, r, books[2], book.Queued)
+	close(probe.release)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range books {
+		state(t, r, b, book.Finished)
+	}
+	if probe.calls.Load() != 3 {
+		t.Fatal(probe.calls.Load())
+	}
+}
+
+func TestSingleConversionAndLibraryAccess(t *testing.T) {
+	for _, number := range []book.Stage{book.Transform, book.Ready} {
+		t.Run(number.Label(), func(t *testing.T) {
+			r, _, _ := setup(t)
+			r.Workers = 2
+			probe := &stageProbe{n: number, started: make(chan string, 4), release: make(chan struct{})}
+			r.Stages = []Stage{probe}
+			add(t, r, 0)
+			add(t, r, 0)
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			done := make(chan error, 1)
+			go func() { done <- r.Work(ctx, true) }()
+			select {
+			case <-probe.started:
+			case <-ctx.Done():
+				t.Fatal(ctx.Err())
+			}
+			select {
+			case <-probe.started:
+				t.Fatal("overlapping stages")
+			case <-time.After(100 * time.Millisecond):
+			}
+			close(probe.release)
+			if err := <-done; err != nil {
+				t.Fatal(err)
+			}
+			if probe.calls.Load() != 2 {
+				t.Fatal(probe.calls.Load())
+			}
+		})
+	}
+}
+
 func TestRunsInOrderAndRecords(t *testing.T) {
 	r, a, b := setup(t)
 	item := add(t, r, 0)

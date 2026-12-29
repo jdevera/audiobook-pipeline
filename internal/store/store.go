@@ -191,8 +191,26 @@ func (s *Store) first(ctx context.Context, query string, args ...any) (book.Book
 	}
 	return b, err == nil, err
 }
-func (s *Store) NextQueued(ctx context.Context) (book.Book, bool, error) {
-	return s.first(ctx, "WHERE status IN ('queued','changing') ORDER BY created_at,books.rowid LIMIT 1")
+func (s *Store) NextQueued(ctx context.Context, busy map[string]bool) (book.Book, bool, error) {
+	const queue = "WHERE status IN ('queued','changing') ORDER BY created_at,books.rowid"
+	if len(busy) == 0 {
+		return s.first(ctx, queue+" LIMIT 1")
+	}
+	rows, err := s.db.QueryContext(ctx, selectBook+queue)
+	if err != nil {
+		return book.Book{}, false, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		b, err := scan(rows)
+		if err != nil {
+			return book.Book{}, false, err
+		}
+		if !busy[b.ID] {
+			return b, true, nil
+		}
+	}
+	return book.Book{}, false, rows.Err()
 }
 func (s *Store) BookForSource(ctx context.Context, path string) (book.Book, bool, error) {
 	return s.first(ctx, "JOIN sources ON id=book_id WHERE mode='copy' AND path=? AND status!='cancelled' ORDER BY created_at,books.rowid LIMIT 1", path)
@@ -442,7 +460,19 @@ func (s *Store) ForgetStage(ctx context.Context, id string, n book.Stage) error 
 }
 
 func (s *Store) Imported(ctx context.Context) ([]*book.Document, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT document FROM books WHERE status=? ORDER BY rowid", book.Imported)
+	return s.documents(ctx, false)
+}
+
+// A book already installed in the library can still be waiting for server verification.
+func (s *Store) DuplicateCandidates(ctx context.Context) ([]*book.Document, error) {
+	return s.documents(ctx, true)
+}
+
+func (s *Store) documents(ctx context.Context, includePending bool) ([]*book.Document, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT document FROM books
+		WHERE status=? OR (? AND stage>=? AND status NOT IN (?,?)
+			AND EXISTS (SELECT 1 FROM stage_runs WHERE book_id=books.id AND stage=?))
+		ORDER BY rowid`, book.Imported, includePending, book.Import, book.Cancelled, book.Replaced, book.Import)
 	if err != nil {
 		return nil, err
 	}

@@ -54,6 +54,7 @@ func serve(s service.Service, r *pipeline.Runner, source *intake.Stage) *cobra.C
 		}
 		return cfg.run(cmd.Context(), s, r, source.Unfinished)
 	}}
+	workerLimit(cmd, r)
 	flags := cmd.Flags()
 	flags.StringVar(&cfg.tokenFile, "token-file", setting("TOKEN_FILE", ""), "file containing the API token")
 	flags.DurationVar(&cfg.poll, "inbox-poll", cfg.poll, "time between inbox checks")

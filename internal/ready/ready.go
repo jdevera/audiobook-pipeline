@@ -145,13 +145,21 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 			issues = append(issues, strings.Join(group.problems, "; ")+" (fix in "+group.label+")")
 		}
 	}
-	docs, err := s.Store.Imported(ctx)
+	docs, err := s.Store.DuplicateCandidates(ctx)
 	if err != nil {
 		return book.Result{}, err
 	}
 	answer := d.Corrections["duplicate"].Value
 	for _, old := range docs {
 		if old.ID != d.ID && same(d, old) && answer == "replace" {
+			status, err := s.Store.Status(ctx, old.ID)
+			if err != nil {
+				return book.Result{}, err
+			}
+			if status != book.Imported {
+				issues = append(issues, "already in the library: "+old.ID+" is still being checked. Wait for it to finish before replacing it.")
+				continue
+			}
 			if err = s.Store.CheckImport(ctx, old.ID); err != nil && !errors.Is(err, store.ErrNotFound) {
 				issues = append(issues, "library file changed: "+err.Error())
 			} else if err = s.Store.Replace(ctx, d.ID, old.ID); err != nil {

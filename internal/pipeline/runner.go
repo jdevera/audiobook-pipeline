@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -31,6 +32,9 @@ type Runner struct {
 	Root, Actor string
 	Wake        chan struct{}
 	Hooks       hooks.Runner
+	Workers     int
+	conversion  sync.Mutex
+	library     sync.Mutex
 }
 
 func (r *Runner) WorkerActive() (bool, error) {
@@ -77,32 +81,58 @@ func (r *Runner) Work(ctx context.Context, once bool) error {
 				}
 			}
 		}
-		for {
-			if err = ctx.Err(); err != nil {
-				return err
-			}
-			b, ok, err := r.Store.NextQueued(ctx)
+		return r.workQueue(ctx, once)
+	})
+}
+
+func (r *Runner) workQueue(ctx context.Context, once bool) error {
+	ctx, cancel := context.WithCancel(ctx)
+	type outcome struct {
+		id  string
+		err error
+	}
+	done := make(chan outcome)
+	// Books briefly return to queued between phases. Reserve their IDs until the entire run yields.
+	busy := make(map[string]bool)
+	defer func() {
+		cancel()
+		for range busy {
+			<-done
+		}
+	}()
+	limit := max(1, r.Workers)
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if len(busy) < limit {
+			b, ok, err := r.Store.NextQueued(ctx, busy)
 			if err != nil {
 				return err
 			}
 			if ok {
-				if err = r.run(ctx, b); err != nil {
-					return err
-				}
+				busy[b.ID] = true
+				go func() { done <- outcome{b.ID, r.run(ctx, b)} }()
 				continue
 			}
-			if once {
-				return nil
-			}
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-r.Wake:
-			case <-time.After(5 * time.Second):
-			}
 		}
-	})
+		if once && len(busy) == 0 {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case result := <-done:
+			delete(busy, result.id)
+			if result.err != nil {
+				return result.err
+			}
+		case <-r.Wake:
+		case <-time.After(5 * time.Second):
+		}
+	}
 }
+
 func (r *Runner) RunBook(ctx context.Context, id string) error {
 	return r.lock(func() error {
 		b, err := r.Store.FindBook(ctx, id)
@@ -220,7 +250,18 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 		return err
 	}
 	changed := false
+	// Keep duplicate detection and installation together, including preparation of replacements.
+	libraryLocked := false
+	defer func() {
+		if libraryLocked {
+			r.library.Unlock()
+		}
+	}()
 	for i, stage := range r.Stages {
+		if stage.Number() == book.Publish && libraryLocked {
+			r.library.Unlock()
+			libraryLocked = false
+		}
 		if editing && stage.Number() < book.Ready || b.Stage == book.Publish && stage.Number() < book.Publish {
 			continue
 		}
@@ -237,6 +278,13 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 			return errors.New("wrong book ID")
 		}
 		number := stage.Number()
+		if !libraryLocked && (number == book.Ready || number == book.Import) {
+			r.library.Lock()
+			libraryLocked = true
+			if err = ctx.Err(); err != nil {
+				return err
+			}
+		}
 		if editing {
 			if d.Details.Audible == nil {
 				d.Corrections = map[string]book.Correction{"edition": {Value: "none"}}
@@ -361,6 +409,13 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 	return r.record(ctx, b, expected, r.Actor, "done", "already up to date")
 }
 func (r *Runner) runStage(ctx context.Context, b book.Book, stage Stage, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+	if stage.Number() == book.Transform {
+		r.conversion.Lock()
+		defer r.conversion.Unlock()
+		if err := ctx.Err(); err != nil {
+			return book.Result{}, err
+		}
+	}
 	child, cancel := context.WithCancel(ctx)
 	defer cancel()
 	done := make(chan error, 1)
