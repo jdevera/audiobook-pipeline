@@ -27,6 +27,7 @@ When you change something, `abp` runs the affected stages again. It asks for app
     ROOT/
       inbox/            books for `abp serve` to process
       working/          one folder per unfinished book
+      history/          pipeline records, covers and speech results by book and run
       returned/         moved sources of cancelled books
     LIBRARY/
       Author/
@@ -43,9 +44,11 @@ Import hard-links the finished M4B when the filesystem allows it. ABP copies the
 
 With no servers configured, Publish skips the scans and finishes after verifying the library files and saving the log. If a server check needs a decision, the working folder stays until Publish finishes.
 
-`audiobook.json` holds the details and chapters. For a book in `working/`, it is the master copy. After import, the SQLite database is the master copy and `audiobook.json` is generated from it.
+The working document is `pipeline.json`. After import, SQLite holds the exact library `audiobook.json` bytes. Export them with `abp show BOOK --library-json`.
 
-The working `audiobook.json` contains the candidate editions in `editions`, the source marks in `chapters` and the chosen list in `final_chapters`. The library version keeps the final list. Chapters caches speech recognition results in `gathered/heard.json` in the working folder. Both documents have a top-level `version` of 1.
+The working `pipeline.json` contains the candidate editions in `editions`, the source marks in `chapters` and the chosen list in `final_chapters`. The library version keeps the final list. Chapters caches speech recognition results in `gathered/heard.json` in the working folder. These documents have a top-level `version` of 1.
+
+After Publish, ABP saves a phase-by-phase `pipeline.json`, candidate covers and speech results under `history/BOOK/RUN/`. The worker removes these files after 90 days unless you choose Keep this run. The library and database retain the final metadata.
 
 `pipeline.log` has one line per event. The last line shows the book's current state.
 

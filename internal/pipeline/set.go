@@ -37,7 +37,7 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 	if b.Status == book.Running || b.Status == book.CheckedOut {
 		return fmt.Errorf("book is %s", b.Status)
 	}
-	path := filepath.Join(b.WorkDir, "audiobook.json")
+	path := filepath.Join(b.WorkDir, "pipeline.json")
 	d, err := book.Load(path)
 	if err != nil {
 		return err

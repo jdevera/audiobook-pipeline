@@ -52,6 +52,7 @@ func NewServer(newService func(string) service.Service, token string) http.Handl
 		reply(w, data, err)
 	})
 	transfers(mux, newService)
+	decisions(mux, newService)
 	authorRoutes(mux, newService)
 	mux.HandleFunc("GET "+prefix+"check", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
@@ -61,6 +62,10 @@ func NewServer(newService func(string) service.Service, token string) http.Handl
 	mux.HandleFunc("GET "+prefix+"check/last", func(w http.ResponseWriter, r *http.Request) {
 		v, err := newService("").LastCheck(r.Context())
 		reply(w, v, err)
+	})
+	mux.HandleFunc("GET "+prefix+"library/{id}/metadata", func(w http.ResponseWriter, r *http.Request) {
+		data, err := newService("").LibraryJSON(r.Context(), r.PathValue("id"))
+		reply(w, data, err)
 	})
 	mux.HandleFunc("GET "+prefix+"library", func(w http.ResponseWriter, r *http.Request) {
 		list, err := newService("").Library(r.Context())

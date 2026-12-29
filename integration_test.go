@@ -357,7 +357,7 @@ func TestBannerHook(t *testing.T) {
 	}
 	png.Encode(f, img)
 	f.Close()
-	os.WriteFile(root+"/audiobook.json", []byte(`{"version":1,"details":{"cover":{"file":"cover.png"}}}`), 0666)
+	os.WriteFile(root+"/pipeline.json", []byte(`{"version":1,"details":{"cover":{"file":"cover.png"}}}`), 0666)
 	cmd := exec.Command("./hooks/040-match/after/10-banner")
 	cmd.Env = append(os.Environ(), "PATH="+root+":"+os.Getenv("PATH"), "ABP_BOOK_DIR="+root, "HOME="+root, "XDG_CONFIG_HOME="+root+"/config", "XDG_STATE_HOME="+root+"/state", "XDG_CACHE_HOME="+root+"/cache")
 	out, err := cmd.CombinedOutput()

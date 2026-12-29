@@ -17,7 +17,7 @@ var errBanner = errors.New("the cover has Audible's banner: replace it with abp 
 func coverCommand() *cobra.Command {
 	root := &cobra.Command{Use: "cover", Short: "Check a cover"}
 	root.AddCommand(&cobra.Command{Use: "check BOOK_DIR", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
-		d, err := book.Load(filepath.Join(args[0], "audiobook.json"))
+		d, err := book.Load(filepath.Join(args[0], "pipeline.json"))
 		if err != nil {
 			return err
 		}

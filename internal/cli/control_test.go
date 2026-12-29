@@ -46,6 +46,21 @@ func setupRunner(t *testing.T, stages []pipeline.Stage) (service.Service, *pipel
 		return out.String(), err
 	}
 }
+func TestLibraryJSON(t *testing.T) {
+	s, r, run := setupRunner(t, nil)
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := []byte("{\"version\":1,\"id\":\"" + b.ID + "\",\"extra\":true}\n")
+	if err = r.Store.PlanImport(t.Context(), b.ID, store.ImportRecord{Document: raw, Manifest: []byte("{}")}); err != nil {
+		t.Fatal(err)
+	}
+	out, err := run("show", b.ID, "--library-json")
+	if err != nil || out != string(raw) {
+		t.Fatal(out, err)
+	}
+}
 func TestWorkerLimit(t *testing.T) {
 	for _, tc := range []struct {
 		env  string
@@ -131,7 +146,7 @@ func TestChapterPreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	d.Document.FinalChapters = &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "Opening"}}}}
-	if err = d.Document.Save(b.WorkDir + "/audiobook.json"); err != nil {
+	if err = d.Document.Save(b.WorkDir + "/pipeline.json"); err != nil {
 		t.Fatal(err)
 	}
 	b.Status, b.Stage = book.NeedsApproval, book.ChaptersStage
@@ -311,7 +326,7 @@ func TestCoverCommands(t *testing.T) {
 	}
 	d.Document.Details = &book.Details{Title: "Spin", Doubts: []string{"check the title"}, Cover: &book.Cover{File: file, Width: 500, Height: 500}}
 	d.Document.FinalChapters = &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "Opening"}}}}
-	d.Document.Save(b.WorkDir + "/audiobook.json")
+	d.Document.Save(b.WorkDir + "/pipeline.json")
 	if _, err = run("cover", "check", b.WorkDir); err == nil || err.Error() != "the cover has Audible's banner: replace it with abp set BOOK cover FILE" {
 		t.Fatal(err)
 	}

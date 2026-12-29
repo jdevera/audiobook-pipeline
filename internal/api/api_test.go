@@ -32,6 +32,22 @@ func client(t *testing.T, handler http.Handler) service.Service {
 	t.Cleanup(srv.Close)
 	return NewClient(srv.URL, "me", func(context.Context) (string, error) { return "secret", nil })
 }
+func TestLibraryJSON(t *testing.T) {
+	r, factory := setup(t)
+	s := client(t, NewServer(factory, "secret"))
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := []byte("{\"version\":1,\"id\":\"" + b.ID + "\"}\n")
+	if err = r.Store.PlanImport(t.Context(), b.ID, store.ImportRecord{Document: raw, Manifest: []byte("{}")}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := s.LibraryJSON(t.Context(), b.ID)
+	if err != nil || string(data) != string(raw) {
+		t.Fatal(string(data), err)
+	}
+}
 func TestWorkerStatus(t *testing.T) {
 	r, factory := setup(t)
 	s := client(t, NewServer(factory, "secret"))

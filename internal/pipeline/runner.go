@@ -16,6 +16,7 @@ import (
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/files"
+	"github.com/jdevera/audiobook-pipeline/internal/history"
 	"github.com/jdevera/audiobook-pipeline/internal/hooks"
 	"github.com/jdevera/audiobook-pipeline/internal/journal"
 	"github.com/jdevera/audiobook-pipeline/internal/store"
@@ -101,9 +102,16 @@ func (r *Runner) workQueue(ctx context.Context, once bool) error {
 		}
 	}()
 	limit := max(1, r.Workers)
+	var nextCleanup time.Time
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
+		}
+		if now := time.Now(); !now.Before(nextCleanup) {
+			if err := history.Expire(r.Root, now); err != nil {
+				log.Printf("history cleanup: %v", err)
+			}
+			nextCleanup = now.Add(time.Hour)
 		}
 		if len(busy) < limit {
 			b, ok, err := r.Store.NextQueued(ctx, busy)
@@ -231,7 +239,7 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 	if editing {
 		work = filepath.Join(work, ".change")
 	}
-	path := filepath.Join(work, "audiobook.json")
+	path := filepath.Join(work, "pipeline.json")
 	if b.Stage == book.Publish {
 		if err = files.MkdirAll(b.WorkDir); err != nil {
 			return err

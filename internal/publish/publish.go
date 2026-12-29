@@ -13,6 +13,7 @@ import (
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/files"
+	"github.com/jdevera/audiobook-pipeline/internal/history"
 	"github.com/jdevera/audiobook-pipeline/internal/journal"
 	"github.com/jdevera/audiobook-pipeline/internal/store"
 )
@@ -35,7 +36,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Chapters *book.FinalChapters
 		Audio    *book.Audio
 		Servers  []string
-	}{3, d.Details, d.FinalChapters, d.Audio, names})
+	}{4, d.Details, d.FinalChapters, d.Audio, names})
 	return string(data)
 }
 
@@ -53,7 +54,7 @@ func (s Stage) Start(_ context.Context, _ *book.Document, approved bool) (string
 	return "checking what " + strings.Join(names, " and ") + " show after import", nil
 }
 
-func (s Stage) show(ctx context.Context, server Server, folder string, want *book.LibraryDocument, report, milestone func(string)) ([]string, error) {
+func (s Stage) show(ctx context.Context, server Server, folder string, want *book.LibraryDocument, report, milestone func(string), differences *[]book.Difference) ([]string, error) {
 	wait, poll := s.Wait, s.Poll
 	if wait <= 0 {
 		wait = 5 * time.Minute
@@ -109,7 +110,7 @@ func (s Stage) show(ctx context.Context, server Server, folder string, want *boo
 					}
 				}
 			}
-			issues = Compare(want, got, server.Name())
+			*differences, issues = compareValues(want, got, server.Name())
 			if len(issues) == 0 {
 				return nil, nil
 			}
@@ -176,6 +177,9 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 		return book.Result{}, fmt.Errorf("no server differences to accept")
 	}
 	if len(s.Servers) == 0 {
+		if err = s.Store.RecordDifferences(ctx, d.ID, nil); err != nil {
+			return book.Result{}, err
+		}
 		if err = s.Store.Accept(ctx, d.ID, nil); err != nil {
 			return book.Result{}, err
 		}
@@ -188,6 +192,7 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 	var issues, names, skipped []string
 	start := time.Now()
 	results := make([][]string, len(s.Servers))
+	values := make([][]book.Difference, len(s.Servers))
 	status := make([]string, len(s.Servers))
 	for i, server := range s.Servers {
 		names = append(names, server.Name())
@@ -214,7 +219,7 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 				defer mu.Unlock()
 				note(fmt.Sprintf("%s: %s · %s elapsed", names[i], msg, time.Since(start).Round(time.Millisecond)))
 			}
-			diff, err := s.show(ctx, server, rec.Path, &want, report, milestone)
+			diff, err := s.show(ctx, server, rec.Path, &want, report, milestone, &values[i])
 			switch {
 			case err != nil:
 				diff = []string{"can't reach " + names[i]}
@@ -242,8 +247,20 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 			skipped = append(skipped, name+" skipped")
 		}
 	}
-	if len(issues) > 0 {
+	var differences []book.Difference
+	for _, group := range values {
+		differences = append(differences, group...)
+	}
+	if err = s.Store.RecordDifferences(ctx, d.ID, differences); err != nil {
+		return book.Result{}, err
+	}
+	if slices.ContainsFunc(issues, func(msg string) bool {
+		return strings.HasPrefix(msg, "can't reach ") || strings.HasSuffix(msg, ": book not found")
+	}) {
 		return book.Result{Outcome: book.NeedsYou, Message: strings.Join(issues, "\n")}, nil
+	}
+	if len(differences) > 0 {
+		return book.Result{Outcome: book.Done, Message: fmt.Sprintf("import complete · %d differences recorded", len(differences))}, nil
 	}
 	if err = s.Store.Accept(ctx, d.ID, nil); err != nil {
 		return book.Result{}, err
@@ -291,6 +308,28 @@ func (s Stage) Finalize(ctx context.Context, root string, b book.Book, e journal
 	}
 	if filepath.Dir(b.WorkDir) != filepath.Join(root, "working") || !strings.HasPrefix(filepath.Base(b.WorkDir), b.ID+" - ") {
 		return fmt.Errorf("unsafe working folder")
+	}
+	doc, err := book.Load(filepath.Join(b.WorkDir, "pipeline.json"))
+	if os.IsNotExist(err) {
+		doc, err = s.Store.Document(ctx, b.ID)
+	}
+	if err != nil {
+		return err
+	}
+	if doc.ID != b.ID {
+		return fmt.Errorf("wrong book ID")
+	}
+	events, err := s.Store.Events(ctx, b.ID)
+	if err != nil {
+		return err
+	}
+	diffs, err := s.Store.Differences(ctx, b.ID)
+	if err != nil {
+		return err
+	}
+	record := history.Build(doc, events, diffs)
+	if err = history.Save(ctx, root, b.WorkDir, record, e.At); err != nil {
+		return err
 	}
 	return os.RemoveAll(b.WorkDir)
 }

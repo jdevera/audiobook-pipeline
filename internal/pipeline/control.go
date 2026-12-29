@@ -60,7 +60,7 @@ func (r *Runner) Add(ctx context.Context, path string, move bool, pauseAfter boo
 	d := book.Document{Version: 1, ID: id, TitleGuess: title, Source: book.Source{Path: path, Mode: mode}}
 	now := time.Now()
 	b = book.Book{ID: id, TitleGuess: title, WorkDir: dir, Status: book.Queued, Stage: book.Intake, PauseAfter: pauseAfter, CreatedAt: now, UpdatedAt: now}
-	if err = d.Save(filepath.Join(dir, "audiobook.json")); err == nil {
+	if err = d.Save(filepath.Join(dir, "pipeline.json")); err == nil {
 		err = r.Store.CreateBook(ctx, b, path, mode)
 	}
 	if err != nil {
@@ -182,7 +182,7 @@ func (r *Runner) cancel(ctx context.Context, b book.Book, actor string) error {
 	if !strings.HasPrefix(filepath.Base(dir), b.ID+" - ") {
 		return errors.New("wrong book ID")
 	}
-	if d, err := book.Load(filepath.Join(dir, "audiobook.json")); err == nil && d.ID != b.ID {
+	if d, err := book.Load(filepath.Join(dir, "pipeline.json")); err == nil && d.ID != b.ID {
 		return errors.New("wrong book ID")
 	}
 	expected := b.Status

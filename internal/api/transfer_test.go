@@ -40,17 +40,17 @@ func TestPartialCheckin(t *testing.T) {
 	if err = s.Checkout(t.Context(), b.ID, dir); err != nil {
 		t.Fatal(err)
 	}
-	before, _ := os.ReadFile(b.WorkDir + "/audiobook.json")
+	before, _ := os.ReadFile(b.WorkDir + "/pipeline.json")
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
-	tw.WriteHeader(&tar.Header{Name: "audiobook.json", Mode: 0666, Size: int64(len(before))})
+	tw.WriteHeader(&tar.Header{Name: "pipeline.json", Mode: 0666, Size: int64(len(before))})
 	tw.Write(before)
 	tw.Close()
 	req := httptest.NewRequest("POST", "/api/v1/checkin", bytes.NewReader(buf.Bytes()[:len(buf.Bytes())-1024]))
 	req.Header.Set("Authorization", "Bearer secret")
 	w := httptest.NewRecorder()
 	NewServer(factory, "secret").ServeHTTP(w, req)
-	after, _ := os.ReadFile(b.WorkDir + "/audiobook.json")
+	after, _ := os.ReadFile(b.WorkDir + "/pipeline.json")
 	got, _ := s.Resolve(t.Context(), b.ID)
 	if w.Code < 400 || string(before) != string(after) || got.Status != book.CheckedOut {
 		t.Fatal(w.Code, got)
@@ -67,7 +67,7 @@ func TestRemoteCheckout(t *testing.T) {
 	if err = s.Checkout(t.Context(), b.ID, dir); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = os.Stat(dir + "/audiobook.json"); err != nil {
+	if _, err = os.Stat(dir + "/pipeline.json"); err != nil {
 		t.Fatal(err)
 	}
 	if err = s.Checkin(t.Context(), dir); err != nil {

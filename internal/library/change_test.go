@@ -49,7 +49,7 @@ func changeFixture(t *testing.T) (*pipeline.Runner, service.Service, *book.Docum
 	d.FinalChapters.List = append(d.FinalChapters.List, book.FinalChapter{Chapter: book.Chapter{Title: "Two", Start: 2}})
 	os.WriteFile(filepath.Join(dir, "cover.jpg"), picture(t, 20), 0600)
 	os.Rename(filepath.Join(dir, "embedded.m4b"), filepath.Join(dir, "book.m4b"))
-	if err := d.Save(filepath.Join(dir, "audiobook.json")); err != nil {
+	if err := d.Save(filepath.Join(dir, "pipeline.json")); err != nil {
 		t.Fatal(err)
 	}
 	b, err := r.Store.FindBook(t.Context(), d.ID)
@@ -214,7 +214,7 @@ func TestReplace(t *testing.T) {
 	d.Corrections = map[string]book.Correction{"duplicate": {Value: "replace"}}
 	mediatest.Tone(t, b.WorkDir, "book.m4b", mediatest.ToneOpts{Seconds: 5, Hz: 770})
 	os.WriteFile(filepath.Join(b.WorkDir, "cover.jpg"), picture(t, 20), 0600)
-	if err = d.Save(filepath.Join(b.WorkDir, "audiobook.json")); err != nil {
+	if err = d.Save(filepath.Join(b.WorkDir, "pipeline.json")); err != nil {
 		t.Fatal(err)
 	}
 	for _, stage := range []book.Stage{book.Match, book.ChaptersStage} {
@@ -262,7 +262,7 @@ func TestReplaceHandEdit(t *testing.T) {
 	d.Corrections = map[string]book.Correction{"duplicate": {Value: "replace"}}
 	mediatest.Tone(t, b.WorkDir, "book.m4b", mediatest.ToneOpts{Seconds: 5, Hz: 770})
 	os.WriteFile(filepath.Join(b.WorkDir, "cover.jpg"), picture(t, 20), 0600)
-	if err = d.Save(filepath.Join(b.WorkDir, "audiobook.json")); err != nil {
+	if err = d.Save(filepath.Join(b.WorkDir, "pipeline.json")); err != nil {
 		t.Fatal(err)
 	}
 	for _, stage := range []book.Stage{book.Match, book.ChaptersStage} {

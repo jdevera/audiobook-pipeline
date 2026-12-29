@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS changes (
  book_id TEXT PRIMARY KEY REFERENCES books(id), target TEXT NOT NULL REFERENCES books(id),
  document BLOB, manifest BLOB
 );
+CREATE TABLE IF NOT EXISTS publish_results (
+ book_id TEXT PRIMARY KEY REFERENCES books(id), differences TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS accepted (
  book_id TEXT PRIMARY KEY REFERENCES books(id), differences TEXT NOT NULL
 );

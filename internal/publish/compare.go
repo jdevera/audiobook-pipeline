@@ -16,16 +16,35 @@ type Shown = servers.Shown
 type Server = servers.Server
 
 func Compare(want *book.LibraryDocument, got Shown, server string) []string {
+	_, messages := compareValues(want, got, server)
+	return messages
+}
+
+func compareValues(want *book.LibraryDocument, got Shown, server string) ([]book.Difference, []string) {
+	var differences []book.Difference
 	var problems []string
-	add := func(reason string) { problems = append(problems, server+": "+reason) }
-	compare := func(field, shown, expected string) {
+	source := strings.ToLower(server)
+	if server == "Audiobookshelf" {
+		source = "abs"
+	}
+	compare := func(field string, actual, expected any) {
+		differences = append(differences, book.Difference{Source: source, Field: strings.ToLower(strings.ReplaceAll(field, " ", "_")), Expected: expected, Actual: actual})
+		display := func(value any) string {
+			switch v := value.(type) {
+			case []string:
+				return strings.Join(v, ", ")
+			default:
+				return fmt.Sprint(v)
+			}
+		}
+		shown, approved := display(actual), display(expected)
 		if shown == "" {
 			shown = "(missing)"
 		}
-		if expected == "" {
-			expected = "(empty)"
+		if approved == "" {
+			approved = "(empty)"
 		}
-		add(fmt.Sprintf("%s — shows %q · approved %q", field, shown, expected))
+		problems = append(problems, server+": "+fmt.Sprintf("%s — shows %q · approved %q", field, shown, approved))
 	}
 	details := want.Details
 	var authors, narrators []string
@@ -46,7 +65,7 @@ func Compare(want *book.LibraryDocument, got Shown, server string) []string {
 			compare("Author", got.Author, authors[0])
 		}
 	} else if !slices.Equal(authors, got.Authors) {
-		compare("Authors", strings.Join(got.Authors, ", "), strings.Join(authors, ", "))
+		compare("Authors", got.Authors, authors)
 	}
 	sameNarrator := func(a, b string) bool {
 		if server == "Audiobookshelf" {
@@ -55,20 +74,20 @@ func Compare(want *book.LibraryDocument, got Shown, server string) []string {
 		return a == b
 	}
 	if !slices.EqualFunc(narrators, got.Narrators, sameNarrator) {
-		compare("Narrators", strings.Join(got.Narrators, ", "), strings.Join(narrators, ", "))
+		compare("Narrators", got.Narrators, narrators)
 	}
 	year := details.OriginalYear
 	if year == 0 && len(details.ReleaseDate) >= 4 {
 		year, _ = strconv.Atoi(details.ReleaseDate[:4])
 	}
 	if year != got.Year {
-		compare("Year", strconv.Itoa(got.Year), strconv.Itoa(year))
+		compare("Year", got.Year, year)
 	}
 	if details.Publisher != got.Publisher {
 		compare("Publisher", got.Publisher, details.Publisher)
 	}
 	if !slices.Equal(details.Genres, got.Genres) {
-		compare("Genres", strings.Join(got.Genres, ", "), strings.Join(details.Genres, ", "))
+		compare("Genres", got.Genres, details.Genres)
 	}
 	strip := func(text string) string {
 		return strings.Map(func(r rune) rune {
@@ -101,7 +120,7 @@ func Compare(want *book.LibraryDocument, got Shown, server string) []string {
 	if server == "Audiobookshelf" {
 		marks := want.FinalChapters.List
 		if len(marks) != len(got.Chapters) {
-			compare("Chapter count", strconv.Itoa(len(got.Chapters)), strconv.Itoa(len(marks)))
+			compare("Chapter count", len(got.Chapters), len(marks))
 		}
 		for i := range min(len(marks), len(got.Chapters)) {
 			if marks[i].Title != got.Chapters[i].Title {
@@ -112,5 +131,5 @@ func Compare(want *book.LibraryDocument, got Shown, server string) []string {
 			}
 		}
 	}
-	return problems
+	return differences, problems
 }

@@ -67,7 +67,7 @@ func setup(t *testing.T) (Stage, string, *book.Document) {
 		}
 		d.Source.Sides = append(d.Source.Sides, book.SideFile{Path: name, Kind: kind})
 	}
-	if err = d.Save(filepath.Join(dir, "audiobook.json")); err != nil {
+	if err = d.Save(filepath.Join(dir, "pipeline.json")); err != nil {
 		t.Fatal(err)
 	}
 	if err = db.CreateBook(t.Context(), book.Book{ID: d.ID, WorkDir: dir, Status: book.Queued}, "private", "copy"); err != nil {
@@ -162,7 +162,7 @@ test ! -e embedded.m4b && test -f "$ABP_LIBRARY_DIR/Spin.m4b"
 func TestImport(t *testing.T) {
 	s, dir, d := setup(t)
 	d.Details.Series = append(d.Details.Series, book.Series{Name: "Other", Position: "3"})
-	if err := d.Save(filepath.Join(dir, "audiobook.json")); err != nil {
+	if err := d.Save(filepath.Join(dir, "pipeline.json")); err != nil {
 		t.Fatal(err)
 	}
 	r := pipeline.Runner{Store: s.Store, Stages: []pipeline.Stage{s}}
@@ -409,7 +409,7 @@ func TestReadImported(t *testing.T) {
 	if err := r.RunBook(t.Context(), d.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "audiobook.json"), []byte("bad"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "pipeline.json"), []byte("bad"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	local := service.NewLocal(&r, "me")

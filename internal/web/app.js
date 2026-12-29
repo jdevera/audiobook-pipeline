@@ -1,0 +1,274 @@
+'use strict'
+
+const element = id => document.getElementById(id)
+const text = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
+const list = value => Array.isArray(value) ? value.map(text).join('<br>') : text(value)
+const time = seconds => {
+  const ms = Math.round(seconds * 1000)
+  return [Math.floor(ms / 3600000), Math.floor(ms / 60000) % 60, Math.floor(ms / 1000) % 60].map(x => String(x).padStart(2, '0')).join(':') + '.' + String(ms % 1000).padStart(3, '0')
+}
+const table = (labels, rows) => '<table class="dataTable"><thead><tr>' + labels.map(x => '<th scope="col">' + text(x) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map((x, i) => '<td data-label="' + text(labels[i]) + '">' + list(x) + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
+
+let token = ''
+async function request(path, body) {
+  if (!token) {
+    const dialog = element('auth')
+    dialog.returnValue = ''
+    dialog.showModal()
+    await new Promise(resolve => dialog.addEventListener('close', resolve, {once:true}))
+    const input = dialog.querySelector('input')
+    if (dialog.returnValue === 'continue') token = input.value
+    input.value = ''
+    if (!token) throw new Error('No changes made.')
+  }
+  const response = await fetch('/api/v1/' + path, {
+    method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + token, 'Abp-Actor':'web'},
+    body:JSON.stringify(body)
+  })
+  if (response.status === 401) token = ''
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.Message || 'The request failed.')
+  return data
+}
+
+function openTree(value, key = '', depth = 0) {
+  const label = key === '' ? '' : '<span class="jkey">' + text(key) + '</span><span class="colon">: </span>'
+  if (value === null || typeof value !== 'object') {
+    return '<div class="leaf">' + label + '<span class="j' + (value === null ? 'null' : typeof value) + '">' + text(JSON.stringify(value)) + '</span></div>'
+  }
+  const entries = Object.entries(value)
+  const array = Array.isArray(value)
+  const summary = label + '<span class="jtype">' + (array ? '[ ]' : '{ }') + '</span><span class="jcount">' + entries.length + (array ? ' items' : ' fields') + '</span>'
+  if (!entries.length) return '<div class="leaf">' + summary + '</div>'
+  return '<details ' + (depth === 0 || key === 'stages' ? 'open' : '') + '><summary>' + summary + '</summary><div class="branch">' + entries.map(([k, v]) => openTree(v, k, depth + 1)).join('') + '</div></details>'
+}
+
+function documentView(target, name, data, summary) {
+  target.innerHTML = '<div class="jsonScreen"><a class="link back" href="?tab=files">Back to saved files</a><div class="jsonHead"><div class="sourceRef"><strong>' + text(name) + '</strong><span>Version ' + text(data.version) + '</span></div><div class="viewMode"><button>Table</button><button>Tree</button><button>Raw JSON</button></div></div><div class="tablePanel">' + summary + '</div><div class="jsonPanel" hidden><div class="jsonTools"><div class="expandTools"><button class="link">Expand all</button><button class="link">Collapse all</button></div><button class="link" id="copyJSON">Copy JSON</button></div><div class="jsonTree"></div><pre class="jsonRaw" hidden></pre></div></div>'
+  const views = target.querySelectorAll('.viewMode button')
+  const tree = target.querySelector('.jsonTree')
+  const raw = target.querySelector('.jsonRaw')
+  const tools = target.querySelector('.expandTools')
+  const format = mode => {
+    views.forEach((v, i) => v.setAttribute('aria-pressed', String(mode === i)))
+    target.querySelector('.tablePanel').hidden = mode !== 0
+    target.querySelector('.jsonPanel').hidden = mode === 0
+    tree.hidden = tools.hidden = mode !== 1
+    raw.hidden = mode !== 2
+    if (mode === 1 && !tree.hasChildNodes()) tree.innerHTML = openTree(data)
+    if (mode === 2) raw.textContent = JSON.stringify(data, null, 2)
+  }
+  views.forEach((button, i) => button.onclick = () => format(i))
+  tools.querySelectorAll('button').forEach((button, i) => button.onclick = () => tree.querySelectorAll('details').forEach((node, j) => node.open = !i || !j))
+  element('copyJSON').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(data, null, 2))
+      element('copyJSON').textContent = 'Copied'
+    } catch {
+      format(2)
+      const range = document.createRange()
+      range.selectNodeContents(raw)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      element('copyJSON').textContent = 'Text selected'
+    }
+  }
+  format(0)
+}
+
+function start() {
+  const source = element('data')
+  if (!source) return
+  const {Detail: detail, Files: files, Phases: phases, Question: question, Selected: selected} = JSON.parse(source.textContent)
+  const book = detail.Book
+  const record = files.Record
+  const params = new URLSearchParams(location.search)
+  const run = files.Run ? '&run=' + encodeURIComponent(files.Run) : ''
+  const phase = record.stages?.[selected]
+  const cover = index => '/books/' + encodeURIComponent(book.ID) + '/covers/' + index + '?run=' + encodeURIComponent(files.Run)
+  const covers = () => '<div class="coverstrip">' + (record.covers || []).map((name, i) => '<a href="' + cover(i) + '"><img class="cover" src="' + cover(i) + '" alt="' + text(name) + '"><small>' + (i + 1) + '</small></a>').join('') + '</div>'
+  const effects = diffs => table(['Server','Field','Library value','Server value'], (diffs || []).map(d => [d.source === 'abs' ? 'Audiobookshelf' : d.source === 'plex' ? 'Plex' : d.source, d.field.replaceAll('_',' '), d.expected, d.actual]))
+  const phaseSummary = key => {
+    const info = record.stages?.[key]
+    if (!info) return ''
+    const result = info.result || {}
+    if (key === 'gather') {
+      const editions = result.editions || []
+      return covers() + table(['Store','Edition','Length','Cover'], editions.map(e => [e.store.toUpperCase(), e.asin, e.minutes ? e.minutes + ' min' : '—', e.cover ? e.cover.width + ' px' : '—']))
+    }
+    if (key === 'publish' && result.differences?.length) return effects(result.differences)
+    if (key === 'chapters') {
+      const marks = result.list || []
+      const proposals = info.input?.edition_marks?.list || info.input?.file_marks?.list || []
+      const rows = marks.map((m,i) => [i+1, m.title, proposals[i] ? time(proposals[i].start) : '—', time(m.start)])
+      for (let i = marks.length; i < proposals.length; i++) rows.push([i+1, proposals[i].title,time(proposals[i].start),'Removed'])
+      return table(['Mark','Title','Proposed','Final'], rows)
+    }
+    if (key === 'intake') return table(['Track','File','Codec','Length'], (result.files || []).map(f => [f.track,f.path,f.codec,time(f.duration)]))
+    if (key === 'transform' && result.file) return table(['Setting','Value'], [['Encoding',result.encoder || result.codec],['Bitrate',result.bitrate_k + ' kbit/s'],['Channels',result.channels],['Duration',time(result.duration)]])
+    if (key === 'match' && result.title) return table(['Field','Proposal'], [['Title',result.title],['Edition',result.audible?.asin],['Credits',(result.credits || []).map(c => c.name)]])
+    return ''
+  }
+  if (element('stageData')) {
+    element('stageData').innerHTML = phaseSummary(selected)
+    const number = phases.find(p => p.Key === selected)?.Number * 10
+    element('stageEvents').innerHTML = (detail.Events || []).filter(e => e.Stage === number).map(e => '<div class="event"><time>' + text(new Date(e.At).toLocaleTimeString('en-GB')) + '</time><span>' + text(e.Message || e.Kind) + '</span></div>').join('')
+    if (!phase && selected === 'gather') element('stageData').innerHTML = covers()
+  }
+  if (element('files')) {
+    const target = element('files')
+    const requested = params.get('file')
+    const documents = [
+      ['pipeline','pipeline.json',record,files.Run ? 'Run history · saved after Publish' : 'Pipeline · working folder'],
+      ['heard','gathered/heard.json',files.Heard,'Speech recognition · Chapters'],
+      ['library','audiobook.json',files.Library,'Final metadata · library folder']
+    ].filter(([, , data]) => data?.version)
+    const document = documents.find(([key]) => requested === key)
+    if (document) {
+      const [key,name,data] = document
+      const choice = params.get('phase')
+      let summary = ''
+      if (key === 'pipeline') {
+        if (choice && record.stages[choice]) {
+          summary = '<div class="foot"><a class="link" href="?tab=files&file=pipeline' + run + '">All phases</a><code>stages.' + text(choice) + '</code></div><p>' + text(record.stages[choice].summary) + '</p>' + phaseSummary(choice)
+        } else {
+          summary = '<table class="dataTable stages"><thead><tr><th>Phase</th><th>Time</th><th>Result</th><th>Decision or check</th></tr></thead><tbody>' + phases.filter(p => record.stages[p.Key]).map(p => {
+            const stage = record.stages[p.Key]
+            return '<tr><td><a class="stageName" href="?tab=files&file=pipeline&phase=' + p.Key + run + '">' + text(p.Name) + '</a></td><td>' + text(p.Time) + '</td><td>' + text(stage.summary) + '</td><td>' + text(stage.decision || stage.status) + '</td></tr>'
+          }).join('') + '</tbody></table>'
+        }
+      } else if (key === 'heard') {
+        summary = table(['Start','Window','Recognised speech'],Object.entries(data.Pieces || {}).sort((a,b) => parseFloat(a[0])-parseFloat(b[0])).map(([k,v]) => [time(parseFloat(k)),k.split('/')[1]+'s',v||'No speech detected']))
+      } else {
+        const d = data.details
+        summary = table(['Field','Library value'],[['Title',d.title],['Subtitle',d.subtitle],['Credits',d.credits?.map(c => c.name + ' · ' + c.role)],['Publisher',d.publisher],['Year',d.original_year],['Audio',data.audio.file],['Duration',time(data.audio.duration)],['Chapters',data.final_chapters.list?.length],['Cover',d.cover?.file]])
+      }
+      documentView(target,name,data,summary)
+    } else {
+      const saved = (files.Runs || []).find(r => r.ID === files.Run)
+      const date = value => new Date(value).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
+      const options = (files.Runs || []).map(r => '<a class="link" href="?tab=files&run=' + encodeURIComponent(r.ID) + '">' + text(new Date(r.Saved).toLocaleString('en-GB')) + '</a>').join(' · ')
+      target.innerHTML = '<div class="panel"><div class="paneltop"><h2>Saved files</h2>' + (saved ? '<div class="saving"><span>' + (saved.Keep ? 'Kept indefinitely' : 'Expires ' + date(saved.Expires)) + '</span><button class="btn primary" id="keep">' + (saved.Keep ? 'Restore expiry' : 'Keep this run') + '</button></div>' : '') + '</div><div class="columns"><div><h3>Cover images</h3>' + (record.covers?.length ? covers() : '<p>No saved covers.</p>') + '</div><div><h3>Documents</h3>' + documents.map(([key,name,data,origin]) => '<a class="artifact" href="?tab=files&file=' + key + run + '"><span class="sourceRef"><strong>' + text(name) + '</strong><span>Version ' + text(data.version) + ' · ' + origin + '</span></span><span class="link">View table</span></a>').join('') + '</div></div></div><p id="feedback" class="feedback" role="status"></p>' + (options ? '<div class="foot">' + options + '</div>' : '') + '<p class="info">The library book and log stay after temporary files expire.</p>'
+      if (saved) element('keep').onclick = async () => {
+        try {
+          await request('history/keep',{ID:book.ID,Run:files.Run,Keep:!saved.Keep})
+          location.reload()
+        } catch (e) { element('feedback').textContent = e.message }
+      }
+    }
+  }
+  if (element('review')) renderReview(detail,question)
+}
+
+function renderReview(detail, q) {
+  const panel = element('review')
+  const book = detail.Book
+  const doc = detail.Document
+  const choices = q.choices || []
+  const marks = q.marks || []
+  const notes = (q.notes || []).map(line => '<p>' + text(line) + '</p>').join('')
+  const marksTable = rows => '<table class="dataTable"><thead><tr><th>Mark</th><th>Start</th><th>Duration</th><th>Title</th></tr></thead><tbody>' + rows.map(mark => '<tr><td data-label="Mark">' + mark.number + '</td><td data-label="Start">' + text(mark.time) + '</td><td data-label="Duration">' + text(mark.duration) + '</td><td data-label="Title">' + text(mark.title) + (mark.doubt ? '<div class="chapterNote">' + text(mark.doubt) + '</div>' : '') + (choices.some(c => c.action === 'play') ? '<button class="link play" data-mark="' + mark.number + '">Listen around mark</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
+  const flagged = marks.filter(m => m.doubt)
+  const other = marks.filter(m => !m.doubt)
+  let chapters = flagged.length ? '<h3>Check ' + (flagged.length === 1 ? 'this chapter' : 'these chapters') + '</h3>' + marksTable(flagged) : ''
+  if (other.length) chapters += '<details class="full" ' + (q.all || !flagged.length ? 'open' : '') + '><summary class="link">' + (flagged.length ? 'Other chapters' : 'All chapters') + '</summary>' + marksTable(other) + '</details>'
+  panel.innerHTML = '<div id="reasons">' + notes + '</div><div id="audio"></div>' + chapters + '<div class="actions" id="choices"></div><div id="action"></div><p class="feedback" id="feedback" role="status"></p>'
+  const feedback = element('feedback')
+  const action = element('action')
+  const current = {ID:book.ID, UpdatedAt:book.UpdatedAt}
+  const submit = async (answer, preview = false) => {
+    feedback.textContent = ''
+    try {
+      const result = await request('review', {...current, Answer:answer, Preview:preview})
+      if (preview) {
+        action.innerHTML = '<h3>Apply these chapter changes?</h3><pre>' + text([...(result.removed||[]).map(x=>'− '+x),...(result.added||[]).map(x=>'+ '+x)].join('\n')) + '</pre><div class="actions"><button class="btn primary" id="apply">Apply and continue</button><button class="btn" id="discard">Discard changes</button></div>'
+        element('apply').onclick = () => submit(answer)
+        element('discard').onclick = () => {action.replaceChildren()}
+      } else {
+        location.assign('/books/' + encodeURIComponent(book.ID))
+      }
+    } catch (e) {feedback.textContent = e.message}
+  }
+  panel.querySelectorAll('.play').forEach(button => button.onclick = async () => {
+    const target = element('audio')
+    const mark = Number(button.dataset.mark)
+    target.textContent = 'Fetching audio…'
+    try {
+      const encoded = await request('clip',{ID:book.ID,Mark:mark})
+      const bytes = Uint8Array.from(atob(encoded),ch => ch.charCodeAt(0))
+      const audio = document.createElement('audio')
+      audio.controls = true
+      audio.src = URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}))
+      const position = document.createElement('p')
+      const start = doc.final_chapters.list[mark-1].start
+      const offset = Math.min(3,start)
+      audio.ontimeupdate = () => {position.textContent = time(start-offset+audio.currentTime) + ' · Mark ' + time(start)}
+      target.replaceChildren(position,audio)
+      target.scrollIntoView({block:'nearest'})
+      await audio.play()
+    } catch (e) {target.textContent = e.message}
+  })
+  const formFor = choice => {
+    const name = choice.action
+    if (['yes','retry','none','replace','keep'].includes(name)) {
+      action.innerHTML = '<div class="actions"><button class="btn primary" id="confirm">' + text(choice.label) + '</button><button class="btn" id="cancel">Go back</button></div>'
+      element('confirm').onclick = () => submit({Action:name})
+      element('cancel').onclick = () => action.replaceChildren()
+      return
+    }
+    const form = document.createElement('form')
+    form.className = 'actionForm'
+    const fields = q.fields || []
+    const edit = name === 'edit' || name === 'order'
+    const chapter = name === 'move' || name === 'rename'
+    const label = name === 'edition' ? 'Edition number, Audible link or ID' : name === 'move' ? 'New start time' : name === 'rename' ? 'New chapter title' : 'Value'
+    form.innerHTML = (name === 'set' ? '<label>Field<select name="field">' + fields.map(f => '<option>' + text(f) + '</option>').join('') + '</select></label>' : '') +
+      (chapter ? '<label>Chapter<select name="mark">' + marks.map(m => '<option value="' + m.number + '">' + m.number + ' · ' + text(m.title) + '</option>').join('') + '</select></label>' : '') +
+      (name === 'edition' ? '<ol>' + (q.editions || []).map(e => '<li>' + text(e) + '</li>').join('') + '</ol>' : '') +
+      '<label>' + text(label) + (edit ? '<textarea name="value" required></textarea>' : '<input name="value" required>') + '</label><button class="btn primary" type="submit">' + (chapter || name === 'edit' ? 'Preview changes' : 'Save and continue') + '</button><button class="btn" type="button">Go back</button>'
+    const input = form.elements.value
+    if (name === 'edit') input.value = [...marks].sort((a,b)=>a.number-b.number).map(m => m.time + ' ' + m.title).join('\n')
+    if (name === 'order') input.value = (doc.source.files || []).map(f => f.path).join('\n')
+    if (name === 'set') {
+      const changeField = () => {
+        input.type = form.elements.field.value === 'cover' ? 'file' : 'text'
+        input.accept = 'image/jpeg,image/png'
+      }
+      form.elements.field.onchange = changeField
+      changeField()
+    }
+    form.querySelector('button[type=button]').onclick = () => action.replaceChildren()
+    form.onsubmit = async event => {
+      event.preventDefault()
+      const answer = {Action:name,Field:form.elements.field?.value,Mark:Number(form.elements.mark?.value || 0),Value:input.value}
+      if (input.type === 'file') {
+        const file = input.files[0]
+        if (file.size > 20*1024*1024) {feedback.textContent='Cover exceeds 20 MB.'; return}
+        const bytes = new Uint8Array(await file.arrayBuffer())
+        let content = ''
+        for (let i=0;i<bytes.length;i+=8192) content += String.fromCharCode(...bytes.slice(i,i+8192))
+        answer.Cover = btoa(content)
+      }
+      await submit(answer, chapter || name === 'edit')
+    }
+    action.replaceChildren(form)
+    form.scrollIntoView({block:'nearest'})
+  }
+  for (const choice of choices) {
+    if (choice.action === 'play') continue
+    const to = {skip:'/review', all:'?tab=review&all=true', differences:'?tab=review',cover:'/books/'+encodeURIComponent(book.ID)+'/cover'}[choice.action]
+    const button = document.createElement(to ? 'a' : 'button')
+    button.className = choice.action === 'yes' ? 'btn primary' : 'btn'
+    button.textContent = choice.label
+    if (to) button.href = to
+    else button.onclick = () => formFor(choice)
+    element('choices').append(button)
+  }
+}
+
+document.addEventListener('click', event => {
+  const menu = document.querySelector('.phaseMenu[open]')
+  if (menu && !menu.contains(event.target)) menu.open = false
+})
+start()

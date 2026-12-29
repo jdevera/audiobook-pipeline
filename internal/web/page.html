@@ -1,38 +1,70 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="10"><title>Audiobooks</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{{if .Refresh}}<meta http-equiv="refresh" content="10">{{end}}
+<title>{{if .Detail}}{{.Detail.Title}} · {{end}}abp</title>
+<link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
 <body>
+<header><div><a class="brand" href="/"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>abp</a>
+<nav>
+<a href="/" {{if and (not .Review) (not .Library)}}class="active"{{end}}><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13M3 12h8M3 18h16"/><circle cx="19" cy="6" r="2"/><circle cx="14" cy="12" r="2"/><circle cx="5" cy="18" r="2" fill="currentColor"/></svg>Pipeline</a>
+<a href="/review" {{if .Review}}class="active"{{end}}><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg>Review</a>
+<a href="/library" {{if .Library}}class="active"{{end}}><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8 4v16M12 4v16M16 4l4 16"/></svg>Library</a>
+</nav><span class="worker">{{if .Status.Worker}}<i class="dot"></i>Worker running{{else}}Worker stopped{{end}}</span></div></header>
+<main>
 {{if .Detail}}
-<a href="/">Books</a>
-<h1>{{.Detail.Title}}</h1>
-{{if .Detail.Progress}}<p><code>{{.Detail.Progress}}</code></p>{{end}}
-{{with .Detail.Document}}
-{{with .Details}}
-{{range .Doubts}}<p>{{.}}</p>{{end}}
-{{if .Subtitle}}<p>{{.Subtitle}}</p>{{end}}
-{{range .Credits}}<p>{{.Name}} ({{.Role}})</p>{{end}}
-{{range .Series}}<p>{{.Name}} {{.Position}}</p>{{end}}
-<p>{{.Language}} {{.Publisher}} {{.ReleaseDate}}</p>
-{{with .Cover}}<img src="/books/{{$.Detail.Book.ID}}/cover" alt="Cover" width="300"><p>{{.Width}}×{{.Height}}</p>{{end}}
-<p>{{.Description}}</p>
-{{end}}
-{{with .FinalChapters}}
-<ol>{{range .List}}<li>{{.Start}} {{.Title}} {{.Doubt}}</li>{{end}}</ol>
-{{end}}
-{{end}}
-<pre>{{range .Detail.Events}}{{.Line}}
-{{end}}</pre>
+{{$d:=.Detail}}{{$id:=$d.Book.ID}}
+<a class="link back" href="/">All books</a>
+<div class="hero">
+{{if and $d.Document $d.Document.Details $d.Document.Details.Cover}}<a href="/books/{{$id}}/cover"><img class="cover big" src="/books/{{$id}}/cover" alt="Cover"></a>{{else}}<div class="cover emptyCover" aria-hidden="true">abp</div>{{end}}
+<div class="title"><h1>{{$d.Title}}</h1>
+{{with $d.Document}}<p>{{with .Details}}{{range .Credits}}{{if eq .Role "author"}}{{.Name}} {{end}}{{end}}{{end}}{{with .Audio}} · {{.Duration}} s{{end}}{{if .Source.Files}} · {{len .Source.Files}} audio files{{end}}</p>{{end}}
+<span class="meta">{{$id}}</span></div>
+{{if and .Question.Question (not .Review)}}<a class="btn primary" href="?tab=review">Review</a>{{end}}
+</div>
+<div class="tabs"><a href="?tab=pipeline" {{if eq .Tab "pipeline"}}class="active"{{end}}>Pipeline</a><a href="?tab=details" {{if eq .Tab "details"}}class="active"{{end}}>Details</a><a href="?tab=activity" {{if eq .Tab "activity"}}class="active"{{end}}>Activity</a><a href="?tab=files" {{if eq .Tab "files"}}class="active"{{end}}>Saved files</a></div>
+{{if eq .Tab "pipeline"}}
+<div class="pipeline"><div class="flex spread"><h2>Book pipeline</h2><details class="phaseMenu"><summary>All phases</summary><div class="menu">{{range .Phases}}<a href="?phase={{.Key}}" class="{{.Class}}">{{.Name}}<small>{{.State}} {{.Time}}</small></a>{{end}}</div></details><span class="steptext">{{.Passed}} of 9 phases passed</span></div>
+<div class="rail">{{range .Phases}}<a href="?phase={{.Key}}" class="phase {{.Class}} {{if .Selected}}selected{{end}}" aria-label="{{.Name}} · {{.State}} {{.Time}}"><span class="node">{{if eq .Class "passed"}}<i class="check"></i>{{else}}{{.Number}}{{end}}</span><span class="name">{{.Name}}</span><small>{{if and .Time (eq .State "Passed")}}{{.Time}}{{else}}{{.State}}{{end}}</small></a>{{end}}</div></div>
+{{range .Phases}}{{if .Selected}}
+<section class="panel"><div class="paneltop"><h2>{{.Name}}</h2><span class="tag {{if eq .State "Passed"}}green{{else if eq .State "Needs you"}}warn{{else}}blue{{end}}">{{.State}}{{if .Time}} · {{.Time}}{{end}}</span></div>
+{{if and $.Question.Question (eq .Key $.Current)}}<div class="notice"><span><strong>{{$.Question.Question}}</strong>{{range $.Question.Marks}}{{if .Doubt}}<br>{{.Number}} · {{.Title}}<br>{{.Doubt}}{{end}}{{end}}</span><a class="btn primary" href="?tab=review">Review {{.Name}}</a></div>{{end}}
+<div class="columns"><div><h3>What changed</h3>
+{{if index $.Files.Record.Stages .Key}}<a class="link" href="?tab=files&amp;file=pipeline&amp;phase={{.Key}}{{with $.Files.Run}}&amp;run={{.}}{{end}}">pipeline.json · {{.Name}}</a>{{end}}
+{{if eq .Key $.Current}}{{with $d.Progress}}<p class="blue">{{.}}</p>{{end}}{{end}}
+{{with index $.Files.Record.Stages .Key}}<p>{{.Summary}}</p>{{if .Decision}}<p>{{.Decision}}</p>{{end}}{{else}}<p>{{.State}}</p>{{end}}
+<div id="stageData"></div></div>
+<div><h3>What happened</h3><div id="stageEvents"></div><a class="link" href="?tab=activity">Full log</a></div></div></section>
+{{end}}{{end}}
+{{else if eq .Tab "activity"}}
+<section class="section"><h2>Activity</h2>{{range $d.Events}}<div class="history"><time>{{.At.Local.Format "15:04:05"}}</time><strong>{{.Stage.Label}}</strong><span>{{.Kind}} {{.Message}}</span></div>{{end}}</section>
+{{else if eq .Tab "files"}}
+<section id="files" class="section"><h2>Saved files</h2></section>
+{{else if .Review}}
+<section class="reviewbox full"><h2>{{.Question.Question}}</h2><div id="review"></div></section>
+{{else if eq .Tab "details"}}<section id="details" class="section"><h2>Book details</h2></section>{{end}}
+{{if eq .Tab "pipeline"}}<details class="full"><summary class="link">Book details and chapters</summary>{{template "details" .}}</details>{{else if eq .Tab "details"}}{{template "details" .}}{{end}}
+<dialog id="auth"><h2>Confirm your identity</h2><form method="dialog"><label>API token<input type="password" autocomplete="off" required></label><div class="actions"><button class="btn primary" value="continue">Continue</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div></form></dialog>
+<script type="application/json" id="data">{{.Payload}}</script>
 {{else}}
-<h1>Books</h1>
-{{if .All}}<a href="/">Active books</a>
-{{range .Books}}<p><a href="/books/{{.Book.ID}}">{{.Title}}</a> {{.Book.Status}} {{.Book.Stage.Label}} {{if .Progress}}<code>{{.Progress}}</code>{{end}}</p>{{end}}
-{{else}}<a href="/?all=true">All books</a>
-<p>Worker {{if .Status.Worker}}running{{else}}stopped{{end}}</p>
-{{with .Status.NeedsYou}}<h2>Needs your decision</h2>{{template "items" .}}{{end}}
-{{with .Status.Automatic}}<h2>Automatic</h2>{{template "items" .}}{{end}}
-{{with .Status.Stopped}}<h2>Stopped</h2>{{template "items" .}}{{end}}
-{{with .Status.Completed}}<h2>Completed</h2>{{template "items" .}}{{end}}
+{{if .Library}}<div class="flex spread"><h1>Library</h1><a class="link" href="/check">Library check</a></div>{{else if .Review}}<h1>Review</h1>{{else}}<div class="flex spread"><h1>Pipeline</h1>{{if .All}}<a class="link" href="/">Active books</a>{{else}}<a class="link" href="/?all=true">All books</a>{{end}}</div>{{end}}
+{{if or .Library .All}}
+<section class="section">{{range .Books}}<div class="row"><div class="flex"><img loading="lazy" class="cover" src="/books/{{.Book.ID}}/cover" alt=""><div><h3><a href="/books/{{.Book.ID}}">{{.Title}}</a></h3><small>{{.Book.ID}}</small></div></div><div>{{.Book.Status}} · {{.Book.Stage.Label}}<small>{{.Progress}}</small></div><a class="link" href="/books/{{.Book.ID}}">View pipeline</a></div>{{else}}<p class="empty">No books here yet.</p>{{end}}</section>
+{{else}}
+{{with .Status.NeedsYou}}<section class="section"><h2>Needs your decision <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{else}}{{if .Review}}<p class="empty">No books need your decision.</p>{{end}}{{end}}
+{{if not .Review}}
+{{with .Status.Automatic}}<section class="section"><h2>Automatic <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{end}}
+{{with .Status.Stopped}}<section class="section"><h2>Stopped <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{end}}
+{{with .Status.Completed}}<section class="section"><h2>Completed <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{end}}
+{{if not .Books}}<p class="empty">No active books. Add a book to the inbox or browse the <a class="link" href="/library">library</a>.</p>{{end}}
 {{end}}
 {{end}}
-{{if .Waiting}}<p>{{.Waiting}}</p>{{end}}
-</body></html>
-{{define "items"}}{{range .}}<p><a href="/books/{{.ID}}">{{.Title}}</a> {{.State}} {{.Stage}} {{if .Progress}}<code>{{.Progress}}</code>{{end}}{{if .Next}} <code>{{.Next}}</code>{{end}}</p>{{end}}{{end}}
+{{if .Waiting}}<p class="info">{{.Waiting}}</p>{{end}}
+{{end}}
+</main></body></html>
+{{define "items"}}{{range .}}<div class="row"><div class="flex"><img loading="lazy" class="cover" src="/books/{{.ID}}/cover" alt=""><div class="title"><h3><a href="/books/{{.ID}}">{{.Title}}</a></h3><small>{{.ID}}</small></div></div>
+<div><div class="state {{if eq .State "needs_you"}}warn{{else if eq .State "running"}}blue{{end}}">{{.Stage}} · {{if eq .State "needs_you"}}Needs you{{else}}{{.State}}{{end}}</div><small>{{if .Progress}}{{.Progress}}{{else if or (eq .State "needs_you") (eq .State "failed")}}{{.LastLine}}{{else}}{{.Next}}{{end}}</small></div>
+{{if eq .State "needs_you"}}<a class="btn primary" href="/books/{{.ID}}?tab=review">Review</a>{{else}}<a class="link" href="/books/{{.ID}}">View pipeline</a>{{end}}</div>{{end}}{{end}}
+{{define "details"}}{{with .Detail.Document}}{{with .Details}}<div class="full">{{range .Doubts}}<p class="warn">{{.}}</p>{{end}}<h3>{{.Subtitle}}</h3>
+{{range .Credits}}<div class="keyvalue"><span>{{.Role}}</span><strong>{{.Name}}</strong></div>{{end}}
+{{range .Series}}<p>{{.Name}} {{.Position}}</p>{{end}}<p>{{.Language}} {{.Publisher}} {{.ReleaseDate}}</p>{{with .Cover}}<p>Cover {{.Width}}×{{.Height}}</p>{{end}}<p>{{.Description}}</p></div>{{end}}
+{{with .FinalChapters}}<section class="section"><h2>Chapters</h2><ol>{{range .List}}<li>{{.Start}} {{.Title}} {{.Doubt}}</li>{{end}}</ol></section>{{end}}{{end}}{{end}}

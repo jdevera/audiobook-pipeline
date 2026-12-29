@@ -63,7 +63,7 @@ func (s Stage) Prepare(ctx context.Context, work string, d *book.Document) (book
 			return book.Result{}, err
 		}
 	}
-	return book.Result{Outcome: book.Done}, d.Save(filepath.Join(dir, "audiobook.json"))
+	return book.Result{Outcome: book.Done}, d.Save(filepath.Join(dir, "pipeline.json"))
 }
 
 func copyInput(ctx context.Context, src, dest string) error {

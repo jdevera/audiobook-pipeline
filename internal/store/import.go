@@ -50,6 +50,29 @@ func (s *Store) CheckImport(ctx context.Context, id string) error {
 	return files.Verify(ctx, rec.Path, hashes)
 }
 
+func (s *Store) RecordDifferences(ctx context.Context, id string, diffs []book.Difference) error {
+	data, err := json.Marshal(diffs)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, "INSERT OR REPLACE INTO publish_results VALUES(?,?)", id, string(data))
+	return err
+}
+
+func (s *Store) Differences(ctx context.Context, id string) ([]book.Difference, error) {
+	var raw []byte
+	err := s.db.QueryRowContext(ctx, "SELECT differences FROM publish_results WHERE book_id=?", id).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var diff []book.Difference
+	err = json.Unmarshal(raw, &diff)
+	return diff, err
+}
+
 func (s *Store) Accept(ctx context.Context, id string, diff []string) error {
 	raw, err := json.Marshal(diff)
 	if err != nil {

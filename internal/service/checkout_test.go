@@ -63,7 +63,7 @@ func TestCheckoutRoundTrip(t *testing.T) {
 func TestCheckinRefusals(t *testing.T) {
 	for _, field := range []string{"id", "source", "audio", "chapters", "editions", "schema", "link"} {
 		s, b, dir := checked(t)
-		p := dir + "/audiobook.json"
+		p := dir + "/pipeline.json"
 		d, _ := book.Load(p)
 		switch field {
 		case "id":
@@ -82,11 +82,11 @@ func TestCheckinRefusals(t *testing.T) {
 			os.Symlink(dir+"/book.m4b", dir+"/gathered/covers/link")
 		}
 		d.Save(p)
-		before, _ := os.ReadFile(b.WorkDir + "/audiobook.json")
+		before, _ := os.ReadFile(b.WorkDir + "/pipeline.json")
 		if err := s.Checkin(t.Context(), dir); err == nil {
 			t.Fatal(field)
 		}
-		after, _ := os.ReadFile(b.WorkDir + "/audiobook.json")
+		after, _ := os.ReadFile(b.WorkDir + "/pipeline.json")
 		if string(after) != string(before) {
 			t.Fatal(field)
 		}
@@ -94,7 +94,7 @@ func TestCheckinRefusals(t *testing.T) {
 }
 func TestEditedCheckin(t *testing.T) {
 	s, b, dir := checked(t)
-	p := dir + "/audiobook.json"
+	p := dir + "/pipeline.json"
 	d, _ := book.Load(p)
 	d.Details = &book.Details{Title: "Spin", Credits: []book.Credit{{Name: "A", Role: "author"}}}
 	d.FinalChapters = &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "First"}}}}
@@ -113,7 +113,7 @@ func TestChangedCoverAtSamePath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := b.WorkDir + "/audiobook.json"
+	p := b.WorkDir + "/pipeline.json"
 	d, _ := book.Load(p)
 	d.Details = &book.Details{Cover: &book.Cover{File: "gathered/covers/cover"}}
 	d.Save(p)

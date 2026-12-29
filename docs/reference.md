@@ -12,7 +12,7 @@
 | `abp serve` | Processes the queue and inbox continuously, and serves the status page and API |
 | `abp status [--log] [--json]` | Shows the worker, automatic work, decisions, stopped books and completed work. Use `abp library` for imported books |
 | `abp ls [--all] [--log]` | Lists each book’s state, stage and live progress. `--all` includes imported, replaced and cancelled books. `--log` adds the last log entry |
-| `abp show BOOK [--json]` | Shows the proposal, doubts and log |
+| `abp show BOOK [--json] [--library-json]` | Shows the proposal, doubts and log |
 | `abp review [BOOK] [--all] [--json]` | Asks about the first book waiting for you, or the book you name |
 | `abp set BOOK FIELD VALUE` | Corrects a field. `--reset` removes a correction |
 | `abp chapters BOOK [--import FILE]` | Prints the chapter list, or replaces it |
@@ -32,7 +32,7 @@
 
 ### Review
 
-When a server shows different details, accepting them records the differences you reviewed and finishes the import. Checking again requests another scan. Leaving the book waiting keeps it in review.
+Publish records differences between the library and server values and finishes automatically. If a server cannot be reached or cannot find the book, checking again requests another scan.
 
 Run `abp review` in a terminal. Press a key to answer or skip. For a match, press `a` to see all fields or return to the differences. For chapters, the screen shows the marks that need checking first. Press `a` to see the rest. Each row gives the start and duration. Pressing `y` accepts the whole list. The editor uses `EDITOR` or `vi`.
 
@@ -144,7 +144,9 @@ If copying a book can pause for more than 10 seconds, copy it into a folder whos
 | ABP_LISTEN | --listen | 127.0.0.1:8080 |
 | ABP_TOKEN_FILE | --token-file | changes disabled |
 
-Anyone who can reach the address can read the status page and the API. Changes need the token in `ABP_TOKEN_FILE`.
+Anyone who can reach the address can read the status page and the API. Changes need the token in `ABP_TOKEN_FILE`. The web interface prompts for this token when you answer a review question, listen to a clip or keep a run.
+
+Use `abp show BOOK --library-json` to print the exact library metadata from SQLite. This works over a remote context and after the saved run expires.
 
 ### Docker Compose
 

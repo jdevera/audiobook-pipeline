@@ -242,7 +242,7 @@ func TestApprovedChapterEdit(t *testing.T) {
 	}
 	work(t, r)
 	state(t, r, item, book.Finished)
-	d, err := book.Load(filepath.Join(item.WorkDir, "audiobook.json"))
+	d, err := book.Load(filepath.Join(item.WorkDir, "pipeline.json"))
 	if err != nil || len(d.FinalChapters.List) != 2 || d.FinalChapters.List[1].Start != 10 {
 		t.Fatal(d, err)
 	}
@@ -251,7 +251,7 @@ func TestChangedInputsRerunLaterStages(t *testing.T) {
 	r, a, b := setup(t)
 	item := add(t, r, 0)
 	work(t, r)
-	p := item.WorkDir + "/audiobook.json"
+	p := item.WorkDir + "/pipeline.json"
 	d, _ := book.Load(p)
 	d.TitleGuess = "new"
 	d.Save(p)
@@ -540,7 +540,7 @@ func TestCancelDamagedDocument(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	os.WriteFile(b.WorkDir+"/audiobook.json", []byte("{"), 0666)
+	os.WriteFile(b.WorkDir+"/pipeline.json", []byte("{"), 0666)
 	if err = r.Cancel(t.Context(), b.ID, "me"); err != nil {
 		t.Fatal(err)
 	}
@@ -562,7 +562,7 @@ func TestSetDropsApproval(t *testing.T) {
 	}
 	work(t, r)
 	state(t, r, item, book.NeedsApproval)
-	d, err := book.Load(item.WorkDir + "/audiobook.json")
+	d, err := book.Load(item.WorkDir + "/pipeline.json")
 	if err != nil || d.Corrections["title"].Value != "Spin" {
 		t.Fatal(d, err)
 	}
@@ -584,11 +584,11 @@ func TestBadHook(t *testing.T) {
 	dir := t.TempDir()
 	r.Hooks.Dir = dir
 	os.MkdirAll(dir+"/040-match/after", 0777)
-	os.WriteFile(dir+"/040-match/after/10", []byte("#!/bin/sh\necho '{' > audiobook.json"), 0700)
+	os.WriteFile(dir+"/040-match/after/10", []byte("#!/bin/sh\necho '{' > pipeline.json"), 0700)
 	work(t, r)
 	state(t, r, item, book.Failed)
 	line, _ := r.Store.LastLine(t.Context(), item.ID)
-	if !strings.Contains(line, "audiobook.json") {
+	if !strings.Contains(line, "pipeline.json") {
 		t.Fatal(line)
 	}
 }
@@ -599,11 +599,11 @@ func TestHookChangesProposal(t *testing.T) {
 	dir := t.TempDir()
 	r.Hooks.Dir = dir
 	os.MkdirAll(dir+"/040-match/after", 0777)
-	script := "#!/bin/sh\nprintf '%s' '{\"version\":1,\"id\":\"" + item.ID + "\",\"details\":{\"title\":\"changed\"}}' > audiobook.json"
+	script := "#!/bin/sh\nprintf '%s' '{\"version\":1,\"id\":\"" + item.ID + "\",\"details\":{\"title\":\"changed\"}}' > pipeline.json"
 	os.WriteFile(dir+"/040-match/after/10", []byte(script), 0700)
 	work(t, r)
 	state(t, r, item, book.NeedsApproval)
-	d, err := book.Load(item.WorkDir + "/audiobook.json")
+	d, err := book.Load(item.WorkDir + "/pipeline.json")
 	if err != nil || d.Details.Title != "changed" {
 		t.Fatal(d, err)
 	}
@@ -632,7 +632,7 @@ func TestStepOneRerun(t *testing.T) {
 		t.Fatal(err)
 	}
 	d.ID = item.ID
-	d.Save(item.WorkDir + "/audiobook.json")
+	d.Save(item.WorkDir + "/pipeline.json")
 	old := (transform.Stage{}).Inputs(d)
 	for n, key := range map[book.Stage]string{10: `["/books/Emotional First Aid","copy"]`, 20: old} {
 		item.Stage = n

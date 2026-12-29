@@ -21,7 +21,7 @@ func allowed(name string, checkin bool) bool {
 	if !filepath.IsLocal(name) || filepath.Clean(name) != name || strings.Contains(name, "\\") || name == "." || name == "source" || strings.HasPrefix(name, "source/") {
 		return false
 	}
-	return !checkin || name == "audiobook.json" || strings.HasPrefix(name, "gathered/covers/")
+	return !checkin || name == "pipeline.json" || strings.HasPrefix(name, "gathered/covers/")
 }
 func pack(ctx context.Context, dir string, out io.Writer, checkin bool) error {
 	tw := tar.NewWriter(out)

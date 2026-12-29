@@ -121,7 +121,7 @@ func testTLS(t *testing.T) {
 
 func testHooks(t *testing.T, dir string) {
 	t.Helper()
-	if err := os.WriteFile(filepath.Join(dir, "audiobook.json"), []byte(`{"version":1}`), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "pipeline.json"), []byte(`{"version":1}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	h := hooks.Runner{Dir: os.Getenv("ABP_HOOKS")}
@@ -142,7 +142,7 @@ func testHooks(t *testing.T, dir string) {
 	if err := os.MkdirAll(folder, 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(folder, "check"), []byte("#!/bin/sh\nset -e\ntest -f audiobook.json\ncat audiobook.json | grep -q version\necho ok\n"), 0700); err != nil {
+	if err := os.WriteFile(filepath.Join(folder, "check"), []byte("#!/bin/sh\nset -e\ntest -f pipeline.json\ncat pipeline.json | grep -q version\necho ok\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	run()

@@ -118,7 +118,7 @@ func copyTree(ctx context.Context, src, dest string, coversOnly bool) error {
 		if name == "." {
 			return nil
 		}
-		if name == "source" || coversOnly && name != "audiobook.json" && name != "gathered" && name != "gathered/covers" && !strings.HasPrefix(name, "gathered/covers/") {
+		if name == "source" || coversOnly && name != "pipeline.json" && name != "gathered" && name != "gathered/covers" && !strings.HasPrefix(name, "gathered/covers/") {
 			if entry.IsDir() {
 				return filepath.SkipDir
 			}
@@ -148,7 +148,7 @@ func copyTree(ctx context.Context, src, dest string, coversOnly bool) error {
 	return os.Rename(tmp, dest)
 }
 func (l *local) Checkin(ctx context.Context, dir string) error {
-	data, err := os.ReadFile(filepath.Join(dir, "audiobook.json"))
+	data, err := os.ReadFile(filepath.Join(dir, "pipeline.json"))
 	if err != nil {
 		return err
 	}
@@ -163,7 +163,7 @@ func (l *local) Checkin(ctx context.Context, dir string) error {
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(b.WorkDir, "audiobook.json")
+	path := filepath.Join(b.WorkDir, "pipeline.json")
 	original, err := book.Load(path)
 	if err != nil {
 		return err

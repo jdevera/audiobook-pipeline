@@ -20,10 +20,11 @@ type Summary struct {
 	Progress string `json:",omitempty"`
 }
 type Detail struct {
-	Book     book.Book
-	Document *book.Document
-	Events   []journal.Event
-	Progress string `json:",omitempty"`
+	Book        book.Book
+	Document    *book.Document
+	Events      []journal.Event
+	Differences []book.Difference `json:"differences,omitempty"`
+	Progress    string            `json:",omitempty"`
 }
 
 func (d Detail) Title() string {
@@ -37,6 +38,7 @@ type Service interface {
 	Check(context.Context, string, bool) (check.Report, error)
 	LastCheck(context.Context) (check.Report, error)
 	Library(context.Context) ([]LibraryBook, error)
+	LibraryJSON(context.Context, string) ([]byte, error)
 	Authors(context.Context) ([]book.Author, error)
 	Author(context.Context, string) (book.Author, error)
 	SetAuthor(context.Context, string, string, string, []byte) error

@@ -185,6 +185,11 @@ func (c *clientService) Cover(ctx context.Context, id string) ([]byte, error) {
 	return data, err
 }
 
+func (c *clientService) LibraryJSON(ctx context.Context, id string) ([]byte, error) {
+	var data []byte
+	err := c.call(ctx, "library/"+url.PathEscape(id)+"/metadata", nil, &data)
+	return data, err
+}
 func (c *clientService) Library(ctx context.Context) ([]service.LibraryBook, error) {
 	var list []service.LibraryBook
 	err := c.call(ctx, "library", nil, &list)

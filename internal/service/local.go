@@ -87,6 +87,12 @@ func (l *local) Show(ctx context.Context, ref string) (Detail, error) {
 		return Detail{}, translate(err, "internal")
 	}
 	d := Detail{Book: b, Events: events}
+	if b.Stage == book.Publish || b.Status == book.Imported {
+		d.Differences, err = l.r.Store.Differences(ctx, b.ID)
+		if err != nil {
+			return d, translate(err, "internal")
+		}
+	}
 	if b.Status == book.Running {
 		d.Progress, err = l.r.Store.Progress(ctx, b.ID)
 		if err != nil {
@@ -100,7 +106,7 @@ func (l *local) Show(ctx context.Context, ref string) (Detail, error) {
 	if b.Status == book.Imported || b.Stage == book.Publish || pending.Target == b.ID {
 		d.Document, err = l.r.Store.Document(ctx, b.ID)
 	} else if b.Status != book.Cancelled {
-		d.Document, err = book.Load(filepath.Join(b.WorkDir, "audiobook.json"))
+		d.Document, err = book.Load(filepath.Join(b.WorkDir, "pipeline.json"))
 	}
 	return d, translate(err, "internal")
 }
@@ -172,6 +178,17 @@ func (l *local) SetChapters(ctx context.Context, id, text string) error {
 		return translate(err, "refused")
 	}
 	return l.Set(ctx, id, "chapters", chapters.Format(list))
+}
+
+func (l *local) LibraryJSON(ctx context.Context, id string) ([]byte, error) {
+	rec, err := l.r.Store.ImportRecord(ctx, id)
+	if err != nil {
+		return nil, translate(err, "internal")
+	}
+	if len(rec.Document) == 0 {
+		return nil, &Error{"not_found", "no library metadata"}
+	}
+	return rec.Document, nil
 }
 
 type LibraryBook struct{ ID, Title, Path string }

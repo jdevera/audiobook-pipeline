@@ -17,14 +17,14 @@ func TestRemoteReview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := book.Load(b.WorkDir + "/audiobook.json")
+	d, err := book.Load(b.WorkDir + "/pipeline.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	d.Source.Files = []book.SourceFile{{Path: "a.mp3"}, {Path: "b.mp3"}}
 	d.Audio = &book.Audio{File: "book.m4b", Duration: 12}
 	d.FinalChapters = &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "One"}}, {Chapter: book.Chapter{Start: 6, Title: "Two"}}}}
-	if err = d.Save(b.WorkDir + "/audiobook.json"); err != nil {
+	if err = d.Save(b.WorkDir + "/pipeline.json"); err != nil {
 		t.Fatal(err)
 	}
 	mediatest.Tone(t, b.WorkDir, "book.m4b", mediatest.ToneOpts{Seconds: 12})

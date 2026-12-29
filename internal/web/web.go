@@ -1,49 +1,147 @@
 package web
 
 import (
+	"bytes"
 	_ "embed"
 	"html/template"
 	"net/http"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/jdevera/audiobook-pipeline/internal/api"
+	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/history"
 	"github.com/jdevera/audiobook-pipeline/internal/review"
 	"github.com/jdevera/audiobook-pipeline/internal/service"
 )
 
 //go:embed page.html
 var page string
+
+//go:embed style.css
+var style string
+
+//go:embed app.js
+var script string
+
 var view = template.Must(template.New("page").Parse(page))
 
+type phase struct {
+	Name, Key, State, Class, Time string
+	Number                        int
+	Selected                      bool
+}
 type data struct {
-	Status service.Status
-	Books  []service.Summary
-	All    bool
-	Detail *service.Detail
+	Status                        service.Status
+	Books                         []service.Summary
+	All, Library, Review, Refresh bool
+	Detail                        *service.Detail
+	Files                         service.Files
+	Question                      review.Question
+	Phases                        []phase
+	Passed                        int
+	Current, Selected, Tab        string
 }
 
 func (d data) Waiting() string { return review.Waiting(d.Books) }
+func (d data) Payload() any {
+	return struct {
+		Detail        *service.Detail
+		Files         service.Files
+		Question      review.Question
+		Phases        []phase
+		Tab, Selected string
+	}{d.Detail, d.Files, d.Question, d.Phases, d.Tab, d.Selected}
+}
+
+func (d *data) pipeline() {
+	b := d.Detail.Book
+	d.Current = strings.ToLower(b.Stage.Label())
+	if d.Selected == "" {
+		d.Selected = d.Current
+	}
+	for n := book.Intake; n <= book.Publish; n += 10 {
+		name := n.Label()
+		key := strings.ToLower(name)
+		p := phase{Name: name[:1] + key[1:], Key: key, Number: int(n) / 10, State: "Waiting", Class: "pending", Selected: d.Selected == key}
+		if stage := d.Files.Record.Stages[key]; stage != nil {
+			if stage.Seconds > 0 {
+				p.Time = (time.Duration(stage.Seconds * float64(time.Second)).Round(time.Second)).String()
+			}
+			if stage.Status == "passed" {
+				p.State = "Passed"
+				p.Class = "passed"
+				d.Passed++
+			}
+		}
+		if n == b.Stage && b.Status != book.Imported && b.Status != book.Finished && b.Status != book.Replaced {
+			p.Class = "current"
+			switch b.Status {
+			case book.NeedsApproval:
+				p.State = "Needs you"
+				p.Class += " review"
+			case book.Running:
+				p.State = "Running"
+			case book.Failed:
+				p.State = "Failed"
+				p.Class += " failed"
+			case book.Paused:
+				p.State = "Paused"
+			case book.Cancelled:
+				p.State = "Cancelled"
+			default:
+				p.State = "Queued"
+			}
+		}
+		d.Phases = append(d.Phases, p)
+	}
+}
 
 func Handler(s service.Service) http.Handler {
 	return WithAPI(s, api.NewServer(func(string) service.Service { return s }, ""))
 }
+
+func serveImage(w http.ResponseWriter, data []byte, err error) {
+	mime := http.DetectContentType(data)
+	if err != nil || mime != "image/jpeg" && mime != "image/png" {
+		http.Error(w, "Cover unavailable", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", mime)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if _, err = w.Write(data); err != nil {
+		return
+	} // #nosec G705 -- Only JPEG and PNG are served.
+}
+
 func WithAPI(s service.Service, server http.Handler) http.Handler {
 	mux := http.NewServeMux()
+	for path, asset := range map[string]string{"/style.css": style, "/app.js": script} {
+		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
+			mime := "text/css"
+			if path == "/app.js" {
+				mime = "text/javascript"
+			}
+			w.Header().Set("Content-Type", mime+"; charset=utf-8")
+			if _, err := w.Write([]byte(asset)); err != nil {
+				return
+			}
+		})
+	}
 	mux.HandleFunc("GET /books/{id}/cover", func(w http.ResponseWriter, r *http.Request) {
-		data, err := s.Cover(r.Context(), r.PathValue("id"))
-		if err != nil {
+		raw, err := s.Cover(r.Context(), r.PathValue("id"))
+		serveImage(w, raw, err)
+	})
+	mux.HandleFunc("GET /books/{id}/covers/{index}", func(w http.ResponseWriter, r *http.Request) {
+		files, ok := s.(service.Artifacts)
+		index, err := strconv.Atoi(r.PathValue("index"))
+		if !ok || err != nil {
 			http.NotFound(w, r)
 			return
 		}
-		mime := http.DetectContentType(data)
-		if mime != "image/jpeg" && mime != "image/png" {
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Content-Type", mime)
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		if _, err = w.Write(data); err != nil { // #nosec G705 -- Only JPEG and PNG are served.
-			return
-		}
+		raw, err := files.HistoryCover(r.Context(), r.PathValue("id"), r.URL.Query().Get("run"), index)
+		serveImage(w, raw, err)
 	})
 	mux.HandleFunc("GET /check", func(w http.ResponseWriter, r *http.Request) {
 		report, err := s.LastCheck(r.Context())
@@ -52,53 +150,95 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := checkPage.Execute(w, report); err != nil {
+		if err = checkPage.Execute(w, report); err != nil {
 			return
 		}
 	})
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		all := r.URL.Query().Get("all") == "true"
-		books, err := s.List(r.Context(), all)
-		if err != nil {
-			http.Error(w, err.Error(), 500)
-			return
-		}
-		active, err := s.WorkerActive(r.Context())
-		if err != nil {
-			http.Error(w, err.Error(), 500)
-			return
-		}
-		render(w, data{Books: books, All: all, Status: service.GroupStatus(books, active)})
-	})
+	for _, path := range []string{"/{$}", "/review", "/library"} {
+		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
+			all := r.URL.Query().Get("all") == "true"
+			library := path == "/library"
+			items, err := s.List(r.Context(), all || library)
+			if err != nil {
+				http.Error(w, err.Error(), 500)
+				return
+			}
+			active, err := s.WorkerActive(r.Context())
+			if err != nil {
+				http.Error(w, err.Error(), 500)
+				return
+			}
+			d := data{Books: items, All: all, Library: library, Review: path == "/review", Refresh: true, Status: service.GroupStatus(items, active)}
+			if library {
+				d.Books = nil
+				for _, item := range items {
+					if item.Book.Status == book.Imported {
+						d.Books = append(d.Books, item)
+					}
+				}
+			}
+			render(w, d)
+		})
+	}
 	mux.HandleFunc("GET /books/{id}", func(w http.ResponseWriter, r *http.Request) {
-		detail, err := s.Show(r.Context(), r.PathValue("id"))
+		ctx := r.Context()
+		detail, err := s.Show(ctx, r.PathValue("id"))
 		if err != nil {
 			http.Error(w, err.Error(), 404)
 			return
 		}
-		books, err := s.List(r.Context(), false)
+		q := r.URL.Query()
+		d := data{Detail: &detail, Tab: q.Get("tab"), Selected: q.Get("phase")}
+		d.Status.Worker, err = s.WorkerActive(ctx)
 		if err != nil {
 			http.Error(w, err.Error(), 500)
 			return
 		}
-		render(w, data{Detail: &detail, Books: books})
+		if reader, ok := s.(service.Artifacts); ok {
+			d.Files, err = reader.History(ctx, detail, q.Get("run"))
+			if err != nil {
+				http.Error(w, err.Error(), 404)
+				return
+			}
+		} else if detail.Document != nil {
+			d.Files.Record = history.Build(detail.Document, detail.Events, detail.Differences)
+		}
+		if detail.Book.Status == book.NeedsApproval {
+			d.Question = review.Ask(detail, q.Get("all") == "true")
+			d.Review = d.Tab == "review"
+		}
+		if d.Tab == "" {
+			d.Tab = "pipeline"
+		}
+		d.Refresh = d.Tab == "pipeline" && (detail.Book.Status == book.Running || detail.Book.Status == book.Queued || detail.Book.Status == book.Changing)
+		d.pipeline()
+		render(w, d)
 	})
 	mux.Handle("/api/v1/", server)
 	return mux
 }
+
 func render(w http.ResponseWriter, d data) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := view.Execute(w, d); err != nil {
+	var buf bytes.Buffer
+	if err := view.Execute(&buf, d); err != nil {
 		http.Error(w, err.Error(), 500)
+		return
 	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; media-src 'self' blob:")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if _, err := w.Write(buf.Bytes()); err != nil {
+		return
+	} // #nosec G705 -- html/template escapes untrusted data.
 }
 
-var checkPage = template.Must(template.New("check").Parse(`<!doctype html><meta charset="utf-8"><title>Library check</title>
+var checkPage = template.Must(template.New("check").Parse(`<!doctype html><meta charset="utf-8"><title>Library check</title><link rel="stylesheet" href="/style.css"><main><a class="link back" href="/library">Library</a>
 <h1>{{.Books}} books, {{.Different}} with differences</h1>
 {{range .Unknown}}<p>Unknown folder: {{.}}</p>{{end}}
-{{range .Items}}<h2>{{.ID}} {{.Title}}</h2>
+{{range .Items}}<section class="section"><h2><a href="/books/{{.ID}}">{{.Title}}</a></h2>
 {{range .Differences}}<p>Difference: {{.}}</p>{{end}}
 {{range .Accepted}}<p>Accepted: {{.}}</p>{{end}}
-{{range .Pending}}<p>Pending: {{.}}</p>{{end}}
-{{end}}`))
+{{range .Pending}}<p>Pending: {{.}}</p>{{end}}</section>
+{{end}}</main>`))

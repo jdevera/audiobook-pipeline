@@ -65,7 +65,11 @@ func setup(t *testing.T) (*pipeline.Runner, *Stage, book.Book, string) {
 	for _, dir := range []string{work, folder} {
 		os.MkdirAll(dir, 0700)
 		os.WriteFile(filepath.Join(dir, "pipeline.log"), []byte("log\n"), 0600)
-		os.WriteFile(filepath.Join(dir, "audiobook.json"), data, 0600)
+		name := "audiobook.json"
+		if dir == work {
+			name = "pipeline.json"
+		}
+		os.WriteFile(filepath.Join(dir, name), data, 0600)
 	}
 	os.WriteFile(filepath.Join(folder, d.Audio.File), []byte("audio"), 0600)
 	manifest := map[string]files.Digest{}
@@ -131,31 +135,18 @@ func TestPublish(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if mode != "slow" {
+			if mode == "wrong" {
+				diff, err := r.Store.Differences(t.Context(), b.ID)
+				if err != nil || got.Status != book.Imported || len(diff) != 1 || diff[0].Source != "plex" || diff[0].Field != "title" || diff[0].Expected != "A Short Walk" || diff[0].Actual != "Wrong" || p.refreshes != 2 {
+					t.Fatal(diff, got, err)
+				}
+			}
+			if mode != "slow" && mode != "wrong" {
 				if got.Status != book.NeedsApproval {
 					t.Fatal(got)
 				}
 				if _, err = os.Stat(b.WorkDir); err != nil {
 					t.Fatal(err)
-				}
-				if mode == "wrong" {
-					if p.refreshes != 2 {
-						t.Fatal(p.refreshes)
-					}
-					shows := p.shows
-					if err = r.Approve(t.Context(), b.ID, book.Publish, "me"); err != nil {
-						t.Fatal(err)
-					}
-					if err = r.Work(t.Context(), true); err != nil {
-						t.Fatal(err)
-					}
-					if p.shows != shows || p.refreshes != 2 {
-						t.Fatal("approval scanned the server again")
-					}
-					accepted, err := r.Store.Accepted(t.Context(), b.ID)
-					if err != nil || len(accepted) != 1 || !strings.Contains(accepted[0], "Wrong") {
-						t.Fatal(accepted, err)
-					}
 				}
 				if mode == "down" {
 					line, _ := r.Store.LastLine(t.Context(), b.ID)
@@ -184,7 +175,7 @@ func TestPublish(t *testing.T) {
 			if mode == "wrong" {
 				last, err := r.Store.LastLine(t.Context(), b.ID)
 				if err != nil || strings.Contains(last, "Wrong") || !strings.Contains(last, "done") ||
-					!strings.Contains(string(log), "me accepted: Plex:") || strings.Count(string(log), "PUBLISH    started") != 1 {
+					!strings.Contains(string(log), "Wrong") || strings.Count(string(log), "PUBLISH    started") != 1 {
 					t.Fatal(string(log), err)
 				}
 			}
@@ -281,7 +272,7 @@ func TestConcurrentPublish(t *testing.T) {
 	close(release)
 	select {
 	case result := <-done:
-		if result.Outcome != book.NeedsYou || !strings.HasPrefix(result.Message, "Plex:") || !strings.Contains(result.Message, "Audiobookshelf:") || !strings.Contains(strings.Join(progress, "\n"), "Wrong") || !strings.Contains(strings.Join(progress, "\n"), "elapsed") {
+		if result.Outcome != book.Done || !strings.Contains(result.Message, "2 differences") || !strings.Contains(strings.Join(progress, "\n"), "Wrong") || !strings.Contains(strings.Join(progress, "\n"), "elapsed") {
 			t.Fatal(result, progress)
 		}
 	case <-ctx.Done():

@@ -136,7 +136,7 @@ func TestSameAsAddMove(t *testing.T) {
 	}
 	var docs []book.Document
 	for _, b := range books(t, r, 2) {
-		d, err := book.Load(b.WorkDir + "/audiobook.json")
+		d, err := book.Load(b.WorkDir + "/pipeline.json")
 		if err != nil {
 			t.Fatal(err)
 		}
