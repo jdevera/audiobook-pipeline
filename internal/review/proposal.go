@@ -9,15 +9,25 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/match"
 )
 
-func chapterDoubt(d *book.Document, i int) string {
+func chapterMark(d *book.Document, i int) Mark {
 	v := d.FinalChapters
 	mark := v.List[i]
-	if v.Origin == "edition" && i == len(v.List)-1 && d.Audio != nil {
-		if reason := chapters.EndDoubt(mark.Start, d.Audio.Duration); reason != "" {
-			return reason
+	m := Mark{Number: i + 1, Time: chapters.Timestamp(mark.Start), Title: mark.Title, Doubt: mark.Doubt}
+	var end float64
+	if i+1 < len(v.List) {
+		end = v.List[i+1].Start
+	} else if d.Audio != nil {
+		end = d.Audio.Duration
+		if v.Origin == "edition" {
+			if reason := chapters.EndDoubt(mark.Start, end); reason != "" {
+				m.Doubt = reason
+			}
 		}
 	}
-	return mark.Doubt
+	if end > mark.Start {
+		m.Duration = chapters.Timestamp(end - mark.Start)
+	}
+	return m
 }
 func ProposalText(d *book.Document) string {
 	var out strings.Builder
@@ -34,7 +44,7 @@ func ProposalText(d *book.Document) string {
 	}
 	if d.FinalChapters != nil {
 		for i, c := range d.FinalChapters.List {
-			if reason := chapterDoubt(d, i); reason != "" {
+			if reason := chapterMark(d, i).Doubt; reason != "" {
 				line("Doubt", strings.TrimSpace(chapters.Format([]book.Chapter{c.Chapter}))+" — "+reason)
 			}
 		}
@@ -105,8 +115,13 @@ func ProposalText(d *book.Document) string {
 	}
 	compare("Cover", cover, strings.TrimSpace(fileCover))
 	if d.FinalChapters != nil {
-		for _, c := range d.FinalChapters.List {
-			line("Chapter", chapters.Format([]book.Chapter{c.Chapter}))
+		for i := range d.FinalChapters.List {
+			m := chapterMark(d, i)
+			text := m.Time + " " + m.Title
+			if m.Duration != "" {
+				text += " (" + m.Duration + ")"
+			}
+			line("Chapter", text)
 		}
 	}
 	return out.String()

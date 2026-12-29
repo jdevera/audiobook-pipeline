@@ -25,7 +25,8 @@ func show(s service.Service) *cobra.Command {
 		if asJSON {
 			return json.NewEncoder(cmd.OutOrStdout()).Encode(d)
 		}
-		if _, err := fmt.Fprintf(cmd.OutOrStdout(), "Book: %s  %s  %s\n", b.ID, b.TitleGuess, b.Status); err != nil {
+		style := terminalDisplay(cmd.OutOrStdout())
+		if _, err := fmt.Fprintf(cmd.OutOrStdout(), "%s %s  %s  %s\n", style.heading("Book:"), b.ID, b.TitleGuess, b.Status); err != nil {
 			return err
 		}
 		if d.Document != nil && d.Document.Details != nil {

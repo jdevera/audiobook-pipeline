@@ -16,12 +16,14 @@ type Choice struct {
 	Label  string `json:"label"`
 }
 type Mark struct {
-	Number int    `json:"number"`
-	Time   string `json:"time"`
-	Title  string `json:"title"`
-	Doubt  string `json:"doubt,omitempty"`
+	Duration string `json:"duration,omitempty"`
+	Number   int    `json:"number"`
+	Time     string `json:"time"`
+	Title    string `json:"title"`
+	Doubt    string `json:"doubt,omitempty"`
 }
 type Question struct {
+	All      bool     `json:"all,omitempty"`
 	ID       string   `json:"id"`
 	Question string   `json:"question"`
 	Title    string   `json:"title"`
@@ -42,13 +44,40 @@ func (q Question) Offers(action string) bool {
 }
 
 func (q Question) Text() string {
+	return q.Question + "\n\n" + q.Body()
+}
+func (q Question) Body() string {
 	var out strings.Builder
-	fmt.Fprintf(&out, "%s\n\n%s  (%s)\n", q.Question, q.Title, q.ID)
+	fmt.Fprintf(&out, "%s  (%s)\n", q.Title, q.ID)
 	for _, line := range q.Notes {
 		fmt.Fprintln(&out, line)
 	}
-	for _, mark := range q.Marks {
-		fmt.Fprintf(&out, "%3d  %s  %s\n", mark.Number, mark.Time, mark.Title)
+	for i, mark := range q.Marks {
+		heading := ""
+		if i == 0 && mark.Doubt != "" {
+			heading = "Check these chapters"
+			if len(q.Marks) == 1 || q.Marks[1].Doubt == "" {
+				heading = "Check this chapter"
+			}
+		}
+		if mark.Doubt == "" && (i == 0 || q.Marks[i-1].Doubt != "") {
+			if !q.All {
+				break
+			}
+			if i == 0 {
+				heading = "All chapters"
+			} else {
+				heading = "Other chapters"
+			}
+		}
+		if heading != "" {
+			fmt.Fprintf(&out, "\n%s\n  #  Start         Duration      Title\n", heading)
+		}
+		duration := mark.Duration
+		if duration == "" {
+			duration = "—"
+		}
+		fmt.Fprintf(&out, "%3d  %s  %-12s  %s\n", mark.Number, mark.Time, duration, mark.Title)
 		if mark.Doubt != "" {
 			fmt.Fprintf(&out, "     %s\n", mark.Doubt)
 		}
@@ -87,7 +116,7 @@ var yes = Choice{"y", "yes", "Yes"}
 var retry = Choice{"r", "retry", "Try again"}
 
 func Ask(d service.Detail, all bool) Question {
-	q := Question{ID: d.Book.ID, Title: d.Title()}
+	q := Question{ID: d.Book.ID, Title: d.Title(), All: all}
 	why := reason(d)
 	if why != "" {
 		q.Notes = []string{why}
@@ -171,17 +200,27 @@ func Ask(d service.Detail, all bool) Question {
 func (q *Question) chapters(d *book.Document) {
 	v := d.FinalChapters
 	q.Question = "Are the chapters right?"
-	q.Choices = []Choice{yes, {"p", "play", "Play around a mark"}, {"m", "move", "Move a mark"}, {"r", "rename", "Rename a chapter"}, {"e", "edit", "Edit the list"}}
+	q.Choices = []Choice{{"y", "yes", fmt.Sprintf("Accept all %d chapters", len(v.List))}, {"p", "play", "Play around a mark"}, {"m", "move", "Move a mark"}, {"r", "rename", "Rename a chapter"}, {"e", "edit", "Edit the list"}}
 	var other []Mark
-	for i, c := range v.List {
-		stamp, _, _ := strings.Cut(chapters.Format([]book.Chapter{c.Chapter}), " ")
-		m := Mark{i + 1, stamp, c.Title, chapterDoubt(d, i)}
+	for i := range v.List {
+		m := chapterMark(d, i)
 		if m.Doubt == "" {
 			other = append(other, m)
 		} else {
 			q.Marks = append(q.Marks, m)
 		}
 	}
-	q.Notes = []string{fmt.Sprintf("%d chapters from %s · %d to check", len(v.List), chapters.SourceName(v.Origin), len(q.Marks))}
+	source := chapters.SourceName(v.Origin)
+	if v.Origin == "edition" {
+		source = "Audible"
+	}
+	q.Notes = []string{fmt.Sprintf("%d chapters from %s · %d to check", len(v.List), source, len(q.Marks))}
+	if len(other) > 0 {
+		if q.All {
+			q.Choices = append(q.Choices, Choice{"a", "differences", "Hide other chapters"})
+		} else {
+			q.Choices = append(q.Choices, Choice{"a", "all", "Show all chapters"})
+		}
+	}
 	q.Marks = append(q.Marks, other...)
 }

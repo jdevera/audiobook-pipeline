@@ -63,7 +63,7 @@ func TestSavedLastMark(t *testing.T) {
 		}}}
 	q := Ask(service.Detail{Book: book.Book{Stage: book.ChaptersStage, Status: book.NeedsApproval}, Document: d}, false)
 	for _, text := range []string{q.Text(), ProposalText(d)} {
-		if !strings.Contains(text, "29 ms") || !strings.Contains(text, "may be missing") || strings.Contains(text, "no nearby pause") {
+		if !strings.Contains(text, "29 ms") || !strings.Contains(text, "may be missing") || strings.Contains(text, "no nearby pause") || !strings.Contains(text, "00:00:00.029") {
 			t.Fatal(text)
 		}
 	}
@@ -75,8 +75,15 @@ func TestChapterNumbers(t *testing.T) {
 		}},
 	}}
 	q := Ask(d, false)
-	if len(q.Marks) != 2 || q.Marks[0].Number != 2 || q.Marks[1].Number != 1 {
+	if len(q.Marks) != 2 || q.Marks[0].Number != 2 || q.Marks[1].Number != 1 || q.Marks[1].Duration != "00:00:20.000" || q.Marks[0].Duration != "" {
 		t.Fatal(q)
+	}
+	if !q.Offers("all") || !strings.Contains(q.Text(), "Check this chapter") || strings.Contains(q.Text(), "00:00:00.000") {
+		t.Fatal(q.Text())
+	}
+	full := Ask(d, true)
+	if !full.Offers("differences") || !strings.Contains(full.Text(), "Other chapters") || !strings.Contains(full.Text(), "00:00:00.000") {
+		t.Fatal(full.Text())
 	}
 	s := &chapterSink{}
 	for _, a := range []Answer{{Action: "move", Mark: 2, Value: "00:00:21.500"}, {Action: "rename", Mark: 2, Value: "Introduction"}} {

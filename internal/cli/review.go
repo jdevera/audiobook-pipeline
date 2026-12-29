@@ -26,7 +26,7 @@ func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
 	var output string
 	cmd := &cobra.Command{Use: "review [BOOK]", Short: "Review books that need a decision", Args: cobra.MaximumNArgs(1)}
 	flags := cmd.Flags()
-	flags.BoolVar(&all, "all", false, "show all fields")
+	flags.BoolVar(&all, "all", false, "show all fields or all chapters")
 	flags.BoolVar(&asJSON, "json", false, "print the question and choices as JSON")
 	flags.StringVar(&answer.Action, "action", "", "answer one question without prompting")
 	flags.StringVar(&answer.Field, "field", "", "field to correct")
@@ -89,7 +89,7 @@ func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(q)
 			}
 			if answer.Action == "" {
-				return printQuestion(cmd.OutOrStdout(), q)
+				return printQuestion(cmd.OutOrStdout(), q, display{})
 			}
 			return applyAnswer(ctx, s, d, answer, output, cmd.OutOrStdout())
 		}
@@ -107,12 +107,23 @@ func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
 	return cmd
 }
 
-func printQuestion(out io.Writer, q review.Question) error {
-	var choices []string
+func printQuestion(out io.Writer, q review.Question, style display) error {
+	var menu strings.Builder
+	column := 0
 	for _, c := range q.Choices {
-		choices = append(choices, fmt.Sprintf("[%s] %s", c.Key, c.Label))
+		width := 4 + len(c.Label)
+		if column > 0 && style.width > 0 && column+3+width > style.width {
+			menu.WriteByte('\n')
+			column = 0
+		}
+		if column > 0 {
+			menu.WriteString("   ")
+			column += 3
+		}
+		menu.WriteString(style.key("["+c.Key+"]") + " " + c.Label)
+		column += width
 	}
-	_, err := fmt.Fprintf(out, "%s\n%s\n", q.Text(), strings.Join(choices, "   "))
+	_, err := fmt.Fprintf(out, "%s\n\n%s\n%s\n", style.heading(q.Question), q.Body(), menu.String())
 	return err
 }
 

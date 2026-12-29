@@ -57,9 +57,10 @@ func (t *reviewTerminal) prompt(label string) (string, error) {
 }
 
 func (t *reviewTerminal) review(ctx context.Context, s service.Service, r *pipeline.Runner, d service.Detail, all bool) error {
+	style := terminalDisplay(t.out)
 	for {
 		q := review.Ask(d, all)
-		if err := printQuestion(t.out, q); err != nil {
+		if err := printQuestion(t.out, q, style); err != nil {
 			return err
 		}
 		action, err := t.key(q)
@@ -91,12 +92,12 @@ func (t *reviewTerminal) review(ctx context.Context, s service.Service, r *pipel
 			if errors.As(err, &refused) && refused.Code == "internal" {
 				return err
 			}
-			if _, err = fmt.Fprintln(t.out, err); err != nil {
+			if _, err = fmt.Fprintln(t.out, style.warning(err.Error())); err != nil {
 				return err
 			}
 			continue
 		}
-		if _, err = fmt.Fprintln(t.out, "Saved. The book is queued."); err != nil {
+		if _, err = fmt.Fprintln(t.out, style.success("Saved. The book is queued.")); err != nil {
 			return err
 		}
 		switch action {
@@ -150,9 +151,16 @@ func (t *reviewTerminal) answer(ctx context.Context, s service.Service, d servic
 		a.Value, err = t.prompt("Edition number, Audible link or ID")
 	case "play", "rename", "move":
 		var n string
-		n, err = t.prompt("Chapter number")
+		label := "Chapter number"
+		if len(q.Marks) > 0 && q.Marks[0].Doubt != "" && (len(q.Marks) == 1 || q.Marks[1].Doubt == "") {
+			label += fmt.Sprintf(" [%d]", q.Marks[0].Number)
+		}
+		n, err = t.prompt(label)
 		if err != nil {
 			return a, err
+		}
+		if n == "" && label != "Chapter number" {
+			n = strconv.Itoa(q.Marks[0].Number)
 		}
 		a.Mark, err = strconv.Atoi(n)
 		if err != nil {
@@ -204,6 +212,17 @@ func (t *reviewTerminal) edit(ctx context.Context, name, original string) (strin
 }
 
 func (t *reviewTerminal) open(ctx context.Context, s service.Service, d service.Detail, a review.Answer) error {
+	var mark float64
+	if a.Action == "play" {
+		marks := d.Document.FinalChapters.List
+		if a.Mark < 1 || a.Mark > len(marks) {
+			return errors.New("choose a chapter number from the list")
+		}
+		mark = marks[a.Mark-1].Start
+		if _, err := fmt.Fprintf(t.out, "Fetching audio for chapter %d…\n", a.Mark); err != nil {
+			return err
+		}
+	}
 	data, err := preview(ctx, s, d, a)
 	if err != nil {
 		return err
@@ -235,6 +254,9 @@ func (t *reviewTerminal) open(ctx context.Context, s service.Service, d service.
 	}
 	cmd := exec.CommandContext(ctx, program, args...)
 	cmd.Stderr = t.out
+	if a.Action == "play" {
+		return t.play(cmd, mark)
+	}
 	if err = cmd.Run(); err != nil {
 		return err
 	}

@@ -30,11 +30,14 @@ func ParseFile(b []byte) ([]book.Chapter, error) {
 	}
 	return list, nil
 }
+func Timestamp(seconds float64) string {
+	ms := int64(math.Round(seconds * 1000))
+	return fmt.Sprintf("%02d:%02d:%02d.%03d", ms/3600000, ms/60000%60, ms/1000%60, ms%1000)
+}
 func Format(list []book.Chapter) string {
 	var out strings.Builder
 	for _, c := range list {
-		ms := int64(math.Round(c.Start * 1000))
-		fmt.Fprintf(&out, "%02d:%02d:%02d.%03d %s\n", ms/3600000, ms/60000%60, ms/1000%60, ms%1000, c.Title)
+		fmt.Fprintf(&out, "%s %s\n", Timestamp(c.Start), c.Title)
 	}
 	return out.String()
 }

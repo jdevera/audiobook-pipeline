@@ -31,7 +31,9 @@
 
 ### Review
 
-Run `abp review` in a terminal. Press a key to answer or skip. For a match, press `a` to see all fields or return to the differences. For chapters, use the number printed beside the mark, even when doubtful marks appear first. The editor uses `EDITOR` or `vi`. Playback uses `afplay` on macOS and `ffplay` on Linux. A remote server sends only the short audio clip.
+Run `abp review` in a terminal. Press a key to answer or skip. For a match, press `a` to see all fields or return to the differences. For chapters, the screen shows the marks that need checking first. Press `a` to see the rest. Each row gives the start and duration. Pressing `y` accepts the whole list. The editor uses `EDITOR` or `vi`.
+
+Press `p` and enter a chapter number to hear the audio around its mark. If only one chapter needs checking, press Enter to choose it. The clip starts up to three seconds before the mark and lasts up to eight seconds. A remote server sends just the clip. Playback uses `afplay` on macOS and `ffplay` on Linux. The timer estimates the position from when the player starts.
 
 With no terminal or with `--json`, review prints one question and its choices. To answer without a prompt, give the book and the action explicitly. A saved answer queues the book. Run `abp work` for a local queue, or let `abp serve` process it.
 
