@@ -17,10 +17,9 @@ import (
 )
 
 type Stage struct {
-	Tools   media.Tools
-	Limits  Limits
-	encoder string
-	encode  func(context.Context, []string, string, media.Target, func(media.Progress)) ([]float64, []media.Decoding, error)
+	Tools  media.Tools
+	Limits Limits
+	encode func(context.Context, []string, string, media.Target, func(media.Progress)) ([]float64, []media.Decoding, error)
 }
 
 func (Stage) Number() book.Stage { return book.Transform }
@@ -123,12 +122,9 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 	case "copy":
 		starts, total, err = s.Tools.JoinCopyMeasured(ctx, paths, tmp, report)
 	case "encode":
-		plan.Target.Encoder = s.encoder
-		if plan.Target.Encoder == "" {
-			plan.Target.Encoder, err = s.Tools.PickEncoder(ctx)
-			if err != nil {
-				return book.Result{}, err
-			}
+		plan.Target.Encoder, err = s.Tools.PickEncoder(ctx)
+		if err != nil {
+			return book.Result{}, err
 		}
 		encode := s.encode
 		if encode == nil {

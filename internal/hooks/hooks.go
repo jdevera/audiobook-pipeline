@@ -54,6 +54,18 @@ func (h Runner) programs(s book.Stage, when string) ([]string, error) {
 	return paths, nil
 }
 
+func (h Runner) HasPrograms(stages ...book.Stage) (bool, error) {
+	for _, stage := range stages {
+		for _, when := range []string{"before", "after"} {
+			paths, err := h.programs(stage, when)
+			if err != nil || len(paths) > 0 {
+				return len(paths) > 0, err
+			}
+		}
+	}
+	return false, nil
+}
+
 func (h Runner) Run(ctx context.Context, dir string, s book.Stage, when string, note func(string)) (book.Result, error) {
 	paths, err := h.programs(s, when)
 	if err != nil {

@@ -116,7 +116,7 @@ Flags override environment variables. The database must be on a local disk.
 | ABP_STEREO_MAX | --stereo-max | 128 kbit/s |
 | ABP_MONO_SHARE | --mono-share | 0.90 of playing time |
 
-Set `ABP_WORKERS=2` to let a second book progress while the first is running. Each book runs one phase at a time. Only one conversion can run at once. ABP serializes duplicate checks through Import so the next book sees what the previous one installed.
+Set `ABP_WORKERS=2` to let a second book progress while the first is running. Transform and Gather can overlap within each book. Only one conversion can run at once. While a book waits for the conversion slot, Gather can still download its editions and covers. ABP serializes duplicate checks through Import so the next book sees what the previous one installed.
 
 `ABP_UNFINISHED` lists extra file endings that mark a file as incomplete, such as `.tmp`. `abp add` rejects a source with incomplete files, and the inbox waits until they are gone.
 

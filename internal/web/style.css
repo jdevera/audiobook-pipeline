@@ -63,7 +63,18 @@ small{display:block;margin-top:4px}
 .pipeline>h2{margin-bottom:20px}
 .pipeline .flex{margin-bottom:20px}
 .pipeline .flex h2{margin-bottom:0}
-.rail{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
+.rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:start}
+.rail>.phase{margin-top:50px}
+.fork{position:relative;display:grid;grid-template-rows:100px 100px}
+.fork:before,.fork:after{content:"";position:absolute;top:17px;height:100px;width:2px;background:#c9d2d7}
+.fork:before{left:0}
+.fork:after{right:0}
+.fork .phase:first-child:before,.fork .phase:last-child:after{display:block}
+.fork:has(.phase.passed,.phase.current):before,.fork:has(.passed + .passed):after{background:var(--green)}
+.liveBranches{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0 18px}
+.liveBranches a{display:grid;gap:4px;padding:12px 16px;border-left:3px solid var(--blue);background:#edf3fa;color:var(--blue);font-size:14px}
+.liveBranches span{color:var(--muted)}
+.row small{white-space:pre-line}
 .phase{position:relative;text-align:center;display:flex;align-items:center;flex-direction:column;gap:7px;font-weight:550;font-size:14px;min-width:0}
 .phase:before,.phase:after{content:"";height:2px;background:#c9d2d7;position:absolute;top:17px;width:50%;z-index:0}
 .phase:before{left:0}
@@ -263,7 +274,12 @@ main{padding:18px 0 calc(94px + env(safe-area-inset-bottom))}
 .menu .selected{color:var(--blue)}
 .menu .review small{color:var(--warn)}
 
-.rail{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:0;margin:0 -4px 18px}
+.rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0;margin:0 -4px 18px}
+.rail>.phase{margin-top:24px}
+.rail .fork{grid-template-rows:44px 44px;gap:4px}
+.rail .fork:before,.rail .fork:after{top:21px;height:48px}
+.rail .fork .phase:first-child:before,.rail .fork .phase:last-child:after{display:block}
+.liveBranches{grid-template-columns:1fr;gap:8px}
 
 .rail .phase{display:flex;justify-content:center;align-items:center;height:44px;min-width:0}
 
@@ -540,6 +556,7 @@ h1{font-weight:500}
 .phase .node{flex-shrink:0}
 .phase .name{overflow-wrap:normal}
 .phase small{white-space:nowrap}
+.fork .phase small{white-space:normal;text-wrap:balance}
 .phase.current.review .node{background:var(--warn)}
 .phase.current.review{color:var(--warn)}
 .duration{font-size:14px;color:var(--muted)}

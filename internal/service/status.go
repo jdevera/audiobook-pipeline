@@ -39,7 +39,11 @@ func Overview(ctx context.Context, s Service) (Status, error) {
 
 func (item Summary) StatusItem() StatusItem {
 	b := item.Book
-	return StatusItem{ID: b.ID, Title: item.Title, State: b.Status, Stage: b.Stage.Label(), LastLine: item.LastLine, Progress: item.Progress}
+	stage := b.Stage.Label()
+	if len(item.Live) > 1 {
+		stage = "TRANSFORM + GATHER"
+	}
+	return StatusItem{ID: b.ID, Title: item.Title, State: b.Status, Stage: stage, LastLine: item.LastLine, Progress: item.Progress}
 }
 
 func GroupStatus(books []Summary, active bool) Status {

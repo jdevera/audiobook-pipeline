@@ -33,6 +33,7 @@ func duration(seconds float64) string {
 
 type phase struct {
 	Name, Key, State, Class, Time string
+	Progress                      string
 	Number                        int
 	Selected                      bool
 }
@@ -79,7 +80,11 @@ func (d *data) pipeline() {
 				d.Passed++
 			}
 		}
-		if n == b.Stage && b.Status != book.Imported && b.Status != book.Finished && b.Status != book.Replaced {
+		p.Progress = d.Detail.Live[n]
+		if p.Progress != "" && p.Class == "passed" {
+			d.Passed--
+		}
+		if p.Progress != "" || n == b.Stage && b.Status != book.Imported && b.Status != book.Finished && b.Status != book.Replaced {
 			p.Class = "current"
 			switch b.Status {
 			case book.NeedsApproval:
@@ -87,6 +92,9 @@ func (d *data) pipeline() {
 				p.Class += " review"
 			case book.Running:
 				p.State = "Running"
+				if strings.Contains(p.Progress, "waiting for conversion slot") {
+					p.State = "Waiting for encoder"
+				}
 			case book.Failed:
 				p.State = "Failed"
 				p.Class += " failed"
@@ -135,6 +143,12 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 	}
 	mux.HandleFunc("GET /books/{id}/cover", func(w http.ResponseWriter, r *http.Request) {
 		raw, err := s.Cover(r.Context(), r.PathValue("id"))
+		if e, ok := err.(*service.Error); ok && e.Code == "not_found" && e.Message == "no cover" {
+			w.Header().Set("Content-Type", "image/svg+xml")
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 70"><rect width="70" height="70" fill="#e5ecee"/><text x="35" y="41" fill="#253f53" font-family="Georgia,serif" font-size="21" text-anchor="middle">abp</text></svg>`))
+			return
+		}
 		serveImage(w, raw, err)
 	})
 	mux.HandleFunc("GET /books/{id}/covers/{index}", func(w http.ResponseWriter, r *http.Request) {

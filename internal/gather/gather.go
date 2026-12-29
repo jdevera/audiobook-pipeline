@@ -31,15 +31,18 @@ func (s Stage) Inputs(d *book.Document) string {
 		Duration       float64
 		Stores         []string
 		Edition, Query string
-	}{10, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, d.Corrections["edition"].Value, d.Corrections["query"].Value})
+	}{11, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, d.Corrections["edition"].Value, d.Corrections["query"].Value})
 	return string(b)
 }
 
 func duration(d *book.Document) float64 {
-	if d.Audio != nil {
-		return d.Audio.Duration
+	var total float64
+	for _, file := range d.Source.Files {
+		if file.Ignored == "" {
+			total += file.Duration
+		}
 	}
-	return 0
+	return total
 }
 
 var bracket = regexp.MustCompile(`(?i)\s*(?:\[[^]]+\]|\((?:unabridged|abridged|audiobook|mp3|m4b|m4a|[^)]*(?:book|volume|vol\.?|part|libro|series)\s*\d+[^)]*)\)|\.(?:mp3|m4b|m4a)$)`)
@@ -78,6 +81,10 @@ func queries(d *book.Document) ([]string, string) {
 	return titles, strings.TrimSpace(author)
 }
 func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+	return s.RunWithProgress(ctx, dir, d, approved, note, nil)
+}
+
+func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document, approved bool, note, live func(string)) (book.Result, error) {
 	client := s.Client
 	if client == nil {
 		client = &audible.Client{}
@@ -155,6 +162,9 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	}
 	for _, store := range ordered {
 		var items []book.Edition
+		if live != nil {
+			live(fmt.Sprintf("searching Audible %s · %d editions found", store, len(editions)))
+		}
 		for _, by := range []string{author, ""} {
 			for _, name := range titles {
 				var err error
@@ -181,6 +191,9 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 		if editions[i].FoundBy == "search" && searches >= 5 {
 			continue
 		}
+		if live != nil {
+			live(fmt.Sprintf("checking edition %s · %d found", editions[i].ASIN, len(editions)))
+		}
 		err := client.Enrich(ctx, &editions[i])
 		if errors.Is(err, audible.ErrNotBook) {
 			ignored[i] = true
@@ -192,6 +205,9 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 		if editions[i].FoundBy == "search" {
 			searches++
 		}
+	}
+	if live != nil {
+		live("downloading covers")
 	}
 	count, err := covers(ctx, client, dir, editions, order, ignored, note)
 	if err != nil {
@@ -210,12 +226,14 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	return book.Result{Outcome: book.Done, Message: message}, nil
 }
 func ranked(d *book.Document, editions []book.Edition) []int {
+	source := *d
+	source.Audio = &book.Audio{Duration: duration(d)}
 	var order []int
 	for i := range editions {
 		order = append(order, i)
 	}
 	rank := func(e book.Edition) int {
-		points, _ := match.Score(d, e)
+		points, _ := match.Score(&source, e)
 		if e.FoundBy == "asked" {
 			return 100
 		}

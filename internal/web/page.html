@@ -24,13 +24,14 @@
 <div class="tabs"><a href="?tab=pipeline" {{if eq .Tab "pipeline"}}class="active"{{end}}>Pipeline</a><a href="?tab=details" {{if eq .Tab "details"}}class="active"{{end}}>Details</a><a href="?tab=activity" {{if eq .Tab "activity"}}class="active"{{end}}>Activity</a><a href="?tab=files" {{if eq .Tab "files"}}class="active"{{end}}>Saved files</a></div>
 {{if eq .Tab "pipeline"}}
 <div class="pipeline"><div class="flex spread"><h2>Book pipeline</h2><details class="phaseMenu"><summary>All phases</summary><div class="menu">{{range .Phases}}<a href="?phase={{.Key}}" class="{{.Class}}">{{.Name}}<small>{{.State}} {{.Time}}</small></a>{{end}}</div></details><span class="steptext">{{.Passed}} of 9 phases passed</span></div>
-<div class="rail">{{range .Phases}}<a href="?phase={{.Key}}" class="phase {{.Class}} {{if .Selected}}selected{{end}}" aria-label="{{.Name}} · {{.State}} {{.Time}}"><span class="node">{{if eq .Class "passed"}}<i class="check"></i>{{else}}{{.Number}}{{end}}</span><span class="name">{{.Name}}</span><small>{{if and .Time (eq .State "Passed")}}{{.Time}}{{else}}{{.State}}{{end}}</small></a>{{end}}</div></div>
+<div class="rail">{{range .Phases}}{{if eq .Key "transform"}}<div class="fork">{{end}}<a href="?phase={{.Key}}" class="phase {{.Class}} {{if .Selected}}selected{{end}}" aria-label="{{.Name}} · {{.State}} {{.Time}}"><span class="node">{{if eq .Class "passed"}}<i class="check"></i>{{else}}{{.Number}}{{end}}</span><span class="name">{{.Name}}</span><small>{{if and .Time (eq .State "Passed")}}{{.Time}}{{else}}{{.State}}{{end}}</small></a>{{if eq .Key "gather"}}</div>{{end}}{{end}}</div>
+{{if gt (len $d.Live) 1}}<div class="liveBranches">{{range .Phases}}{{if .Progress}}<a href="?phase={{.Key}}"><strong>{{.Name}}</strong><span>{{.Progress}}</span></a>{{end}}{{end}}</div>{{end}}</div>
 {{range .Phases}}{{if .Selected}}
 <section class="panel"><div class="paneltop"><h2>{{.Name}}</h2><span class="tag {{if eq .State "Passed"}}green{{else if eq .State "Needs you"}}warn{{else}}blue{{end}}">{{.State}}{{if .Time}} · {{.Time}}{{end}}</span></div>
 {{if and $.Question.Question (eq .Key $.Current)}}<div class="notice"><span><strong>{{$.Question.Question}}</strong>{{range $.Question.Marks}}{{if .Doubt}}<br>{{.Number}} · {{.Title}}<br>{{.Doubt}}{{end}}{{end}}</span><a class="btn primary" href="?tab=review">Review {{.Name}}</a></div>{{end}}
 <div class="columns"><div><h3>What changed</h3>
 {{if index $.Files.Record.Stages .Key}}<a class="link" href="?tab=files&amp;file=pipeline&amp;phase={{.Key}}{{with $.Files.Run}}&amp;run={{.}}{{end}}">pipeline.json · {{.Name}}</a>{{end}}
-{{if eq .Key $.Current}}{{with $d.Progress}}<p class="blue">{{.}}</p>{{end}}{{end}}
+{{if eq (len $d.Live) 1}}{{with .Progress}}<p class="blue">{{.}}</p>{{end}}{{end}}
 {{with index $.Files.Record.Stages .Key}}<p>{{.Summary}}</p>{{if .Decision}}<p>{{.Decision}}</p>{{end}}{{else}}<p>{{.State}}</p>{{end}}
 <div id="stageData"></div></div>
 <div><h3>What happened</h3><div id="stageEvents"></div><a class="link" href="?tab=activity">Full log</a></div></div></section>

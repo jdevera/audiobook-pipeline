@@ -17,14 +17,16 @@ type Summary struct {
 	Title    string
 	Book     book.Book
 	LastLine string
-	Progress string `json:",omitempty"`
+	Progress string                `json:",omitempty"`
+	Live     map[book.Stage]string `json:",omitempty"`
 }
 type Detail struct {
 	Book        book.Book
 	Document    *book.Document
 	Events      []journal.Event
-	Differences []book.Difference `json:"differences,omitempty"`
-	Progress    string            `json:",omitempty"`
+	Differences []book.Difference     `json:"differences,omitempty"`
+	Progress    string                `json:",omitempty"`
+	Live        map[book.Stage]string `json:",omitempty"`
 }
 
 func (d Detail) Title() string {

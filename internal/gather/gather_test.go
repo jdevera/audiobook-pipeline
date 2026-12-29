@@ -17,6 +17,16 @@ import (
 
 type transport func(*http.Request) (*http.Response, error)
 
+func TestRankByPlayableDuration(t *testing.T) {
+	d := &book.Document{TitleGuess: "Spin", Source: book.Source{Files: []book.SourceFile{{Duration: 300}, {Duration: 300}, {Duration: 600, Ignored: "duplicate"}}}}
+	editions := []book.Edition{{Title: "Spin", Minutes: 20}, {Title: "Spin", Minutes: 10}}
+	key := (Stage{}).Inputs(d)
+	d.Audio = &book.Audio{Duration: 1200}
+	if ranked(d, editions)[0] != 1 || (Stage{}).Inputs(d) != key {
+		t.Fatal("ranking should depend on playable source tracks")
+	}
+}
+
 func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 func TestGatherStage(t *testing.T) {
 	var calls []string

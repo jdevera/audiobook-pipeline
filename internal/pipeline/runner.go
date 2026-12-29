@@ -34,7 +34,7 @@ type Runner struct {
 	Wake        chan struct{}
 	Hooks       hooks.Runner
 	Workers     int
-	conversion  sync.Mutex
+	conversion  chan struct{}
 	library     sync.Mutex
 }
 
@@ -60,6 +60,7 @@ func (r *Runner) lock(run func() error) error {
 	if err = unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil { // #nosec G115 -- A file descriptor fits in int.
 		return errors.Join(fmt.Errorf("another worker is running: %w", err), f.Close())
 	}
+	r.conversion = make(chan struct{}, 1)
 	return errors.Join(run(), f.Close())
 }
 func (r *Runner) Work(ctx context.Context, once bool) error {
@@ -172,7 +173,7 @@ func (r *Runner) record(ctx context.Context, b book.Book, expected book.Status, 
 	if err := r.Store.Transition(ctx, b, expected, e, 0); err != nil {
 		return err
 	}
-	if kind != "started" || b.Stage == book.Transform || b.Stage == book.ChaptersStage || b.Stage == book.Embed || b.Stage == book.Publish {
+	if kind != "started" || b.Stage == book.Transform || b.Stage == book.Gather || b.Stage == book.ChaptersStage || b.Stage == book.Embed || b.Stage == book.Publish {
 		appendLog(b.WorkDir, e)
 	}
 	if b.Status == book.Changing || b.Status == book.Queued {
@@ -227,7 +228,9 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 		case "approved":
 			approved = e.Stage
 		case "done", "NEEDS YOU", "failed", "resumed":
-			approved = 0
+			if e.Stage == approved {
+				approved = 0
+			}
 		}
 	}
 	pending, err := r.Store.Pending(ctx, b.ID)
@@ -265,7 +268,8 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 			r.library.Unlock()
 		}
 	}()
-	for i, stage := range r.Stages {
+	for i := 0; i < len(r.Stages); i++ {
+		stage := r.Stages[i]
 		if stage.Number() == book.Publish && libraryLocked {
 			r.library.Unlock()
 			libraryLocked = false
@@ -309,26 +313,47 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 			}
 		}
 		key := stage.Inputs(d)
+		if number == book.Transform && i+1 < len(r.Stages) && r.Stages[i+1].Number() == book.Gather &&
+			approved == 0 && b.PauseAfter != book.Transform && b.PauseAfter != book.Gather {
+			gather := r.Stages[i+1]
+			gatherKey := gather.Inputs(d)
+			if inputs[number] != key && inputs[book.Gather] != gatherKey {
+				hooked, err := r.Hooks.HasPrograms(book.Transform, book.Gather)
+				if err != nil {
+					return err
+				}
+				if !hooked {
+					branches := [2]branch{
+						{stage: stage, key: key, doc: *d},
+						{stage: gather, key: gatherKey, doc: *d},
+					}
+					b, err = r.fork(ctx, b, d, branches, i+2 == len(r.Stages))
+					if err != nil || b.Status != book.Queued {
+						return err
+					}
+					changed = true
+					i++
+					continue
+				}
+			}
+		}
 		if prev, ok := inputs[number]; ok {
 			same := prev == key
-			if same && (!changed || strings.HasPrefix(key, `{"Rules":`)) {
+			if same && (!changed || number == book.Gather || strings.HasPrefix(key, `{"Rules":`)) {
 				continue
 			}
 			if err = r.Store.ForgetStage(ctx, b.ID, number); err != nil {
 				return err
 			}
-			approved = 0
+			if approved == number {
+				approved = 0
+			}
 		}
 		changed = true
 		expected := b.Status
-		var start string
-		if s, ok := stage.(interface {
-			Start(context.Context, *book.Document, bool) (string, error)
-		}); ok {
-			start, err = s.Start(ctx, d, approved == number)
-			if err != nil {
-				return err
-			}
+		start, err := startMessage(ctx, stage, d, approved == number)
+		if err != nil {
+			return err
 		}
 		b.Stage = number
 		b.Status = book.Running
@@ -356,7 +381,7 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 		if err == nil && result.Outcome != book.NeedsYou {
 			running := b
 			running.WorkDir = work
-			result, err = r.runStage(ctx, running, stage, d, approved == number, func(msg string) {
+			result, err = r.runStage(ctx, running, stage, d, approved == number, false, func(msg string) {
 				if noteErr == nil {
 					noteErr = r.record(ctx, b, book.Running, r.Actor, "note", msg)
 				}
@@ -416,14 +441,16 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 	b.Status = book.Finished
 	return r.record(ctx, b, expected, r.Actor, "done", "already up to date")
 }
-func (r *Runner) runStage(ctx context.Context, b book.Book, stage Stage, d *book.Document, approved bool, note func(string)) (book.Result, error) {
-	if stage.Number() == book.Transform {
-		r.conversion.Lock()
-		defer r.conversion.Unlock()
-		if err := ctx.Err(); err != nil {
-			return book.Result{}, err
-		}
+func startMessage(ctx context.Context, stage Stage, d *book.Document, approved bool) (string, error) {
+	if s, ok := stage.(interface {
+		Start(context.Context, *book.Document, bool) (string, error)
+	}); ok {
+		return s.Start(ctx, d, approved)
 	}
+	return "", nil
+}
+
+func (r *Runner) runStage(ctx context.Context, b book.Book, stage Stage, d *book.Document, approved, parallel bool, note func(string)) (book.Result, error) {
 	child, cancel := context.WithCancel(ctx)
 	defer cancel()
 	done := make(chan error, 1)
@@ -445,13 +472,41 @@ func (r *Runner) runStage(ctx context.Context, b book.Book, stage Stage, d *book
 			}
 		}
 	}()
-	result, err := r.withHooks(child, b.WorkDir, stage, d, approved, note)
+	run := func() (book.Result, error) {
+		if stage.Number() == book.Transform {
+			if err := r.acquireConversion(child, b.ID); err != nil {
+				return book.Result{}, err
+			}
+			defer func() { <-r.conversion }()
+			if err := r.Store.SetProgress(child, b.ID, book.Transform, "preparing audio"); err != nil {
+				return book.Result{}, err
+			}
+		}
+		return r.withHooks(child, b.WorkDir, stage, d, approved, parallel, note)
+	}
+	result, err := run()
 	cancel()
 	monitorErr := <-done
 	if monitorErr != nil && !errors.Is(monitorErr, context.Canceled) {
 		return result, monitorErr
 	}
 	return result, err
+}
+func (r *Runner) acquireConversion(ctx context.Context, id string) error {
+	select {
+	case r.conversion <- struct{}{}:
+		return nil
+	default:
+	}
+	if err := r.Store.SetProgress(ctx, id, book.Transform, "waiting for conversion slot"); err != nil {
+		return err
+	}
+	select {
+	case r.conversion <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 func appendLog(dir string, e journal.Event) {
 	if err := journal.Append(filepath.Join(dir, "pipeline.log"), e); err != nil {

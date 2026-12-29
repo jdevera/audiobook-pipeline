@@ -10,8 +10,7 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 )
 
-func (s *Stage) Start(ctx context.Context, d *book.Document, approved bool) (string, error) {
-	s.encoder = ""
+func (s Stage) Start(ctx context.Context, d *book.Document, approved bool) (string, error) {
 	if approved && d.Audio != nil && d.Audio.File == "book.m4b.partial" && d.Chapters != nil {
 		return "accepting the checked M4B", nil
 	}
@@ -31,7 +30,6 @@ func (s *Stage) Start(ctx context.Context, d *book.Document, approved bool) (str
 	if err != nil {
 		return "", err
 	}
-	s.encoder = encoder
 	layout, comparison := "mono", "at least"
 	if plan.Target.Channels == 2 {
 		layout, comparison = "stereo", "below"

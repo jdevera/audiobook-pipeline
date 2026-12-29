@@ -64,12 +64,23 @@ func TestTransformProgress(t *testing.T) {
 	if err = db.SetProgress(t.Context(), b.ID, b.Stage, "track 7/45"); err != nil {
 		t.Fatal(err)
 	}
+	if err = db.AddEvent(t.Context(), b.ID, journal.Event{Stage: book.Gather, Kind: "started", At: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.SetProgress(t.Context(), b.ID, book.Gather, "checking 2 of 5 editions"); err != nil {
+		t.Fatal(err)
+	}
 	for _, path := range []string{"/", "/books/" + b.ID} {
 		w := httptest.NewRecorder()
 		Handler(s).ServeHTTP(w, httptest.NewRequest("GET", path, nil))
-		if !strings.Contains(w.Body.String(), "track 7/45") || path == "/" && !strings.Contains(w.Body.String(), "Worker stopped") {
+		if !strings.Contains(w.Body.String(), "track 7/45") || !strings.Contains(w.Body.String(), "checking 2 of 5 editions") || path == "/" && !strings.Contains(w.Body.String(), "Worker stopped") {
 			t.Fatal(path, w.Body.String())
 		}
+	}
+	w := httptest.NewRecorder()
+	Handler(s).ServeHTTP(w, httptest.NewRequest("GET", "/books/"+b.ID+"/cover", nil))
+	if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), "image/") {
+		t.Fatal(w.Code)
 	}
 }
 func TestActivePage(t *testing.T) {

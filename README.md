@@ -19,8 +19,8 @@ Log for a 45-track book, shortened:
 
 ```text
 010 INTAKE     done       45 MP3s, 3.1 h, no chapters, cover found
-020 TRANSFORM  done       joined 45 MP3s, 64k mono, 45 file marks
 030 GATHER     done       7 editions, 5 covers
+020 TRANSFORM  done       joined 45 MP3s, 64k mono, 45 file marks
 040 MATCH      NEEDS YOU  these fit equally well: uk (Penguin, 2022), es (Penguin, 2022)
 040 MATCH      approved
 050 CHAPTERS   NEEDS YOU  45 chapters, 44 moved, 0 doubts
@@ -30,7 +30,7 @@ Log for a 45-track book, shortened:
 080 IMPORT     done       imported KC Davis/2022 - How to Keep House While Drowning
 ```
 
-By default a book stops twice for your approval: once for the edition, details and cover, and once for the chapters. Each proposal lists its doubts, such as a length that differs from the edition or a heading that wasn't heard. You can correct any field before approving, or after the book is in the library.
+Transform and Gather run together after Intake. Match starts when both finish. By default a book stops twice for your approval: once for the edition, details and cover, and once for the chapters. Each proposal lists its doubts, such as a length that differs from the edition or a heading that wasn't heard. You can correct any field before approving, or after the book is in the library.
 
 To place chapters, `abp` listens for the spoken headings. Speech recognition runs locally, with a model of about 670 MB that is downloaded the first time a book needs it. Listening is optional.
 

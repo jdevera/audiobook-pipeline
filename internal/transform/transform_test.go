@@ -64,7 +64,11 @@ func TestStartMessage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, part := range []string{"2 MP3s", "2.8 h", "48–128 kbit/s", "mono and stereo", "M4B", "64 kbit/s mono", "97%", "Long books", s.encoder} {
+	encoder, err := s.Tools.PickEncoder(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{"2 MP3s", "2.8 h", "48–128 kbit/s", "mono and stereo", "M4B", "64 kbit/s mono", "97%", "Long books", encoder} {
 		if !strings.Contains(msg, part) {
 			t.Errorf("missing %q in %q", part, msg)
 		}

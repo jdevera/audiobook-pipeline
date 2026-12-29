@@ -94,8 +94,17 @@ func update(ctx context.Context, q executor, b book.Book) error {
 }
 func (s *Store) UpdateBook(ctx context.Context, b book.Book) error { return update(ctx, s.db, b) }
 func addEvent(ctx context.Context, q executor, id string, e journal.Event) error {
-	if e.Kind == "started" || e.Kind == "rechecking" || e.Kind == "finalizing" || e.Kind == "done" || e.Kind == "failed" || e.Kind == "NEEDS YOU" || e.Kind == "cancelled" {
-		if _, err := q.ExecContext(ctx, "DELETE FROM progress WHERE book_id=?", id); err != nil {
+	switch e.Kind {
+	case "started", "rechecking", "finalizing":
+		if _, err := q.ExecContext(ctx, "INSERT OR REPLACE INTO stage_progress VALUES(?,?,?)", id, e.Stage, e.Line()); err != nil {
+			return err
+		}
+	case "done", "failed", "NEEDS YOU":
+		if _, err := q.ExecContext(ctx, "DELETE FROM stage_progress WHERE book_id=? AND stage=?", id, e.Stage); err != nil {
+			return err
+		}
+	case "cancelled":
+		if _, err := q.ExecContext(ctx, "DELETE FROM stage_progress WHERE book_id=?", id); err != nil {
 			return err
 		}
 	}
@@ -126,7 +135,10 @@ func (s *Store) SaveStage(ctx context.Context, b book.Book, doc *book.Document, 
 	})
 }
 func (s *Store) ForgetFrom(ctx context.Context, id string, from book.Stage) error {
-	_, err := s.db.ExecContext(ctx, "DELETE FROM stage_runs WHERE book_id=? AND stage>=?", id, from)
+	return forgetFrom(ctx, s.db, id, from)
+}
+func forgetFrom(ctx context.Context, q executor, id string, from book.Stage) error {
+	_, err := q.ExecContext(ctx, "DELETE FROM stage_runs WHERE book_id=? AND stage>=? AND NOT (stage=? AND ?=?)", id, from, book.Gather, from, book.Transform)
 	return err
 }
 func (s *Store) StageInputs(ctx context.Context, id string) (map[book.Stage]string, error) {
@@ -303,13 +315,18 @@ func (s *Store) Transition(ctx context.Context, b book.Book, expected book.Statu
 		if err := transition(ctx, tx, b.ID, expected, b.Status, b.Stage, e.At); err != nil {
 			return err
 		}
+		if b.Status == book.Queued {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM stage_progress WHERE book_id=?", b.ID); err != nil {
+				return err
+			}
+		}
 		if forget != 0 {
-			if _, err := tx.ExecContext(ctx, "DELETE FROM stage_runs WHERE book_id=? AND stage>=?", b.ID, forget); err != nil {
+			if err := forgetFrom(ctx, tx, b.ID, forget); err != nil {
 				return err
 			}
 		}
 		if e.Kind == "resumed" {
-			if _, err := tx.ExecContext(ctx, "UPDATE books SET pause_after=0 WHERE id=? AND pause_after<=stage", b.ID); err != nil {
+			if _, err := tx.ExecContext(ctx, "UPDATE books SET pause_after=0 WHERE id=? AND (pause_after<=stage OR (stage=20 AND pause_after=30))", b.ID); err != nil {
 				return err
 			}
 		}
@@ -383,7 +400,11 @@ func (s *Store) Finish(ctx context.Context, b book.Book, doc *book.Document, inp
 	}
 	var status book.Status
 	err = s.transaction(ctx, func(tx *sql.Tx) error {
-		err := tx.QueryRowContext(ctx, "UPDATE books SET document=?,updated_at=?,status=CASE WHEN ?='done' AND pause_after=stage AND stage NOT IN (80,90) THEN 'paused' ELSE ? END WHERE id=? AND status='running' RETURNING status", string(data), stamp(e.At), e.Kind, b.Status, b.ID).Scan(&status)
+		err := tx.QueryRowContext(ctx, `UPDATE books SET document=?,updated_at=?,stage=?,
+			status=CASE WHEN ?='done' AND ? IN ('queued','done') AND pause_after NOT IN (80,90) AND (pause_after=? OR
+			(pause_after IN (20,30) AND ? IN (20,30) AND EXISTS
+			(SELECT 1 FROM stage_runs WHERE book_id=id AND stage=pause_after))) THEN 'paused' ELSE ? END
+			WHERE id=? AND status='running' RETURNING status`, string(data), stamp(e.At), b.Stage, e.Kind, b.Status, b.Stage, b.Stage, b.Status, b.ID).Scan(&status)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrChanged
 		}
@@ -419,19 +440,29 @@ func (s *Store) Status(ctx context.Context, id string) (book.Status, error) {
 }
 func (s *Store) SetProgress(ctx context.Context, id string, stage book.Stage, message string) error {
 	line := journal.Event{At: time.Now(), Stage: stage, Kind: "running", Message: message}.Line()
-	_, err := s.db.ExecContext(ctx, `INSERT INTO progress(book_id,line)
-		SELECT id,? FROM books WHERE id=? AND status=? AND stage=?
-		ON CONFLICT(book_id) DO UPDATE SET line=excluded.line`, line, id, book.Running, stage)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO stage_progress(book_id,stage,line)
+		SELECT id,?,? FROM books WHERE id=? AND status=? AND (stage=? OR EXISTS
+		(SELECT 1 FROM stage_progress WHERE book_id=id AND stage=?))
+		ON CONFLICT(book_id,stage) DO UPDATE SET line=excluded.line`, stage, line, id, book.Running, stage, stage)
 	return err
 }
-func (s *Store) Progress(ctx context.Context, id string) (string, error) {
-	var line string
-	err := s.db.QueryRowContext(ctx, `SELECT line FROM progress JOIN books ON book_id=id
-		WHERE id=? AND status=?`, id, book.Running).Scan(&line)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
+func (s *Store) Progress(ctx context.Context, id string) (map[book.Stage]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT p.stage,p.line FROM stage_progress p JOIN books b ON p.book_id=b.id
+		WHERE b.id=? AND b.status=? AND (p.stage=b.stage OR (b.stage IN (20,30) AND p.stage IN (20,30)))`, id, book.Running)
+	if err != nil {
+		return nil, err
 	}
-	return line, err
+	defer func() { _ = rows.Close() }()
+	lines := map[book.Stage]string{}
+	for rows.Next() {
+		var number book.Stage
+		var line string
+		if err := rows.Scan(&number, &line); err != nil {
+			return nil, err
+		}
+		lines[number] = line
+	}
+	return lines, rows.Err()
 }
 func (s *Store) LastLine(ctx context.Context, id string) (string, error) {
 	var e journal.Event

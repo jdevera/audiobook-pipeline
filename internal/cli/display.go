@@ -53,7 +53,7 @@ func (d display) bookRow(out io.Writer, row service.StatusItem, log bool) error 
 		return err
 	}
 	if row.Progress != "" {
-		if _, err := fmt.Fprintln(out, "  "+row.Progress); err != nil {
+		if _, err := fmt.Fprintln(out, "  "+strings.ReplaceAll(row.Progress, "\n", "\n  ")); err != nil {
 			return err
 		}
 	}

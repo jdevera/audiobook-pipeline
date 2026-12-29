@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/chapters"
@@ -62,9 +63,9 @@ func (l *local) List(ctx context.Context, all bool) ([]Summary, error) {
 		if err != nil {
 			return nil, translate(err, "internal")
 		}
-		var progress string
+		var live map[book.Stage]string
 		if b.Status == book.Running {
-			progress, err = l.r.Store.Progress(ctx, b.ID)
+			live, err = l.r.Store.Progress(ctx, b.ID)
 			if err != nil {
 				return nil, translate(err, "internal")
 			}
@@ -73,9 +74,18 @@ func (l *local) List(ctx context.Context, all bool) ([]Summary, error) {
 		if err != nil {
 			return nil, translate(err, "internal")
 		}
-		out = append(out, Summary{Book: b, Title: title, LastLine: line, Progress: progress})
+		out = append(out, Summary{Book: b, Title: title, LastLine: line, Progress: progressText(live), Live: live})
 	}
 	return out, nil
+}
+func progressText(live map[book.Stage]string) string {
+	var lines []string
+	for n := book.Intake; n <= book.Publish; n += 10 {
+		if line := live[n]; line != "" {
+			lines = append(lines, line)
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 func (l *local) Show(ctx context.Context, ref string) (Detail, error) {
 	b, err := l.Resolve(ctx, ref)
@@ -94,7 +104,8 @@ func (l *local) Show(ctx context.Context, ref string) (Detail, error) {
 		}
 	}
 	if b.Status == book.Running {
-		d.Progress, err = l.r.Store.Progress(ctx, b.ID)
+		d.Live, err = l.r.Store.Progress(ctx, b.ID)
+		d.Progress = progressText(d.Live)
 		if err != nil {
 			return d, translate(err, "internal")
 		}

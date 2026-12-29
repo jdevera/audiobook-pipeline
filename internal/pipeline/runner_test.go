@@ -158,6 +158,25 @@ func TestSingleConversionAndLibraryAccess(t *testing.T) {
 				t.Fatal("overlapping stages")
 			case <-time.After(100 * time.Millisecond):
 			}
+			if number == book.Transform {
+				books, err := r.Store.ListBooks(ctx, false)
+				if err != nil {
+					t.Fatal(err)
+				}
+				waiting := 0
+				for _, b := range books {
+					line, err := r.Store.Progress(ctx, b.ID)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if strings.Contains(line[book.Transform], "waiting for conversion slot") {
+						waiting++
+					}
+				}
+				if waiting != 1 {
+					t.Fatal("expected one book waiting for conversion")
+				}
+			}
 			close(probe.release)
 			if err := <-done; err != nil {
 				t.Fatal(err)

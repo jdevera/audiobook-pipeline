@@ -29,7 +29,7 @@ func owned(d *book.Document, n book.Stage) string {
 	data, _ := json.Marshal(value)
 	return string(data)
 }
-func (r *Runner) withHooks(ctx context.Context, dir string, stage Stage, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+func (r *Runner) withHooks(ctx context.Context, dir string, stage Stage, d *book.Document, approved, parallel bool, note func(string)) (book.Result, error) {
 	run := func() (book.Result, error) {
 		if live, ok := stage.(interface {
 			RunWithProgress(context.Context, string, *book.Document, bool, func(string), func(string)) (book.Result, error)
@@ -42,7 +42,7 @@ func (r *Runner) withHooks(ctx context.Context, dir string, stage Stage, d *book
 		}
 		return stage.Run(ctx, dir, d, approved, note)
 	}
-	if r.Hooks.Dir == "" {
+	if r.Hooks.Dir == "" || parallel {
 		return run()
 	}
 	path := filepath.Join(dir, "pipeline.json")
