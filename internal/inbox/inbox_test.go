@@ -48,6 +48,7 @@ func books(t *testing.T, r *pipeline.Runner, n int) []book.Book {
 }
 func TestWaitsUntilQuiet(t *testing.T) {
 	i, r, scan := setup(t)
+	i.Quiet = 10 * time.Second
 	dir := i.Dir + "/book"
 	os.Mkdir(dir, 0777)
 	p := dir + "/a.mp3"
@@ -55,10 +56,10 @@ func TestWaitsUntilQuiet(t *testing.T) {
 	os.Chtimes(p, time.Unix(1, 0), time.Unix(1, 0))
 	scan(0)
 	os.WriteFile(dir+"/b.mp3", nil, 0666)
-	scan(50)
-	scan(60)
+	scan(5)
+	scan(10)
 	books(t, r, 0)
-	scan(110)
+	scan(15)
 	books(t, r, 1)
 }
 func TestLeavesAlone(t *testing.T) {

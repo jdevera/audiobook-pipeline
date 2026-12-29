@@ -5,6 +5,15 @@ import (
 	"time"
 )
 
+func TestInboxDefaults(t *testing.T) {
+	t.Setenv("ABP_INBOX_QUIET", "")
+	t.Setenv("ABP_INBOX_POLL", "")
+	cfg, err := serveSettings()
+	if err != nil || cfg.quiet != 10*time.Second || cfg.poll != 5*time.Second {
+		t.Fatal(cfg, err)
+	}
+}
+
 func TestSettings(t *testing.T) {
 	t.Setenv("ABP_INBOX_QUIET", "2s")
 	t.Setenv("ABP_INBOX_POLL", "1s")

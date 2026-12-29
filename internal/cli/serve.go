@@ -30,11 +30,11 @@ type settings struct {
 func serveSettings() (settings, error) {
 	cfg := settings{listen: setting("LISTEN", "127.0.0.1:8080"), pause: setting("PAUSE_AFTER", "")}
 	var err error
-	cfg.poll, err = time.ParseDuration(setting("INBOX_POLL", "10s"))
+	cfg.poll, err = time.ParseDuration(setting("INBOX_POLL", "5s"))
 	if err != nil {
 		return cfg, err
 	}
-	cfg.quiet, err = time.ParseDuration(setting("INBOX_QUIET", "60s"))
+	cfg.quiet, err = time.ParseDuration(setting("INBOX_QUIET", "10s"))
 	if err != nil {
 		return cfg, err
 	}

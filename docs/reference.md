@@ -134,10 +134,12 @@ If the speech program or the model isn't available, the book stops at Chapters w
 
 `abp serve` takes each item in `inbox/` as one book, once nothing in it has changed for `ABP_INBOX_QUIET`. It moves the files, as `abp add --move` does.
 
+If copying a book can pause for more than 10 seconds, copy it into a folder whose name starts with `_` in the inbox. Rename the folder when the copy finishes. ABP ignores names starting with `_` or `.`.
+
 | Environment | Flag | Default |
 |---|---|---|
-| ABP_INBOX_POLL | --inbox-poll | 10s |
-| ABP_INBOX_QUIET | --inbox-quiet | 60s |
+| ABP_INBOX_POLL | --inbox-poll | 5s |
+| ABP_INBOX_QUIET | --inbox-quiet | 10s |
 | ABP_PAUSE_AFTER | --pause-after | no pause |
 | ABP_LISTEN | --listen | 127.0.0.1:8080 |
 | ABP_TOKEN_FILE | --token-file | changes disabled |
