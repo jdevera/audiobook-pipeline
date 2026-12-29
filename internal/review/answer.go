@@ -58,50 +58,98 @@ func (a Answer) Apply(ctx context.Context, s service.Service, d service.Detail) 
 		}
 		return s.Set(ctx, id, a.Field, a.Value)
 	case "move", "rename", "edit":
-		return a.setChapters(ctx, s, d)
+		draft, err := a.ChapterDraft(d)
+		if err != nil {
+			return err
+		}
+		return draft.Apply(ctx, s, d)
 	}
 	return fmt.Errorf("unknown answer %q", a.Action)
 }
 
-func (a Answer) setChapters(ctx context.Context, s service.Service, d service.Detail) error {
+func (a Answer) ChapterDraft(d service.Detail) (ChapterDraft, error) {
+	var draft ChapterDraft
+	if d.Document == nil || !Ask(d, false).Offers(a.Action) {
+		return draft, errors.New("no chapter list to edit")
+	}
 	text := a.Value
-	if a.Action != "edit" {
-		var marks []book.Chapter
+	var marks []book.Chapter
+	if d.Document.FinalChapters != nil {
 		for _, c := range d.Document.FinalChapters.List {
 			marks = append(marks, c.Chapter)
 		}
+	}
+	before := chapters.Format(marks)
+	if a.Action != "edit" {
 		if a.Mark < 1 || a.Mark > len(marks) {
-			return errors.New("choose a chapter number from the list")
+			return draft, errors.New("choose a chapter number from the list")
 		}
 		m := &marks[a.Mark-1]
 		if a.Action == "move" {
 			parsed, err := chapters.ParseFile([]byte(a.Value + " " + m.Title))
 			if err != nil || len(parsed) != 1 {
-				return errors.New("use a time such as 00:01:23.456")
+				return draft, errors.New("use a time such as 00:01:23.456")
 			}
 			m.Start = parsed[0].Start
 		} else {
 			m.Title = strings.TrimSpace(a.Value)
 			if m.Title == "" || strings.ContainsAny(m.Title, "\n\r") {
-				return errors.New("give a chapter title on one line")
+				return draft, errors.New("give a chapter title on one line")
 			}
 		}
 		text = chapters.Format(marks)
 	}
-	list, err := chapters.ParseFile([]byte(text))
+	var duration float64
+	if d.Document.Audio != nil {
+		duration = d.Document.Audio.Duration
+	}
+	list, err := chapters.ValidateList(text, duration)
 	if err != nil {
-		return err
+		return draft, err
 	}
-	if len(list) == 0 || list[0].Start != 0 {
-		return errors.New("the first chapter must start at zero")
+	draft.Text = chapters.Format(list)
+	if before == draft.Text {
+		return draft, errors.New("nothing changed")
 	}
-	for i, m := range list {
-		if i > 0 && m.Start <= list[i-1].Start {
-			return errors.New("each chapter must start after the previous one")
+	draft.Removed = changedLines(before, draft.Text)
+	draft.Added = changedLines(draft.Text, before)
+	return draft, nil
+}
+
+type ChapterDraft struct {
+	Text    string   `json:"-"`
+	Removed []string `json:"removed"`
+	Added   []string `json:"added"`
+}
+
+func changedLines(from, to string) []string {
+	keep := map[string]bool{}
+	for line := range strings.SplitSeq(to, "\n") {
+		keep[line] = true
+	}
+	var changes []string
+	for line := range strings.SplitSeq(from, "\n") {
+		if !keep[line] {
+			changes = append(changes, line)
 		}
-		if d.Document.Audio != nil && m.Start >= d.Document.Audio.Duration {
-			return errors.New("a chapter starts after the end of the book")
-		}
 	}
-	return s.SetChapters(ctx, d.Book.ID, text)
+	return changes
+}
+
+func (draft ChapterDraft) Question() Question {
+	q := Question{Question: "Apply these chapter changes?", Choices: []Choice{{"y", "apply", "Apply and continue"}, {"e", "edit", "Edit again"}, {"d", "discard", "Discard changes"}}}
+	for _, line := range draft.Removed {
+		q.Notes = append(q.Notes, "− "+line)
+	}
+	for _, line := range draft.Added {
+		q.Notes = append(q.Notes, "+ "+line)
+	}
+	return q
+}
+
+func (draft ChapterDraft) Apply(ctx context.Context, s service.Service, d service.Detail) error {
+	if d.Book.Stage == book.ChaptersStage {
+		return s.Set(ctx, d.Book.ID, "approved_chapters", draft.Text)
+	}
+	return s.SetChapters(ctx, d.Book.ID, draft.Text)
 }

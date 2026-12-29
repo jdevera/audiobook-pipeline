@@ -48,8 +48,12 @@ abp review BOOK --action play --mark 3 --output clip.wav
 abp review BOOK --action move --mark 3 --value 00:01:04.387
 abp review BOOK --action rename --mark 3 --value Introduction
 abp review BOOK --action edit --value chapters.txt
+abp review BOOK --action edit --value chapters.txt --preview --json
+abp review BOOK --action edit --value chapters.txt --wait
 abp review BOOK --action order --value order.txt
 ```
+
+Saving a chapter edit in the terminal shows the removed and added lines. Choose whether to apply and continue, edit again or discard the draft. For scripts, `--preview` shows the changes without applying them for `move`, `rename` and `edit`. Add `--json` for the two lists. Without `--preview`, these actions apply and approve the edited chapters. Add `--wait` to a queuing action to process the local book or wait for the remote server to report the next question or final status.
 
 The other answers are `none` for a book outside Audible, `keep` or `replace` for a duplicate, `retry` to try again, and `skip` to leave the book waiting. For `order`, include every playable file once, one path per line.
 

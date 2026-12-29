@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/chapters"
 	"github.com/jdevera/audiobook-pipeline/internal/correct"
 	"github.com/jdevera/audiobook-pipeline/internal/intake"
 	"github.com/jdevera/audiobook-pipeline/internal/journal"
@@ -62,6 +63,25 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 		b.Status = book.Queued
 		return r.record(ctx, b, book.NeedsApproval, actor, "approved", fmt.Sprintf("%s set the order of %d files", actor, len(files)))
 	}
+	confirmed := field == "approved_chapters"
+	if confirmed {
+		if b.Status != book.NeedsApproval || b.Stage != book.ChaptersStage {
+			return errors.New("this book is not waiting for chapter approval")
+		}
+		var duration float64
+		if d.Audio != nil {
+			duration = d.Audio.Duration
+		}
+		marks, err := chapters.ValidateList(value, duration)
+		if err != nil {
+			return err
+		}
+		d.FinalChapters = &book.FinalChapters{Origin: "imported"}
+		for _, mark := range marks {
+			d.FinalChapters.List = append(d.FinalChapters.List, book.FinalChapter{Chapter: mark})
+		}
+		field, value = "chapters", chapters.Format(marks)
+	}
 	old := d.Corrections[field].Value
 	if _, ok := d.Corrections[field]; !ok && field == "title" && d.Details != nil {
 		old = d.Details.Title
@@ -78,6 +98,10 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 	b.Status = book.Queued
 	b.Stage = owner
 	e := journal.Event{At: time.Now(), Stage: owner, Kind: "corrected", Message: msg, Actor: actor}
+	if confirmed {
+		e.Kind = "approved"
+		e.Message = fmt.Sprintf("%s applied and accepted the edited list of %d chapters", actor, len(d.FinalChapters.List))
+	}
 	if err = d.Save(path); err != nil {
 		return err
 	}

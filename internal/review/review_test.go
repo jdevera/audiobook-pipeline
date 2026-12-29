@@ -15,7 +15,10 @@ type chapterSink struct {
 	text string
 }
 
-func (s *chapterSink) SetChapters(_ context.Context, _ string, text string) error {
+func (s *chapterSink) Set(_ context.Context, _, field, text string) error {
+	if field != "approved_chapters" {
+		panic(field)
+	}
 	s.text = text
 	return nil
 }
@@ -66,6 +69,24 @@ func TestSavedLastMark(t *testing.T) {
 		if !strings.Contains(text, "29 ms") || !strings.Contains(text, "may be missing") || strings.Contains(text, "no nearby pause") || !strings.Contains(text, "00:00:00.029") {
 			t.Fatal(text)
 		}
+	}
+}
+func TestChapterDraft(t *testing.T) {
+	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.ChaptersStage, Status: book.NeedsApproval}, Document: &book.Document{
+		Audio: &book.Audio{Duration: 60}, FinalChapters: &book.FinalChapters{List: []book.FinalChapter{
+			{Chapter: book.Chapter{Title: "Opening"}}, {Chapter: book.Chapter{Start: 20, Title: "Two"}}, {Chapter: book.Chapter{Start: 50, Title: "Excerpt"}},
+		}},
+	}}
+	a := Answer{Action: "edit", Value: "00:00:00.000 Opening\n00:00:21.000 Second\n"}
+	draft, err := a.ChapterDraft(d)
+	if err != nil || len(draft.Removed) != 2 || len(draft.Added) != 1 || !strings.Contains(draft.Removed[1], "Excerpt") || !strings.Contains(draft.Added[0], "Second") {
+		t.Fatal(draft, err)
+	}
+	if !draft.Question().Offers("apply") || !draft.Question().Offers("discard") || !draft.Question().Offers("edit") {
+		t.Fatal(draft.Question())
+	}
+	if _, err := (Answer{Action: "rename", Mark: 2, Value: "Two"}).ChapterDraft(d); err == nil {
+		t.Fatal("accepted unchanged draft")
 	}
 }
 func TestChapterNumbers(t *testing.T) {

@@ -76,12 +76,20 @@ func (t *reviewTerminal) review(ctx context.Context, s service.Service, r *pipel
 			continue
 		}
 		a, err := t.answer(ctx, s, d, q, action)
-		if err == nil && (action == "cover" || action == "play") {
+		switch {
+		case err != nil:
+		case action == "cover" || action == "play":
 			err = t.open(ctx, s, d, a)
 			if err == nil {
 				continue
 			}
-		} else if err == nil {
+		case action == "edit" || action == "move" || action == "rename":
+			var applied bool
+			applied, err = t.confirmChapters(ctx, s, d, a)
+			if err == nil && !applied {
+				continue
+			}
+		default:
 			err = a.Apply(ctx, s, d)
 		}
 		if errors.Is(err, io.EOF) {
@@ -102,7 +110,7 @@ func (t *reviewTerminal) review(ctx context.Context, s service.Service, r *pipel
 		}
 		switch action {
 		case "set", "none", "edition", "move", "rename", "edit":
-			d, err = updated(ctx, s, r, d.Book.ID)
+			d, err = updated(ctx, s, r, d.Book.ID, t.out)
 			if err != nil {
 				return err
 			}
@@ -115,15 +123,41 @@ func (t *reviewTerminal) review(ctx context.Context, s service.Service, r *pipel
 				}
 				return errors.New("the book stopped: " + d.Events[len(d.Events)-1].Message)
 			}
-			if d.Book.Status == book.Running {
-				_, err = fmt.Fprintln(t.out, "The book is still being checked.")
-				return err
-			}
+			_, err = fmt.Fprintln(t.out, "Book status:", d.Book.Status)
+			return err
 		}
 		return nil
 	}
 }
 
+func (t *reviewTerminal) confirmChapters(ctx context.Context, s service.Service, d service.Detail, a review.Answer) (bool, error) {
+	for {
+		draft, err := a.ChapterDraft(d)
+		if err != nil {
+			return false, err
+		}
+		q := draft.Question()
+		if err = printQuestion(t.out, q, terminalDisplay(t.out)); err != nil {
+			return false, err
+		}
+		action, err := t.key(q)
+		if err != nil {
+			return false, err
+		}
+		switch action {
+		case "apply":
+			return true, draft.Apply(ctx, s, d)
+		case "discard":
+			return false, nil
+		case "edit":
+			a.Action = "edit"
+			a.Value, err = t.edit(ctx, "chapters.txt", draft.Text)
+			if err != nil {
+				return false, err
+			}
+		}
+	}
+}
 func (t *reviewTerminal) answer(ctx context.Context, s service.Service, d service.Detail, q review.Question, action string) (review.Answer, error) {
 	a := review.Answer{Action: action}
 	var err error

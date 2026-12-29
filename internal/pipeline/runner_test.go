@@ -140,6 +140,22 @@ func TestNeedsYouThenApprove(t *testing.T) {
 		t.Fatal(a, b)
 	}
 }
+func TestApprovedChapterEdit(t *testing.T) {
+	r, a, _ := setup(t)
+	a.n, a.needs = book.ChaptersStage, true
+	r.Stages = []Stage{a}
+	item := add(t, r, 0)
+	work(t, r)
+	if err := r.Set(t.Context(), item.ID, "approved_chapters", "00:00:00.000 First\n00:00:10.000 Second\n", "me"); err != nil {
+		t.Fatal(err)
+	}
+	work(t, r)
+	state(t, r, item, book.Finished)
+	d, err := book.Load(filepath.Join(item.WorkDir, "audiobook.json"))
+	if err != nil || len(d.FinalChapters.List) != 2 || d.FinalChapters.List[1].Start != 10 {
+		t.Fatal(d, err)
+	}
+}
 func TestChangedInputsRerunLaterStages(t *testing.T) {
 	r, a, b := setup(t)
 	item := add(t, r, 0)

@@ -23,6 +23,10 @@ func setup(t *testing.T) (service.Service, func(...string) (string, error)) {
 	return setupStages(t, nil)
 }
 func setupStages(t *testing.T, stages []pipeline.Stage) (service.Service, func(...string) (string, error)) {
+	s, _, run := setupRunner(t, stages)
+	return s, run
+}
+func setupRunner(t *testing.T, stages []pipeline.Stage) (service.Service, *pipeline.Runner, func(...string) (string, error)) {
 	dir := t.TempDir()
 	db, err := store.Open(dir + "/db")
 	if err != nil {
@@ -31,7 +35,7 @@ func setupStages(t *testing.T, stages []pipeline.Stage) (service.Service, func(.
 	t.Cleanup(func() { db.Close() })
 	r := &pipeline.Runner{Root: dir, Store: db, Stages: stages}
 	s := service.NewLocal(r, "me")
-	return s, func(args ...string) (string, error) {
+	return s, r, func(args ...string) (string, error) {
 		var out bytes.Buffer
 		cmd := commands(s, r, &intake.Stage{})
 		cmd.SetIn(strings.NewReader("y\n"))
@@ -40,6 +44,41 @@ func setupStages(t *testing.T, stages []pipeline.Stage) (service.Service, func(.
 		cmd.SetArgs(args)
 		err := cmd.ExecuteContext(t.Context())
 		return out.String(), err
+	}
+}
+func TestChapterPreview(t *testing.T) {
+	s, r, run := setupRunner(t, nil)
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := s.Show(t.Context(), b.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Document.FinalChapters = &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "Opening"}}}}
+	if err = d.Document.Save(b.WorkDir + "/audiobook.json"); err != nil {
+		t.Fatal(err)
+	}
+	b.Status, b.Stage = book.NeedsApproval, book.ChaptersStage
+	if err = r.Store.UpdateBook(t.Context(), b); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"review", b.ID, "--action", "rename", "--mark", "1", "--value", "Start"}
+	out, err := run(append(args, "--preview", "--json")...)
+	if err != nil || !strings.Contains(out, "Opening") || !strings.Contains(out, "Start") {
+		t.Fatal(out, err)
+	}
+	d, err = s.Show(t.Context(), b.ID)
+	if err != nil || d.Book.Status != book.NeedsApproval || len(d.Document.Corrections) != 0 {
+		t.Fatal(d, err)
+	}
+	if _, err = run(args...); err != nil {
+		t.Fatal(err)
+	}
+	d, err = s.Show(t.Context(), b.ID)
+	if err != nil || d.Book.Status != book.Queued || d.Document.FinalChapters.List[0].Title != "Start" {
+		t.Fatal(d, err)
 	}
 }
 func TestReviewReadOnlyAndAnswer(t *testing.T) {

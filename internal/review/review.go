@@ -48,7 +48,9 @@ func (q Question) Text() string {
 }
 func (q Question) Body() string {
 	var out strings.Builder
-	fmt.Fprintf(&out, "%s  (%s)\n", q.Title, q.ID)
+	if q.Title != "" || q.ID != "" {
+		fmt.Fprintf(&out, "%s  (%s)\n", q.Title, q.ID)
+	}
 	for _, line := range q.Notes {
 		fmt.Fprintln(&out, line)
 	}

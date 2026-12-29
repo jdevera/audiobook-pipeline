@@ -21,13 +21,15 @@ import (
 )
 
 func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
-	var all, asJSON bool
+	var all, asJSON, previewOnly, wait bool
 	var answer review.Answer
 	var output string
 	cmd := &cobra.Command{Use: "review [BOOK]", Short: "Review books that need a decision", Args: cobra.MaximumNArgs(1)}
 	flags := cmd.Flags()
 	flags.BoolVar(&all, "all", false, "show all fields or all chapters")
 	flags.BoolVar(&asJSON, "json", false, "print the question and choices as JSON")
+	flags.BoolVar(&previewOnly, "preview", false, "show a chapter edit without applying it")
+	flags.BoolVar(&wait, "wait", false, "wait for the book to finish or need another decision")
 	flags.StringVar(&answer.Action, "action", "", "answer one question without prompting")
 	flags.StringVar(&answer.Field, "field", "", "field to correct")
 	flags.StringVar(&answer.Value, "value", "", "new value, edition, or path to a file")
@@ -39,8 +41,14 @@ func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
 		if len(args) > 0 {
 			ref = args[0]
 		}
-		if answer.Action != "" && (ref == "" || asJSON) {
-			return errors.New("give a book for --action and omit --json")
+		if answer.Action != "" && (ref == "" || asJSON && !previewOnly) {
+			return errors.New("give a book for --action and use --json only with --preview")
+		}
+		if previewOnly && answer.Action != "edit" && answer.Action != "move" && answer.Action != "rename" {
+			return errors.New("--preview requires --action edit, move or rename")
+		}
+		if wait && (answer.Action == "" || previewOnly || answer.Action == "skip" || answer.Action == "play" || answer.Action == "cover") {
+			return errors.New("--wait requires an action that queues the book")
 		}
 		in, ok := cmd.InOrStdin().(*os.File)
 		out, writing := cmd.OutOrStdout().(*os.File)
@@ -85,13 +93,42 @@ func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
 				continue
 			}
 			q := review.Ask(d, all)
+			if answer.Action == "edit" || answer.Action == "order" {
+				data, err := os.ReadFile(answer.Value) // #nosec G703 -- The local user supplies the import file.
+				if err != nil {
+					return err
+				}
+				answer.Value = string(data)
+			}
+			if previewOnly {
+				draft, err := answer.ChapterDraft(d)
+				if err != nil {
+					return err
+				}
+				if asJSON {
+					return json.NewEncoder(cmd.OutOrStdout()).Encode(draft)
+				}
+				_, err = fmt.Fprint(cmd.OutOrStdout(), draft.Question().Text())
+				return err
+			}
 			if asJSON {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(q)
 			}
 			if answer.Action == "" {
 				return printQuestion(cmd.OutOrStdout(), q, display{})
 			}
-			return applyAnswer(ctx, s, d, answer, output, cmd.OutOrStdout())
+			if err = applyAnswer(ctx, s, d, answer, output, cmd.OutOrStdout()); err != nil || !wait {
+				return err
+			}
+			d, err = updated(ctx, s, r, d.Book.ID, cmd.OutOrStdout())
+			if err != nil {
+				return err
+			}
+			if d.Book.Status == book.NeedsApproval {
+				return printQuestion(cmd.OutOrStdout(), review.Ask(d, all), display{})
+			}
+			_, err = fmt.Fprintln(cmd.OutOrStdout(), d.Book.Status)
+			return err
 		}
 		if !found {
 			if answer.Action != "" {
@@ -152,13 +189,6 @@ func applyAnswer(ctx context.Context, s service.Service, d service.Detail, a rev
 		}
 		a.Cover = data
 	}
-	if a.Action == "edit" || a.Action == "order" {
-		data, err := os.ReadFile(a.Value) // #nosec G703 -- The local user supplies the import file.
-		if err != nil {
-			return err
-		}
-		a.Value = string(data)
-	}
 	if err := a.Apply(ctx, s, d); err != nil {
 		return err
 	}
@@ -176,18 +206,28 @@ func preview(ctx context.Context, s service.Service, d service.Detail, a review.
 	return s.Clip(ctx, d.Book.ID, a.Mark)
 }
 
-func updated(ctx context.Context, s service.Service, r *pipeline.Runner, id string) (service.Detail, error) {
+func updated(ctx context.Context, s service.Service, r *pipeline.Runner, id string, out io.Writer) (service.Detail, error) {
 	if selected, ok := s.(*selected); !ok || selected.target.Name == "local" {
 		if err := r.RunBook(ctx, id); err != nil {
 			return service.Detail{}, err
 		}
 		return s.Show(ctx, id)
 	}
-	deadline := time.Now().Add(15 * time.Second)
+	var last string
 	for {
-		d, err := s.Show(ctx, id)
-		if err != nil || d.Book.Status != book.Queued && d.Book.Status != book.Running || time.Now().After(deadline) {
-			return d, err
+		b, err := s.Resolve(ctx, id)
+		if err != nil {
+			return service.Detail{}, err
+		}
+		if b.Status != book.Queued && b.Status != book.Running && b.Status != book.Changing {
+			return s.Show(ctx, id)
+		}
+		status := string(b.Status) + " · " + b.Stage.Label()
+		if status != last {
+			if _, err = fmt.Fprintln(out, status); err != nil {
+				return service.Detail{}, err
+			}
+			last = status
 		}
 		select {
 		case <-ctx.Done():
