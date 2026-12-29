@@ -121,6 +121,11 @@ func (c *clientService) Add(ctx context.Context, r service.AddRequest) (book.Boo
 	err := c.call(ctx, "add", r, &b)
 	return b, err
 }
+func (c *clientService) WorkerActive(ctx context.Context) (bool, error) {
+	var active bool
+	err := c.call(ctx, "worker", nil, &active)
+	return active, err
+}
 func (c *clientService) List(ctx context.Context, all bool) ([]service.Summary, error) {
 	var v []service.Summary
 	err := c.call(ctx, "books?all="+strconv.FormatBool(all), nil, &v)

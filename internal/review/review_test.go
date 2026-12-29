@@ -45,6 +45,17 @@ func TestQuestions(t *testing.T) {
 	}
 }
 
+func TestDecisionLabels(t *testing.T) {
+	for _, stage := range []book.Stage{book.Intake, book.Transform, book.Match, book.ChaptersStage, book.Ready, book.Import, book.Publish} {
+		d := service.Detail{Book: book.Book{Stage: stage, Status: book.NeedsApproval}, Document: &book.Document{Details: &book.Details{Title: "Spin"}}}
+		q := Ask(d, false)
+		for _, c := range q.Choices {
+			if c.Label == "Yes" || c.Label == "Skip" || c.Label == "Try again" {
+				t.Fatal(stage, c)
+			}
+		}
+	}
+}
 func TestPublishReview(t *testing.T) {
 	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.Publish, Status: book.NeedsApproval}, Events: []journal.Event{{Stage: book.Publish, Kind: "NEEDS YOU", Message: `Plex: Title — shows "Other" · approved "Spin"; Audiobookshelf: Narrators — shows "Sam Brown" · approved "Sam Bell"`}}}
 	q := Ask(d, false)

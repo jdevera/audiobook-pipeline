@@ -43,6 +43,7 @@ func commands(s service.Service, r *pipeline.Runner, source *intake.Stage) *cobr
 	root.AddCommand(checkCommand(s), libraryList(s), author(s), coverCommand(), chaptersCmd(s), setField(s), add(s), list(s), show(s), work(s, r), serve(s, r, source))
 	root.AddCommand(controls(s)...)
 	root.AddCommand(reviewCommand(s, r))
+	root.AddCommand(statusCommand(s))
 	root.AddCommand(checkout(s)...)
 	return root
 }

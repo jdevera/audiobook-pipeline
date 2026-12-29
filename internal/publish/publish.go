@@ -39,7 +39,10 @@ func (s Stage) Inputs(d *book.Document) string {
 	return string(data)
 }
 
-func (s Stage) Start(_ context.Context, _ *book.Document, _ bool) (string, error) {
+func (s Stage) Start(_ context.Context, _ *book.Document, approved bool) (string, error) {
+	if approved {
+		return "recording the accepted differences and finishing the import", nil
+	}
 	var names []string
 	for _, server := range s.Servers {
 		names = append(names, server.Name())
@@ -152,6 +155,26 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 	if err = s.Store.CheckImport(ctx, d.ID); err != nil {
 		return book.Result{Outcome: book.NeedsYou, Message: "library file changed: " + err.Error()}, nil
 	}
+	if approved {
+		events, err := s.Store.Events(ctx, d.ID)
+		if err != nil {
+			return book.Result{}, err
+		}
+		for i := len(events) - 1; i >= 0; i-- {
+			e := events[i]
+			if e.Stage != book.Publish || e.Kind != "NEEDS YOU" {
+				continue
+			}
+			if strings.Contains(e.Message, "can't reach ") || strings.Contains(e.Message, ": book not found") || strings.HasPrefix(e.Message, "library file changed:") {
+				return book.Result{Outcome: book.NeedsYou, Message: e.Message}, nil
+			}
+			if err = s.Store.Accept(ctx, d.ID, strings.Split(e.Message, "\n")); err != nil {
+				return book.Result{}, err
+			}
+			return book.Result{Outcome: book.Done, Message: "accepted: " + e.Message}, nil
+		}
+		return book.Result{}, fmt.Errorf("no server differences to accept")
+	}
 	var want book.LibraryDocument
 	if err = json.Unmarshal(rec.Document, &want); err != nil {
 		return book.Result{}, err
@@ -214,19 +237,7 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 		}
 	}
 	if len(issues) > 0 {
-		if slices.ContainsFunc(issues, func(msg string) bool {
-			return strings.HasSuffix(msg, ": book not found") || strings.HasPrefix(msg, "can't reach ")
-		}) {
-			return book.Result{Outcome: book.NeedsYou, Message: strings.Join(issues, "; ")}, nil
-		}
-		msg := strings.Join(issues, "; ")
-		if !approved {
-			return book.Result{Outcome: book.NeedsYou, Message: msg}, nil
-		}
-		if err = s.Store.Accept(ctx, d.ID, issues); err != nil {
-			return book.Result{}, err
-		}
-		return book.Result{Outcome: book.Done, Message: "accepted: " + msg}, nil
+		return book.Result{Outcome: book.NeedsYou, Message: strings.Join(issues, "\n")}, nil
 	}
 	if err = s.Store.Accept(ctx, d.ID, nil); err != nil {
 		return book.Result{}, err

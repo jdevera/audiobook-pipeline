@@ -41,6 +41,7 @@ type Service interface {
 	SetAuthor(context.Context, string, string, string, []byte) error
 	Add(context.Context, AddRequest) (book.Book, error)
 	List(context.Context, bool) ([]Summary, error)
+	WorkerActive(context.Context) (bool, error)
 	Show(context.Context, string) (Detail, error)
 	Resolve(context.Context, string) (book.Book, error)
 	Approve(context.Context, string, book.Stage) error

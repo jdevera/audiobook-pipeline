@@ -120,11 +120,19 @@ func TestPublish(t *testing.T) {
 					if p.refreshes != 2 {
 						t.Fatal(p.refreshes)
 					}
+					shows := p.shows
 					if err = r.Approve(t.Context(), b.ID, book.Publish, "me"); err != nil {
 						t.Fatal(err)
 					}
 					if err = r.Work(t.Context(), true); err != nil {
 						t.Fatal(err)
+					}
+					if p.shows != shows || p.refreshes != 2 {
+						t.Fatal("approval scanned the server again")
+					}
+					accepted, err := r.Store.Accepted(t.Context(), b.ID)
+					if err != nil || len(accepted) != 1 || !strings.Contains(accepted[0], "Wrong") {
+						t.Fatal(accepted, err)
 					}
 				}
 				if mode == "down" {
@@ -150,6 +158,9 @@ func TestPublish(t *testing.T) {
 			log, err := os.ReadFile(filepath.Join(folder, "pipeline.log"))
 			if err != nil || !strings.Contains(string(log), "090 PUBLISH") {
 				t.Fatal(string(log), err)
+			}
+			if mode == "wrong" && strings.Count(string(log), "PUBLISH    started") != 1 {
+				t.Fatal(string(log))
 			}
 			if err = r.Store.CheckImport(t.Context(), b.ID); err != nil {
 				t.Fatal(err)

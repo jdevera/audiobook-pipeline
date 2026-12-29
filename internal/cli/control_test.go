@@ -46,6 +46,29 @@ func setupRunner(t *testing.T, stages []pipeline.Stage) (service.Service, *pipel
 		return out.String(), err
 	}
 }
+func TestStatus(t *testing.T) {
+	s, r, run := setupRunner(t, nil)
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := run("status")
+	if err != nil || !strings.Contains(out, "abp work") || !strings.Contains(out, b.ID) {
+		t.Fatal(out, err)
+	}
+	b.Status, b.Stage = book.NeedsApproval, book.Match
+	if err = r.Store.UpdateBook(t.Context(), b); err != nil {
+		t.Fatal(err)
+	}
+	out, err = run("status", "--json")
+	if err != nil || !strings.Contains(out, `"needs_you"`) || !strings.Contains(out, `"worker":false`) {
+		t.Fatal(out, err)
+	}
+	out, err = run("status")
+	if err != nil || !strings.Contains(out, "abp review") || !strings.Contains(out, b.ID) {
+		t.Fatal(out, err)
+	}
+}
 func TestChapterPreview(t *testing.T) {
 	s, r, run := setupRunner(t, nil)
 	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})

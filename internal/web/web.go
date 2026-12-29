@@ -15,6 +15,7 @@ var page string
 var view = template.Must(template.New("page").Parse(page))
 
 type data struct {
+	Status service.Status
 	Books  []service.Summary
 	All    bool
 	Detail *service.Detail
@@ -63,7 +64,12 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 			http.Error(w, err.Error(), 500)
 			return
 		}
-		render(w, data{Books: books, All: all})
+		active, err := s.WorkerActive(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		render(w, data{Books: books, All: all, Status: service.GroupStatus(books, active)})
 	})
 	mux.HandleFunc("GET /books/{id}", func(w http.ResponseWriter, r *http.Request) {
 		detail, err := s.Show(r.Context(), r.PathValue("id"))

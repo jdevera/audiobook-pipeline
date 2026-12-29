@@ -45,6 +45,12 @@ func (l *local) Resolve(ctx context.Context, ref string) (book.Book, error) {
 	b, err := l.r.Store.FindBook(ctx, ref)
 	return b, translate(err, "internal")
 }
+func (l *local) WorkerActive(ctx context.Context) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	return l.r.WorkerActive()
+}
 func (l *local) List(ctx context.Context, all bool) ([]Summary, error) {
 	books, err := l.r.Store.ListBooks(ctx, all)
 	if err != nil {

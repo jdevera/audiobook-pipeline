@@ -94,7 +94,7 @@ func update(ctx context.Context, q executor, b book.Book) error {
 }
 func (s *Store) UpdateBook(ctx context.Context, b book.Book) error { return update(ctx, s.db, b) }
 func addEvent(ctx context.Context, q executor, id string, e journal.Event) error {
-	if e.Kind == "started" || e.Kind == "done" || e.Kind == "failed" || e.Kind == "NEEDS YOU" || e.Kind == "cancelled" {
+	if e.Kind == "started" || e.Kind == "rechecking" || e.Kind == "finalizing" || e.Kind == "done" || e.Kind == "failed" || e.Kind == "NEEDS YOU" || e.Kind == "cancelled" {
 		if _, err := q.ExecContext(ctx, "DELETE FROM progress WHERE book_id=?", id); err != nil {
 			return err
 		}

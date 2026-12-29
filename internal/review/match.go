@@ -23,7 +23,7 @@ func names(credits []book.Credit, role string) string {
 func (q *Question) match(d *book.Document, all bool) {
 	v, tags := d.Details, d.Source.Tags
 	q.Question = "Is this the right book?"
-	q.Choices = []Choice{yes, {"c", "set", "Correct something"}, {"e", "edition", "Another edition"}, {"n", "none", "Not on Audible"}}
+	q.Choices = []Choice{{"y", "yes", "Accept this book and continue"}, {"c", "set", "Edit a field and review again"}, {"e", "edition", "Choose another edition"}, {"n", "none", "Use book details without Audible"}}
 	q.Fields = fields
 	if v.Cover != nil {
 		q.Choices = append(q.Choices, Choice{"o", "cover", "Open cover"})

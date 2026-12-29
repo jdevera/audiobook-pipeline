@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -32,6 +33,20 @@ type Runner struct {
 	Hooks       hooks.Runner
 }
 
+func (r *Runner) WorkerActive() (bool, error) {
+	f, err := os.Open(r.Store.Path() + ".lock")
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	err = unix.Flock(int(f.Fd()), unix.LOCK_SH|unix.LOCK_NB) // #nosec G115 -- A file descriptor fits in int.
+	if errors.Is(err, unix.EWOULDBLOCK) {
+		return true, f.Close()
+	}
+	return false, errors.Join(err, f.Close())
+}
 func (r *Runner) lock(run func() error) error {
 	f, err := os.OpenFile(r.Store.Path()+".lock", os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
@@ -261,7 +276,15 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 		}
 		b.Stage = number
 		b.Status = book.Running
-		if err = r.record(ctx, b, expected, r.Actor, "started", start); err != nil {
+		kind := "started"
+		if number == book.Publish && approved == number {
+			kind = "finalizing"
+		} else if number == book.Publish && slices.ContainsFunc(events, func(e journal.Event) bool {
+			return e.Stage == book.Publish && e.Kind == "started"
+		}) {
+			kind = "rechecking"
+		}
+		if err = r.record(ctx, b, expected, r.Actor, kind, start); err != nil {
 			return err
 		}
 		var noteErr error
@@ -298,7 +321,7 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 				return err
 			}
 		}
-		kind := "done"
+		kind = "done"
 		b.Status = book.Queued
 		if i == len(r.Stages)-1 {
 			b.Status = book.Finished

@@ -23,8 +23,16 @@
 {{end}}</pre>
 {{else}}
 <h1>Books</h1>
-{{if .All}}<a href="/">Active books</a>{{else}}<a href="/?all=true">All books</a>{{end}}
+{{if .All}}<a href="/">Active books</a>
 {{range .Books}}<p><a href="/books/{{.Book.ID}}">{{.Title}}</a> <code>{{.LastLine}}</code></p>{{end}}
+{{else}}<a href="/?all=true">All books</a>
+<p>Worker {{if .Status.Worker}}running{{else}}stopped{{end}}</p>
+{{with .Status.NeedsYou}}<h2>Needs your decision</h2>{{template "items" .}}{{end}}
+{{with .Status.Automatic}}<h2>Automatic</h2>{{template "items" .}}{{end}}
+{{with .Status.Stopped}}<h2>Stopped</h2>{{template "items" .}}{{end}}
+{{with .Status.Completed}}<h2>Completed</h2>{{template "items" .}}{{end}}
+{{end}}
 {{end}}
 {{if .Waiting}}<p>{{.Waiting}}</p>{{end}}
 </body></html>
+{{define "items"}}{{range .}}<p><a href="/books/{{.ID}}">{{.Title}}</a> {{.State}} <code>{{.LastLine}}</code>{{if .Next}} <code>{{.Next}}</code>{{end}}</p>{{end}}{{end}}

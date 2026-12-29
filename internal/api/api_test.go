@@ -32,6 +32,24 @@ func client(t *testing.T, handler http.Handler) service.Service {
 	t.Cleanup(srv.Close)
 	return NewClient(srv.URL, "me", func(context.Context) (string, error) { return "secret", nil })
 }
+func TestWorkerStatus(t *testing.T) {
+	r, factory := setup(t)
+	s := client(t, NewServer(factory, "secret"))
+	if active, err := s.WorkerActive(t.Context()); err != nil || active {
+		t.Fatal(active, err)
+	}
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.Status = book.Running
+	if err = r.Store.UpdateBook(t.Context(), b); err != nil {
+		t.Fatal(err)
+	}
+	if active, err := s.WorkerActive(t.Context()); err != nil || active {
+		t.Fatal(active, err)
+	}
+}
 func TestSameBehaviour(t *testing.T) {
 	for _, remote := range []bool{false, true} {
 		r, makeService := setup(t)

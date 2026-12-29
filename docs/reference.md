@@ -10,6 +10,7 @@
 | `abp work` | Processes the queue, then exits |
 | `abp models download` | Downloads the speech model in advance and prints its path |
 | `abp serve` | Processes the queue and inbox continuously, and serves the status page and API |
+| `abp status [--json]` | Shows the worker, automatic work, decisions, stopped books and completed work. Use `abp library` for imported books |
 | `abp ls [--all]` | Lists books and their last log line. `--all` includes cancelled books |
 | `abp show BOOK [--json]` | Shows the proposal, doubts and log |
 | `abp review [BOOK] [--all] [--json]` | Asks about the first book waiting for you, or the book you name |
@@ -30,6 +31,8 @@
 `abp add` copies the source. With `--move`, `abp` takes the files and deletes them after the book is published. If you cancel a moved book, its files go to `returned/`.
 
 ### Review
+
+When a server shows different details, accepting them records the differences you reviewed and finishes the import. Checking again requests another scan. Leaving the book waiting keeps it in review.
 
 Run `abp review` in a terminal. Press a key to answer or skip. For a match, press `a` to see all fields or return to the differences. For chapters, the screen shows the marks that need checking first. Press `a` to see the rest. Each row gives the start and duration. Pressing `y` accepts the whole list. The editor uses `EDITOR` or `vi`.
 

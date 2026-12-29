@@ -137,7 +137,7 @@ func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
 			if asJSON {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(review.Question{Question: "No books need you.", Choices: []review.Choice{}})
 			}
-			_, err = fmt.Fprintln(cmd.OutOrStdout(), "No books need you.")
+			_, err = fmt.Fprintln(cmd.OutOrStdout(), "No books need you. Run abp status to see what is happening.")
 		}
 		return err
 	}

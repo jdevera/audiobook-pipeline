@@ -67,7 +67,7 @@ func TestTransformProgress(t *testing.T) {
 	for _, path := range []string{"/", "/books/" + b.ID} {
 		w := httptest.NewRecorder()
 		Handler(s).ServeHTTP(w, httptest.NewRequest("GET", path, nil))
-		if !strings.Contains(w.Body.String(), "track 7/45") {
+		if !strings.Contains(w.Body.String(), "track 7/45") || path == "/" && !strings.Contains(w.Body.String(), "Worker stopped") {
 			t.Fatal(path, w.Body.String())
 		}
 	}

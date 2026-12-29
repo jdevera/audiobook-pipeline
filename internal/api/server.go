@@ -26,6 +26,10 @@ type action struct {
 
 func NewServer(newService func(string) service.Service, token string) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET "+prefix+"worker", func(w http.ResponseWriter, r *http.Request) {
+		active, err := newService("").WorkerActive(r.Context())
+		reply(w, active, err)
+	})
 	mux.HandleFunc("POST "+prefix+"clip", func(w http.ResponseWriter, r *http.Request) {
 		var req clipRequest
 		if !read(w, r, &req) {

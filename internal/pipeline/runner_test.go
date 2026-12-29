@@ -222,6 +222,20 @@ func TestFailureDoesNotStopOthers(t *testing.T) {
 		}
 	}
 }
+func TestWorkerActive(t *testing.T) {
+	r, _, _ := setup(t)
+	if err := r.lock(func() error {
+		if active, err := r.WorkerActive(); err != nil || !active {
+			t.Fatal(active, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if active, err := r.WorkerActive(); err != nil || active {
+		t.Fatal(active, err)
+	}
+}
 func TestSecondWorkerRefused(t *testing.T) {
 	r, a, _ := setup(t)
 	add(t, r, 0)
