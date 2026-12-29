@@ -25,7 +25,11 @@ var style string
 //go:embed app.js
 var script string
 
-var view = template.Must(template.New("page").Parse(page))
+var view = template.Must(template.New("page").Funcs(template.FuncMap{"duration": duration}).Parse(page))
+
+func duration(seconds float64) string {
+	return time.Duration(seconds * float64(time.Second)).Round(time.Second).String()
+}
 
 type phase struct {
 	Name, Key, State, Class, Time string
@@ -67,7 +71,7 @@ func (d *data) pipeline() {
 		p := phase{Name: name[:1] + key[1:], Key: key, Number: int(n) / 10, State: "Waiting", Class: "pending", Selected: d.Selected == key}
 		if stage := d.Files.Record.Stages[key]; stage != nil {
 			if stage.Seconds > 0 {
-				p.Time = (time.Duration(stage.Seconds * float64(time.Second)).Round(time.Second)).String()
+				p.Time = duration(stage.Seconds)
 			}
 			if stage.Status == "passed" {
 				p.State = "Passed"

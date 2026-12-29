@@ -118,6 +118,7 @@ func TestProposalPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	d.Document.Audio = &book.Audio{Duration: 3723.2841}
 	d.Document.Details = &book.Details{Title: "Spin", Doubts: []string{"check the title"}, Cover: &book.Cover{File: d.Document.Corrections["cover"].Value, Width: 20, Height: 20}}
 	d.Document.FinalChapters = &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "Opening"}}}}
 	d.Document.Save(b.WorkDir + "/pipeline.json")
@@ -133,7 +134,7 @@ func TestProposalPage(t *testing.T) {
 	path := "/books/" + b.ID
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
-	for _, want := range []string{"check the title", "<h1>Spin</h1>", "20×20", "Opening", path + "/cover", "Book pipeline", "Transform", "Chapters", "Publish", "Activity", "pipeline.json"} {
+	for _, want := range []string{"check the title", "<h1>Spin</h1>", "1h2m3s", "20×20", "Opening", path + "/cover", "Book pipeline", "Transform", "Chapters", "Publish", "Activity", "pipeline.json"} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Fatal(want)
 		}
