@@ -39,7 +39,7 @@ func TestLiveProgress(t *testing.T) {
 		}
 	}
 	items, err := s.List(ctx, false)
-	if err != nil || len(items) != 1 || !strings.Contains(items[0].LastLine, "track 2/45") {
+	if err != nil || len(items) != 1 || !strings.Contains(items[0].Progress, "track 2/45") || !strings.Contains(items[0].LastLine, "added") {
 		t.Fatal(items, err)
 	}
 	d, err := s.Show(ctx, b.ID)
@@ -58,7 +58,7 @@ func TestLiveProgress(t *testing.T) {
 		t.Fatal(err)
 	}
 	items, err = s.List(ctx, false)
-	if err != nil || len(items) != 1 || !strings.Contains(items[0].LastLine, "050 CHAPTERS") || !strings.Contains(items[0].LastLine, "checking 12/45") {
+	if err != nil || len(items) != 1 || !strings.Contains(items[0].Progress, "050 CHAPTERS") || !strings.Contains(items[0].Progress, "checking 12/45") {
 		t.Fatal(items, err)
 	}
 	b.Status = book.Finished

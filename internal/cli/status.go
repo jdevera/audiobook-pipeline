@@ -11,7 +11,7 @@ import (
 )
 
 func statusCommand(s service.Service) *cobra.Command {
-	var asJSON bool
+	var asJSON, log bool
 	cmd := &cobra.Command{Use: "status", Short: "See what is running and what needs you", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		v, err := service.Overview(cmd.Context(), s)
 		if err != nil {
@@ -62,7 +62,7 @@ func statusCommand(s service.Service) *cobra.Command {
 				return err
 			}
 			for _, row := range group.items {
-				if _, err = fmt.Fprintf(out, "%s  %s  ·  %s\n  %s\n", style.heading(row.ID), row.Title, row.State, row.LastLine); err != nil {
+				if err = style.bookRow(out, row, log); err != nil {
 					return err
 				}
 				if row.Next != "" {
@@ -75,5 +75,6 @@ func statusCommand(s service.Service) *cobra.Command {
 		return nil
 	}}
 	cmd.Flags().BoolVar(&asJSON, "json", false, "print worker and book states as JSON")
+	cmd.Flags().BoolVar(&log, "log", false, "show the last log entry for each book")
 	return cmd
 }

@@ -171,7 +171,7 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 			if err = s.Store.Accept(ctx, d.ID, strings.Split(e.Message, "\n")); err != nil {
 				return book.Result{}, err
 			}
-			return book.Result{Outcome: book.Done, Message: "accepted: " + e.Message}, nil
+			return book.Result{Outcome: book.Done, Message: "import complete"}, nil
 		}
 		return book.Result{}, fmt.Errorf("no server differences to accept")
 	}

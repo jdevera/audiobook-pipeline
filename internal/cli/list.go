@@ -2,17 +2,15 @@ package cli
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/spf13/cobra"
 
-	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/review"
 	"github.com/jdevera/audiobook-pipeline/internal/service"
 )
 
 func list(s service.Service) *cobra.Command {
-	var all bool
+	var all, log bool
 	cmd := &cobra.Command{Use: "ls", Short: "List books", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		items, err := s.List(cmd.Context(), all)
 		if err != nil {
@@ -20,17 +18,14 @@ func list(s service.Service) *cobra.Command {
 		}
 		style := terminalDisplay(cmd.OutOrStdout())
 		for _, item := range items {
-			line := item.LastLine
-			if item.Book.Status == book.NeedsApproval {
-				line = strings.Replace(line, "NEEDS YOU", style.warning("NEEDS YOU"), 1)
-			}
-			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "%s  %s  %s\n", style.heading(item.Book.ID), item.Title, line); err != nil {
+			if err := style.bookRow(cmd.OutOrStdout(), item.StatusItem(), log); err != nil {
 				return err
 			}
 		}
 		return printWaiting(cmd, items)
 	}}
-	cmd.Flags().BoolVar(&all, "all", false, "include cancelled books")
+	cmd.Flags().BoolVar(&all, "all", false, "include imported, replaced and cancelled books")
+	cmd.Flags().BoolVar(&log, "log", false, "show the last log entry for each book")
 	return cmd
 }
 func printWaiting(cmd *cobra.Command, items []service.Summary) error {

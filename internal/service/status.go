@@ -12,6 +12,7 @@ type StatusItem struct {
 	State    book.Status `json:"state"`
 	Stage    string      `json:"stage"`
 	LastLine string      `json:"last_line"`
+	Progress string      `json:"progress,omitempty"`
 	Next     string      `json:"next,omitempty"`
 }
 
@@ -36,11 +37,16 @@ func Overview(ctx context.Context, s Service) (Status, error) {
 	return GroupStatus(books, active), nil
 }
 
+func (item Summary) StatusItem() StatusItem {
+	b := item.Book
+	return StatusItem{ID: b.ID, Title: item.Title, State: b.Status, Stage: b.Stage.Label(), LastLine: item.LastLine, Progress: item.Progress}
+}
+
 func GroupStatus(books []Summary, active bool) Status {
 	v := Status{Worker: active, Automatic: []StatusItem{}, NeedsYou: []StatusItem{}, Stopped: []StatusItem{}, Completed: []StatusItem{}}
 	for _, item := range books {
 		b := item.Book
-		row := StatusItem{ID: b.ID, Title: item.Title, State: b.Status, Stage: b.Stage.Label(), LastLine: item.LastLine}
+		row := item.StatusItem()
 		switch b.Status {
 		case book.Finished:
 			v.Completed = append(v.Completed, row)

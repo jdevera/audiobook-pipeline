@@ -62,20 +62,18 @@ func (l *local) List(ctx context.Context, all bool) ([]Summary, error) {
 		if err != nil {
 			return nil, translate(err, "internal")
 		}
+		var progress string
 		if b.Status == book.Running {
-			progress, err := l.r.Store.Progress(ctx, b.ID)
+			progress, err = l.r.Store.Progress(ctx, b.ID)
 			if err != nil {
 				return nil, translate(err, "internal")
-			}
-			if progress != "" {
-				line = progress
 			}
 		}
 		title, err := l.r.Store.DisplayTitle(ctx, b.ID)
 		if err != nil {
 			return nil, translate(err, "internal")
 		}
-		out = append(out, Summary{Book: b, Title: title, LastLine: line})
+		out = append(out, Summary{Book: b, Title: title, LastLine: line, Progress: progress})
 	}
 	return out, nil
 }

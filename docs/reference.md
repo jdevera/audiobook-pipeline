@@ -10,8 +10,8 @@
 | `abp work` | Processes the queue, then exits |
 | `abp models download` | Downloads the speech model in advance and prints its path |
 | `abp serve` | Processes the queue and inbox continuously, and serves the status page and API |
-| `abp status [--json]` | Shows the worker, automatic work, decisions, stopped books and completed work. Use `abp library` for imported books |
-| `abp ls [--all]` | Lists books and their last log line. `--all` includes cancelled books |
+| `abp status [--log] [--json]` | Shows the worker, automatic work, decisions, stopped books and completed work. Use `abp library` for imported books |
+| `abp ls [--all] [--log]` | Lists each book’s state, stage and live progress. `--all` includes imported, replaced and cancelled books. `--log` adds the last log entry |
 | `abp show BOOK [--json]` | Shows the proposal, doubts and log |
 | `abp review [BOOK] [--all] [--json]` | Asks about the first book waiting for you, or the book you name |
 | `abp set BOOK FIELD VALUE` | Corrects a field. `--reset` removes a correction |

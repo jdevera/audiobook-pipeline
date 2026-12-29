@@ -24,7 +24,7 @@
 {{else}}
 <h1>Books</h1>
 {{if .All}}<a href="/">Active books</a>
-{{range .Books}}<p><a href="/books/{{.Book.ID}}">{{.Title}}</a> <code>{{.LastLine}}</code></p>{{end}}
+{{range .Books}}<p><a href="/books/{{.Book.ID}}">{{.Title}}</a> {{.Book.Status}} {{.Book.Stage.Label}} {{if .Progress}}<code>{{.Progress}}</code>{{end}}</p>{{end}}
 {{else}}<a href="/?all=true">All books</a>
 <p>Worker {{if .Status.Worker}}running{{else}}stopped{{end}}</p>
 {{with .Status.NeedsYou}}<h2>Needs your decision</h2>{{template "items" .}}{{end}}
@@ -35,4 +35,4 @@
 {{end}}
 {{if .Waiting}}<p>{{.Waiting}}</p>{{end}}
 </body></html>
-{{define "items"}}{{range .}}<p><a href="/books/{{.ID}}">{{.Title}}</a> {{.State}} <code>{{.LastLine}}</code>{{if .Next}} <code>{{.Next}}</code>{{end}}</p>{{end}}{{end}}
+{{define "items"}}{{range .}}<p><a href="/books/{{.ID}}">{{.Title}}</a> {{.State}} {{.Stage}} {{if .Progress}}<code>{{.Progress}}</code>{{end}}{{if .Next}} <code>{{.Next}}</code>{{end}}</p>{{end}}{{end}}

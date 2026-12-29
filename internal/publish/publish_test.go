@@ -159,8 +159,12 @@ func TestPublish(t *testing.T) {
 			if err != nil || !strings.Contains(string(log), "090 PUBLISH") {
 				t.Fatal(string(log), err)
 			}
-			if mode == "wrong" && strings.Count(string(log), "PUBLISH    started") != 1 {
-				t.Fatal(string(log))
+			if mode == "wrong" {
+				last, err := r.Store.LastLine(t.Context(), b.ID)
+				if err != nil || strings.Contains(last, "Wrong") || !strings.Contains(last, "done") ||
+					!strings.Contains(string(log), "me accepted: Plex:") || strings.Count(string(log), "PUBLISH    started") != 1 {
+					t.Fatal(string(log), err)
+				}
 			}
 			if err = r.Store.CheckImport(t.Context(), b.ID); err != nil {
 				t.Fatal(err)

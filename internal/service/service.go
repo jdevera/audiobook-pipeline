@@ -17,6 +17,7 @@ type Summary struct {
 	Title    string
 	Book     book.Book
 	LastLine string
+	Progress string `json:",omitempty"`
 }
 type Detail struct {
 	Book     book.Book

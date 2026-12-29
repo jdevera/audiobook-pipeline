@@ -46,6 +46,36 @@ func setupRunner(t *testing.T, stages []pipeline.Stage) (service.Service, *pipel
 		return out.String(), err
 	}
 }
+func TestListStateAndLog(t *testing.T) {
+	s, r, run := setupRunner(t, nil)
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.Status, b.Stage = book.Imported, book.Publish
+	if err = r.Store.UpdateBook(t.Context(), b); err != nil {
+		t.Fatal(err)
+	}
+	out, err := run("ls", "--all")
+	if err != nil || !strings.Contains(out, "imported") || strings.Contains(out, "added") {
+		t.Fatal(out, err)
+	}
+	out, err = run("ls", "--all", "--log")
+	if err != nil || !strings.Contains(out, "imported") || !strings.Contains(out, "added") {
+		t.Fatal(out, err)
+	}
+	b.Status, b.Stage = book.Running, book.Transform
+	if err = r.Store.UpdateBook(t.Context(), b); err != nil {
+		t.Fatal(err)
+	}
+	if err = r.Store.SetProgress(t.Context(), b.ID, b.Stage, "track 7/45"); err != nil {
+		t.Fatal(err)
+	}
+	out, err = run("ls")
+	if err != nil || !strings.Contains(out, "running") || !strings.Contains(out, "track 7/45") || strings.Contains(out, "added") {
+		t.Fatal(out, err)
+	}
+}
 func TestStatus(t *testing.T) {
 	s, r, run := setupRunner(t, nil)
 	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})

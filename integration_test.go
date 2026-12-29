@@ -217,7 +217,7 @@ func TestServeEndToEnd(t *testing.T) {
 	}
 	mediatest.Tone(t, dir, "a.mp3", mediatest.ToneOpts{})
 	waitFor(t, url+"/api/v1/books", "020 TRANSFORM  done")
-	out, err := command(bin, root, "ls").Output()
+	out, err := command(bin, root, "ls", "--log").Output()
 	if err != nil || !strings.Contains(string(out), "020 TRANSFORM  done") {
 		t.Fatal(err, string(out))
 	}
