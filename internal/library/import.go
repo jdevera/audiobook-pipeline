@@ -14,7 +14,6 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/authors"
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/files"
-	"github.com/jdevera/audiobook-pipeline/internal/hooks"
 	"github.com/jdevera/audiobook-pipeline/internal/store"
 	"github.com/jdevera/audiobook-pipeline/schema"
 )
@@ -23,7 +22,6 @@ type Stage struct {
 	Authors *authors.Manager
 	Store   *store.Store
 	Root    string
-	Hooks   hooks.Runner
 	link    func(string, string) error
 	stop    func(string) error
 }
@@ -117,19 +115,6 @@ func (s Stage) stageAudio(ctx context.Context, src, dest string) (files.Digest, 
 	}
 	if !info.Mode().IsRegular() {
 		return files.Digest{}, errors.New("embedded audio is not a regular file")
-	}
-	// Only these hooks run after the library path starts sharing the working audio.
-	for _, hook := range []struct {
-		stage book.Stage
-		when  string
-	}{{book.Import, "after"}, {book.Publish, "before"}, {book.Publish, "after"}} {
-		has, err := s.Hooks.Has(hook.stage, hook.when)
-		if err != nil {
-			return files.Digest{}, err
-		}
-		if has {
-			return files.Copy(ctx, src, dest)
-		}
 	}
 	link := s.link
 	if link == nil {
@@ -261,21 +246,74 @@ func parents(root, dest string) error {
 	}
 	return nil
 }
-func (s Stage) imported(ctx context.Context, path string, d *book.Document, note func(string)) book.Result {
+
+// The final folder has been verified. A retry may find the working name already gone.
+func (s Stage) releaseAudio(ctx context.Context, dir, folder, name string, raw []byte) error {
+	src := filepath.Join(dir, "embedded.m4b")
+	info, err := os.Lstat(src)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() || !filepath.IsLocal(name) {
+		return errors.New("unsafe embedded audio path")
+	}
+	dst, err := os.Lstat(filepath.Join(folder, name))
+	if err != nil {
+		return err
+	}
+	if !dst.Mode().IsRegular() {
+		return errors.New("unsafe library audio path")
+	}
+	if !os.SameFile(info, dst) {
+		var m manifest
+		if err = json.Unmarshal(raw, &m); err != nil {
+			return err
+		}
+		if err = files.Verify(ctx, dir, manifest{"embedded.m4b": m[name]}); err != nil {
+			return err
+		}
+	}
+	if err = ctx.Err(); err != nil {
+		return err
+	}
+	if err = os.Remove(src); err != nil {
+		return err
+	}
+	if err = syncDir(dir); err != nil {
+		return err
+	}
+	return s.checkpoint("unlinked")
+}
+
+func (s Stage) imported(ctx context.Context, dir string, rec store.ImportRecord, d *book.Document, note func(string)) (book.Result, error) {
+	saved, err := book.Decode(rec.Document)
+	if err != nil {
+		return book.Result{}, err
+	}
+	if saved.Audio == nil {
+		return book.Result{}, errors.New("missing imported audio")
+	}
+	path := rec.Path
+	if err = s.releaseAudio(ctx, dir, path, saved.Audio.File, rec.Manifest); err != nil {
+		return book.Result{}, err
+	}
 	if s.Authors != nil {
 		rel, err := filepath.Rel(s.Root, path)
 		if err != nil {
 			if note != nil {
 				note("author: " + err.Error())
 			}
-			return book.Result{Outcome: book.Done, Message: "imported " + path}
+			return book.Result{Outcome: book.Done, Message: "imported " + path}, nil
 		}
 		folder := filepath.Join(s.Root, strings.Split(rel, string(os.PathSeparator))[0])
 		if err := s.Authors.Record(ctx, folder, d.Details); err != nil && note != nil {
 			note("author: " + err.Error())
 		}
 	}
-	return book.Result{Outcome: book.Done, Message: "imported " + path}
+	return book.Result{Outcome: book.Done, Message: "imported " + path}, nil
 }
 func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
 	if s.Root == "" {
@@ -324,7 +362,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 			if err = m.verify(ctx, rec.Path); err != nil {
 				return book.Result{}, err
 			}
-			return s.imported(ctx, rec.Path, d, note), nil
+			return s.imported(ctx, dir, rec, d, note)
 		} else if err != nil && !os.IsNotExist(err) {
 			return book.Result{}, err
 		}
@@ -399,7 +437,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	if err = s.checkpoint("renamed"); err != nil {
 		return book.Result{}, err
 	}
-	return s.imported(ctx, dest, d, note), nil
+	return s.imported(ctx, dir, rec, d, note)
 }
 
 func (s Stage) LibraryRoot() string { return s.Root }

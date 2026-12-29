@@ -162,7 +162,7 @@ func TestChangedByHand(t *testing.T) {
 	}
 }
 func TestSwapRecovery(t *testing.T) {
-	for _, step := range []string{"old", "new", "verified"} {
+	for _, step := range []string{"old", "new", "verified", "unlinked"} {
 		t.Run(step, func(t *testing.T) {
 			r, s, d, path := changeFixture(t)
 			stage := r.Stages[2].(*Stage)
@@ -193,6 +193,9 @@ func TestSwapRecovery(t *testing.T) {
 			if _, err = os.Stat(filepath.Join(filepath.Dir(path), ".abp-"+d.ID+"-old")); !os.IsNotExist(err) {
 				t.Fatal(err)
 			}
+			if _, err = os.Stat(filepath.Join(b.WorkDir, ".change", "embedded.m4b")); !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
 		})
 	}
 }
@@ -220,6 +223,9 @@ func TestReplace(t *testing.T) {
 		}
 	}
 	if err = r.RunBook(ctx, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(filepath.Join(b.WorkDir, "embedded.m4b")); !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
 	got, err := s.Show(ctx, oldID)

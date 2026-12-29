@@ -16,8 +16,9 @@ import (
 )
 
 type Runner struct {
-	Dir     string
-	Timeout time.Duration
+	Dir        string
+	LibraryDir string
+	Timeout    time.Duration
 }
 
 func last(b *bytes.Buffer) string {
@@ -53,11 +54,6 @@ func (h Runner) programs(s book.Stage, when string) ([]string, error) {
 	return paths, nil
 }
 
-func (h Runner) Has(s book.Stage, when string) (bool, error) {
-	paths, err := h.programs(s, when)
-	return len(paths) > 0, err
-}
-
 func (h Runner) Run(ctx context.Context, dir string, s book.Stage, when string, note func(string)) (book.Result, error) {
 	paths, err := h.programs(s, when)
 	if err != nil {
@@ -80,7 +76,7 @@ func (h Runner) run(ctx context.Context, dir string, s book.Stage, when, path st
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path)
 	cmd.Dir = dir
-	cmd.Env = append(cmd.Environ(), "ABP_BOOK_DIR="+dir, "ABP_STAGE="+s.Number(), "ABP_WHEN="+when)
+	cmd.Env = append(cmd.Environ(), "ABP_BOOK_DIR="+dir, "ABP_STAGE="+s.Number(), "ABP_WHEN="+when, "ABP_LIBRARY_DIR="+h.LibraryDir)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	var out, stderr bytes.Buffer

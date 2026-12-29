@@ -79,37 +79,26 @@ func setup(t *testing.T) (Stage, string, *book.Document) {
 func TestImportAudioStorage(t *testing.T) {
 	for _, tc := range []struct {
 		name         string
-		hook         string
-		existingLink bool
 		linkErr      error
 		linked       bool
+		existingLink bool
 	}{
 		{name: "same filesystem", linked: true},
+		{name: "another link", linked: true, existingLink: true},
 		{name: "different filesystem", linkErr: syscall.EXDEV},
 		{name: "unsupported", linkErr: syscall.ENOTSUP},
-		{name: "another link", existingLink: true, linked: true},
-		{name: "cover check", hook: "040-match/after", linked: true},
-		{name: "before import", hook: "080-import/before", linked: true},
-		{name: "after import", hook: "080-import/after"},
-		{name: "before publish", hook: "090-publish/before"},
-		{name: "after publish", hook: "090-publish/after"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s, dir, d := setup(t)
+			audio := filepath.Join(dir, "embedded.m4b")
 			if tc.existingLink {
-				if err := os.Link(filepath.Join(dir, "embedded.m4b"), filepath.Join(t.TempDir(), "other.m4b")); err != nil {
+				if err := os.Link(audio, filepath.Join(t.TempDir(), "other.m4b")); err != nil {
 					t.Fatal(err)
 				}
 			}
-			if tc.hook != "" {
-				s.Hooks.Dir = t.TempDir()
-				path := filepath.Join(s.Hooks.Dir, tc.hook)
-				if err := os.MkdirAll(path, 0700); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(filepath.Join(path, "10-check"), []byte("#!/bin/sh\nexit 0\n"), 0700); err != nil {
-					t.Fatal(err)
-				}
+			src, err := os.Stat(audio)
+			if err != nil {
+				t.Fatal(err)
 			}
 			if tc.linkErr != nil {
 				s.link = func(string, string) error { return tc.linkErr }
@@ -119,23 +108,54 @@ func TestImportAudioStorage(t *testing.T) {
 				t.Fatal(result, err)
 			}
 			folder := filepath.Join(s.Root, "Robert", "2005 - Spin")
-			for _, pair := range [][2]string{{"embedded.m4b", "Spin.m4b"}, {"cover.jpg", "cover.jpg"}, {"pipeline.log", "pipeline.log"}} {
-				src, err := os.Stat(filepath.Join(dir, pair[0]))
+			dst, err := os.Stat(filepath.Join(folder, "Spin.m4b"))
+			if err != nil || os.SameFile(src, dst) != tc.linked {
+				t.Fatal(err)
+			}
+			if _, err = os.Stat(audio); !os.IsNotExist(err) {
+				t.Fatal("working audio still present", err)
+			}
+			for _, name := range []string{"cover.jpg", "pipeline.log"} {
+				src, err := os.Stat(filepath.Join(dir, name))
 				if err != nil {
 					t.Fatal(err)
 				}
-				dst, err := os.Stat(filepath.Join(folder, pair[1]))
-				if err != nil || os.SameFile(src, dst) != (tc.linked && pair[0] == "embedded.m4b") {
-					t.Fatal(pair, err)
+				dst, err := os.Stat(filepath.Join(folder, name))
+				if err != nil || os.SameFile(src, dst) {
+					t.Fatal(name, err)
 				}
-			}
-			if err = os.RemoveAll(dir); err != nil {
-				t.Fatal(err)
 			}
 			if err = s.Store.CheckImport(t.Context(), d.ID); err != nil {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+func TestAfterImportHook(t *testing.T) {
+	s, dir, d := setup(t)
+	r := pipeline.Runner{Store: s.Store, Stages: []pipeline.Stage{s}}
+	r.Hooks.Dir = t.TempDir()
+	path := filepath.Join(r.Hooks.Dir, "080-import", "after")
+	if err := os.MkdirAll(path, 0700); err != nil {
+		t.Fatal(err)
+	}
+	script := `#!/bin/sh
+test ! -e embedded.m4b && test -f "$ABP_LIBRARY_DIR/Spin.m4b"
+`
+	if err := os.WriteFile(filepath.Join(path, "10-check"), []byte(script), 0700); err != nil {
+		t.Fatal(err)
+	}
+	src, err := os.Stat(filepath.Join(dir, "embedded.m4b"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = r.RunBook(t.Context(), d.ID); err != nil {
+		t.Fatal(err)
+	}
+	dst, err := os.Stat(filepath.Join(s.Root, "Robert", "2005 - Spin", "Spin.m4b"))
+	if err != nil || !os.SameFile(src, dst) {
+		t.Fatal(err)
 	}
 }
 
@@ -176,13 +196,14 @@ func TestImport(t *testing.T) {
 	if len(fields) != 5 || strings.Contains(string(raw), "private") || strings.Contains(string(raw), "doubt") || strings.Contains(string(raw), "gathered") || !strings.Contains(string(raw), "Spin.m4b") {
 		t.Fatal(string(raw))
 	}
-	if _, err = os.Stat(filepath.Join(dir, "embedded.m4b")); err != nil {
+	if _, err = os.Stat(filepath.Join(dir, "embedded.m4b")); !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
 	record, err := s.Store.ImportRecord(t.Context(), d.ID)
 	if err != nil || record.Path != folder || string(record.Document) != string(raw) {
 		t.Fatal(err, record.Path)
 	}
+	mediatest.Tone(t, dir, "embedded.m4b", mediatest.ToneOpts{Seconds: 5})
 	for i := range 2 {
 		d.ID = string(rune('a' + i))
 		if err = s.Store.CreateBook(t.Context(), book.Book{ID: d.ID, Status: book.Queued}, "x", "copy"); err != nil {
@@ -199,7 +220,7 @@ func TestImport(t *testing.T) {
 }
 
 func TestRestart(t *testing.T) {
-	for _, step := range []string{"copy", "checked", "reserved", "renamed"} {
+	for _, step := range []string{"copy", "checked", "reserved", "renamed", "unlinked"} {
 		t.Run(step, func(t *testing.T) {
 			s, dir, d := setup(t)
 			s.stop = func(at string) error {
@@ -213,7 +234,11 @@ func TestRestart(t *testing.T) {
 				t.Fatal(err)
 			}
 			dest := filepath.Join(s.Root, "Robert", "2005 - Spin")
-			if _, err = os.Stat(dest); (err == nil) != (step == "renamed") {
+			if _, err = os.Stat(dest); (err == nil) != (step == "renamed" || step == "unlinked") {
+				t.Fatal(err)
+			}
+			audio := filepath.Join(dir, "embedded.m4b")
+			if _, err = os.Stat(audio); (err == nil) != (step != "unlinked") {
 				t.Fatal(err)
 			}
 			s.stop = nil
@@ -224,10 +249,36 @@ func TestRestart(t *testing.T) {
 			if _, err = os.Stat(filepath.Join(dest, "Spin.m4b")); err != nil {
 				t.Fatal(err)
 			}
+			if _, err = os.Stat(audio); !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
 			if _, err = os.Stat(dest + " (read by Scott)"); !os.IsNotExist(err) {
 				t.Fatal("second copy")
 			}
 		})
+	}
+}
+
+func TestRecoveryKeepsAudioWhenVerificationFails(t *testing.T) {
+	s, dir, d := setup(t)
+	s.stop = func(step string) error {
+		if step == "renamed" {
+			return syscall.EIO
+		}
+		return nil
+	}
+	if _, err := s.Run(t.Context(), dir, d, false, nil); !errors.Is(err, syscall.EIO) {
+		t.Fatal(err)
+	}
+	s.stop = nil
+	if err := os.Remove(filepath.Join(s.Root, "Robert", "2005 - Spin", "Spin.m4b")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Run(t.Context(), dir, d, false, nil); err == nil {
+		t.Fatal("accepted incomplete library folder")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "embedded.m4b")); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -470,6 +521,7 @@ func TestAuthorRename(t *testing.T) {
 	}
 	d.ID = "book2"
 	d.Details.Title = "Other"
+	mediatest.Tone(t, dir, "embedded.m4b", mediatest.ToneOpts{Seconds: 5})
 	if err := s.Store.CreateBook(t.Context(), book.Book{ID: d.ID, Status: book.Queued}, "x", "copy"); err != nil {
 		t.Fatal(err)
 	}

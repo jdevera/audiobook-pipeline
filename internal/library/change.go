@@ -96,6 +96,12 @@ func (s Stage) change(ctx context.Context, dir string, d *book.Document, c store
 	if c.Target != d.ID {
 		done.Message = "replaced by " + c.Target
 	}
+	finish := func(manifest []byte) (book.Result, error) {
+		if err := s.releaseAudio(ctx, dir, old.Path, previous.Audio.File, manifest); err != nil {
+			return book.Result{}, err
+		}
+		return done, nil
+	}
 	if _, err = os.Lstat(backup); err == nil {
 		if err = check(ctx, backup, old.Manifest); err != nil {
 			return changed(err), nil
@@ -113,13 +119,16 @@ func (s Stage) change(ctx context.Context, dir string, d *book.Document, c store
 			if err = os.RemoveAll(backup); err != nil {
 				return book.Result{}, err
 			}
-			return done, syncDir(parent)
+			if err = syncDir(parent); err != nil {
+				return book.Result{}, err
+			}
+			return finish(c.Manifest)
 		}
 	} else if !os.IsNotExist(err) {
 		return book.Result{}, err
 	}
 	if len(c.Manifest) > 0 && check(ctx, old.Path, c.Manifest) == nil {
-		return done, nil
+		return finish(c.Manifest)
 	}
 	if err = check(ctx, old.Path, old.Manifest); err != nil {
 		return changed(err), nil
@@ -205,5 +214,8 @@ func (s Stage) change(ctx context.Context, dir string, d *book.Document, c store
 	if err = os.RemoveAll(backup); err != nil {
 		return book.Result{}, err
 	}
-	return done, syncDir(parent)
+	if err = syncDir(parent); err != nil {
+		return book.Result{}, err
+	}
+	return finish(rec.Manifest)
 }

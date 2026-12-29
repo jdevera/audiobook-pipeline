@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/store"
 )
 
 func owned(d *book.Document, n book.Stage) string {
@@ -46,7 +47,25 @@ func (r *Runner) withHooks(ctx context.Context, dir string, stage Stage, d *book
 	path := filepath.Join(dir, "audiobook.json")
 	hook := func(when string) (book.Result, error) {
 		old := owned(d, stage.Number())
-		result, err := r.Hooks.Run(ctx, dir, stage.Number(), when, note)
+		runner := r.Hooks
+		if stage.Number() == book.Publish || stage.Number() == book.Import && when == "after" {
+			id := d.ID
+			if stage.Number() == book.Import {
+				change, err := r.Store.Pending(ctx, id)
+				if err != nil {
+					return book.Result{}, err
+				}
+				if change.Target != "" {
+					id = change.Target
+				}
+			}
+			rec, err := r.Store.ImportRecord(ctx, id)
+			if err != nil && !errors.Is(err, store.ErrNotFound) {
+				return book.Result{}, err
+			}
+			runner.LibraryDir = rec.Path
+		}
+		result, err := runner.Run(ctx, dir, stage.Number(), when, note)
 		if err != nil {
 			return result, err
 		}

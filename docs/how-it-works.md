@@ -39,7 +39,7 @@ When you change something, `abp` runs the affected stages again. It asks for app
           pipeline.log
           extras/       PDFs, EPUBs and other pictures
 
-Import hard-links the finished M4B when the filesystem allows it. Until Publish finishes, the working and library paths refer to the same audio file. ABP copies the audio across filesystems, when hard links are unavailable or when an executable hook runs after Import or around Publish. The cover and log have separate copies.
+Import hard-links the finished M4B when the filesystem allows it. ABP copies the audio across filesystems or when hard links are unavailable. Once the verified library folder is in place, Import removes the working name for the finished M4B. If interrupted, Import verifies the recorded library files before completing that step. The cover and log have separate copies.
 
 With no servers configured, Publish skips the scans and finishes after verifying the library files and saving the log. If a server check needs a decision, the working folder stays until Publish finishes.
 
@@ -58,5 +58,7 @@ The encoder is the first of `libfdk_aac`, `aac_at` (macOS) and `aac` that your F
 ## Hooks
 
 You can run your own programs before or after any stage. Put them in a folder named after the stage, such as `hooks/040-match/after/`, and point `ABP_HOOKS` at `hooks`. They run in name order. Each one receives the book's working folder, and can continue, ask for approval with a message, or fail.
+
+After a successful Import and during Publish, hooks can inspect the imported book in `ABP_LIBRARY_DIR`. Make audio edits before Import.
 
 The repository includes one hook, which checks the chosen cover for Audible's corner banner.
