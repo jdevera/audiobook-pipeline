@@ -14,17 +14,18 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/authors"
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/files"
+	"github.com/jdevera/audiobook-pipeline/internal/hooks"
 	"github.com/jdevera/audiobook-pipeline/internal/store"
 	"github.com/jdevera/audiobook-pipeline/schema"
 )
 
 type Stage struct {
-	Authors   *authors.Manager
-	Store     *store.Store
-	Root      string
-	CopyAudio bool
-	link      func(string, string) error
-	stop      func(string) error
+	Authors *authors.Manager
+	Store   *store.Store
+	Root    string
+	Hooks   hooks.Runner
+	link    func(string, string) error
+	stop    func(string) error
 }
 
 func (Stage) Number() book.Stage { return book.Import }
@@ -117,9 +118,18 @@ func (s Stage) stageAudio(ctx context.Context, src, dest string) (files.Digest, 
 	if !info.Mode().IsRegular() {
 		return files.Digest{}, errors.New("embedded audio is not a regular file")
 	}
-	// A hook can edit the working file. An existing link may belong to another book.
-	if s.CopyAudio || info.Sys().(*syscall.Stat_t).Nlink != 1 {
-		return files.Copy(ctx, src, dest)
+	// Only these hooks run after the library path starts sharing the working audio.
+	for _, hook := range []struct {
+		stage book.Stage
+		when  string
+	}{{book.Import, "after"}, {book.Publish, "before"}, {book.Publish, "after"}} {
+		has, err := s.Hooks.Has(hook.stage, hook.when)
+		if err != nil {
+			return files.Digest{}, err
+		}
+		if has {
+			return files.Copy(ctx, src, dest)
+		}
 	}
 	link := s.link
 	if link == nil {

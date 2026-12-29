@@ -24,36 +24,52 @@ func last(b *bytes.Buffer) string {
 	s := strings.TrimSpace(b.String())
 	return s[strings.LastIndexByte(s, '\n')+1:]
 }
-func (h Runner) Run(ctx context.Context, dir string, s book.Stage, when string, note func(string)) (book.Result, error) {
-	done := book.Result{Outcome: book.Done}
+func (h Runner) programs(s book.Stage, when string) ([]string, error) {
 	if h.Dir == "" {
-		return done, nil
+		return nil, nil
 	}
 	base, err := filepath.Abs(filepath.Join(h.Dir, s.Number()+"-"+strings.ToLower(s.Label()), when))
 	if err != nil {
-		return book.Result{}, err
+		return nil, err
 	}
 	files, err := os.ReadDir(base)
 	if os.IsNotExist(err) {
-		return done, nil
+		return nil, nil
 	}
 	if err != nil {
-		return book.Result{}, err
+		return nil, err
 	}
+	var paths []string
 	for _, f := range files {
 		info, err := f.Info()
 		if err != nil {
-			return book.Result{}, err
+			return nil, err
 		}
 		if !info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0 {
 			continue
 		}
-		r, err := h.run(ctx, dir, s, when, filepath.Join(base, f.Name()), note)
+		paths = append(paths, filepath.Join(base, f.Name()))
+	}
+	return paths, nil
+}
+
+func (h Runner) Has(s book.Stage, when string) (bool, error) {
+	paths, err := h.programs(s, when)
+	return len(paths) > 0, err
+}
+
+func (h Runner) Run(ctx context.Context, dir string, s book.Stage, when string, note func(string)) (book.Result, error) {
+	paths, err := h.programs(s, when)
+	if err != nil {
+		return book.Result{}, err
+	}
+	for _, path := range paths {
+		r, err := h.run(ctx, dir, s, when, path, note)
 		if err != nil || r.Outcome == book.NeedsYou {
 			return r, err
 		}
 	}
-	return done, nil
+	return book.Result{Outcome: book.Done}, nil
 }
 func (h Runner) run(ctx context.Context, dir string, s book.Stage, when, path string, note func(string)) (book.Result, error) {
 	timeout := h.Timeout

@@ -229,7 +229,7 @@ func execute() error {
 			if root := setting("LIBRARY", ""); root != "" {
 				r.Stages = append(r.Stages, library.Stage{
 					Store: r.Store, Root: root, Authors: &authors.Manager{Store: r.Store, Client: catalogClient()},
-					CopyAudio: r.Hooks.Dir != "",
+					Hooks: r.Hooks,
 				})
 				wait, err := time.ParseDuration(setting("PUBLISH_WAIT", "5m"))
 				if err != nil || wait <= 0 {

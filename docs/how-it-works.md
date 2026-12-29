@@ -39,7 +39,7 @@ When you change something, `abp` runs the affected stages again. It asks for app
           pipeline.log
           extras/       PDFs, EPUBs and other pictures
 
-Import hard-links the finished M4B when the filesystem allows it. Until Publish finishes, the working and library paths refer to the same audio file. ABP copies the audio across filesystems, when hard links are unavailable or when hooks are configured. The cover and log have separate copies.
+Import hard-links the finished M4B when the filesystem allows it. Until Publish finishes, the working and library paths refer to the same audio file. ABP copies the audio across filesystems, when hard links are unavailable or when an executable hook runs after Import or around Publish. The cover and log have separate copies.
 
 With no servers configured, Publish skips the scans and finishes after verifying the library files and saving the log. If a server check needs a decision, the working folder stays until Publish finishes.
 

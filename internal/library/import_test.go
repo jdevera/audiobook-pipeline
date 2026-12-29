@@ -78,19 +78,39 @@ func setup(t *testing.T) (Stage, string, *book.Document) {
 
 func TestImportAudioStorage(t *testing.T) {
 	for _, tc := range []struct {
-		name      string
-		copyAudio bool
-		linkErr   error
-		linked    bool
+		name         string
+		hook         string
+		existingLink bool
+		linkErr      error
+		linked       bool
 	}{
 		{name: "same filesystem", linked: true},
 		{name: "different filesystem", linkErr: syscall.EXDEV},
 		{name: "unsupported", linkErr: syscall.ENOTSUP},
-		{name: "hooks", copyAudio: true},
+		{name: "another link", existingLink: true, linked: true},
+		{name: "cover check", hook: "040-match/after", linked: true},
+		{name: "before import", hook: "080-import/before", linked: true},
+		{name: "after import", hook: "080-import/after"},
+		{name: "before publish", hook: "090-publish/before"},
+		{name: "after publish", hook: "090-publish/after"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s, dir, d := setup(t)
-			s.CopyAudio = tc.copyAudio
+			if tc.existingLink {
+				if err := os.Link(filepath.Join(dir, "embedded.m4b"), filepath.Join(t.TempDir(), "other.m4b")); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.hook != "" {
+				s.Hooks.Dir = t.TempDir()
+				path := filepath.Join(s.Hooks.Dir, tc.hook)
+				if err := os.MkdirAll(path, 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(path, "10-check"), []byte("#!/bin/sh\nexit 0\n"), 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
 			if tc.linkErr != nil {
 				s.link = func(string, string) error { return tc.linkErr }
 			}
@@ -272,7 +292,7 @@ func TestLeftover(t *testing.T) {
 
 func TestCorruptCopy(t *testing.T) {
 	s, dir, d := setup(t)
-	s.CopyAudio = true
+	s.link = func(string, string) error { return syscall.EXDEV }
 	s.stop = func(at string) error {
 		if at == "copy" {
 			return os.WriteFile(filepath.Join(s.Root, ".abp-"+d.ID, "Spin.m4b"), []byte("broken"), 0600)
