@@ -24,17 +24,17 @@ type Mark struct {
 	Doubt    string `json:"doubt,omitempty"`
 }
 type Question struct {
-	All       bool     `json:"all,omitempty"`
-	ID        string   `json:"id"`
-	Question  string   `json:"question"`
-	Title     string   `json:"title"`
-	Notes     []string `json:"notes,omitempty"`
-	Marks     []Mark   `json:"marks,omitempty"`
-	Choices   []Choice `json:"choices"`
-	Fields    []string `json:"fields,omitempty"`
-	Editions  []string `json:"editions,omitempty"`
-	Selected  int      `json:"selected,omitempty"`
-	Selection string   `json:"selection,omitempty"`
+	All       bool        `json:"all,omitempty"`
+	ID        string      `json:"id"`
+	Question  string      `json:"question"`
+	Title     string      `json:"title"`
+	Notes     []string    `json:"notes,omitempty"`
+	Marks     []Mark      `json:"marks,omitempty"`
+	Choices   []Choice    `json:"choices"`
+	Fields    []string    `json:"fields,omitempty"`
+	Editions  []Candidate `json:"editions,omitempty"`
+	Selected  int         `json:"selected,omitempty"`
+	Selection string      `json:"selection,omitempty"`
 }
 
 func (q Question) Offers(action string) bool {
@@ -62,8 +62,8 @@ func (q Question) Body() string {
 		if q.Selection != "" {
 			fmt.Fprintln(&out, q.Selection)
 		}
-		for _, line := range q.Editions {
-			fmt.Fprintln(&out, "  "+line)
+		for _, candidate := range q.Editions {
+			candidate.write(&out, q.All)
 		}
 	}
 	for i, mark := range q.Marks {

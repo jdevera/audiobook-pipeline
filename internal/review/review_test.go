@@ -74,11 +74,17 @@ func TestMatchEditionsUpFront(t *testing.T) {
 	uk.Store, uk.ASIN = "uk", "UK1"
 	es.Store, es.ASIN, es.Minutes = "es", "ES1", 300
 	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.Match, Status: book.NeedsApproval}, Document: &book.Document{
-		TitleGuess: "Spin", Audio: &book.Audio{Duration: 282 * 60}, Editions: []book.Edition{e, uk, es},
+		TitleGuess: "Spin", Audio: &book.Audio{Duration: 282 * 60}, Editions: []book.Edition{es, e, uk},
 		Details: &book.Details{Title: "Spin", Audible: &book.Audible{Store: e.Store, ASIN: e.ASIN}, Credits: e.Credits},
 	}, Events: []journal.Event{{Stage: book.Match, Kind: "NEEDS YOU", Message: "No doubts. Please approve this match because auto-approval is off."}}}
 	for _, all := range []bool{false, true} {
 		q := Ask(d, all)
+		if q.Editions[0].Number != 2 || q.Editions[0].Rank != 1 || !q.Editions[0].Selected || q.Editions[1].Rank != 1 || q.Editions[2].Rank != 2 || q.Editions[2].Number != 1 {
+			t.Fatal(q.Editions)
+		}
+		if !strings.Contains(q.Editions[1].Summary, "Same") || !strings.Contains(q.Editions[2].Summary, "300 min") {
+			t.Fatal(q.Editions)
+		}
 		for _, want := range []string{"Selected", "US1", "UK1", "ES1", "282 min", "300 min", "first", "auto-approval is off"} {
 			if !strings.Contains(q.Text(), want) {
 				t.Fatal(q.Text())
@@ -88,8 +94,20 @@ func TestMatchEditionsUpFront(t *testing.T) {
 	d.Document.Details.Audible = &book.Audible{Store: uk.Store, ASIN: uk.ASIN}
 	d.Document.Corrections = map[string]book.Correction{"edition": {Value: "UK1:uk"}}
 	q := Ask(d, false)
-	if !strings.Contains(q.Text(), "You chose") || !strings.Contains(q.Text(), "2. UK") {
+	if !strings.Contains(q.Text(), "You chose") || q.Selected != 3 || !q.Editions[1].Selected {
 		t.Fatal(q.Text())
+	}
+}
+
+func TestEditionEvidenceAndDetails(t *testing.T) {
+	e := book.Edition{Title: "Spin", Store: "uk", ASIN: "UK1", Minutes: 60, Description: "Full description", Cover: &book.Cover{Width: 2400, Height: 2400}, Chapters: book.EditionChapters{List: []book.Chapter{{Title: "Opening"}, {Start: 300, Title: "Second"}}}, Credits: []book.Credit{{Role: "author", Name: "KC Davis"}}}
+	d := service.Detail{Book: book.Book{Stage: book.Match, Status: book.NeedsApproval}, Document: &book.Document{TitleGuess: "Spin", Source: book.Source{Tags: book.Clues{Author: "K D Davis"}}, Audio: &book.Audio{Duration: 3600}, Editions: []book.Edition{e}, Details: &book.Details{Title: "Spin", Audible: &book.Audible{Store: e.Store, ASIN: e.ASIN}}}}
+	q := Ask(d, false)
+	if !strings.Contains(q.Text(), "K D Davis") || !strings.Contains(q.Text(), "KC Davis") || strings.Contains(q.Text(), "Full description") || !strings.Contains(q.Text(), "2400") || !strings.Contains(q.Text(), "2 chapters") {
+		t.Fatal(q.Text())
+	}
+	if text := Ask(d, true).Text(); !strings.Contains(text, "Full description") || !strings.Contains(text, "00:05:00.000") || !strings.Contains(text, "Second") {
+		t.Fatal(text)
 	}
 }
 

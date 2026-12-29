@@ -37,17 +37,17 @@ func SelectionReason(d *book.Document, selected *book.Edition) string {
 		if score == points {
 			tied = true
 			if !sameRecording(*selected, *other) {
-				return "Several editions fit equally well. The first is selected for review."
+				return "Several editions fit equally well. The first result is selected for review. Check the differences before accepting."
 			}
 		}
 	}
 	if tied {
-		return "Several stores appear to list the same recording. The first equally good match was selected."
+		return "Several stores appear to list the same recording. The first equally good match in search order was selected."
 	}
 	if len(d.Editions) == 1 {
 		return "This was the only edition found."
 	}
-	return "This edition matched the most clues in the files."
+	return "This edition ranks highest on the available clues. Title and length carry the most weight."
 }
 
 func creditNames(credits []book.Credit, role string) []string {

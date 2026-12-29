@@ -185,6 +185,12 @@ func (c *clientService) Cover(ctx context.Context, id string) ([]byte, error) {
 	return data, err
 }
 
+func (c *clientService) EditionCover(ctx context.Context, id string, number int) ([]byte, error) {
+	var data []byte
+	err := c.call(ctx, "cover/"+url.PathEscape(id)+"/"+strconv.Itoa(number), nil, &data)
+	return data, err
+}
+
 func (c *clientService) LibraryJSON(ctx context.Context, id string) ([]byte, error) {
 	var data []byte
 	err := c.call(ctx, "library/"+url.PathEscape(id)+"/metadata", nil, &data)

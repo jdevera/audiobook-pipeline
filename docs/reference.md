@@ -34,7 +34,7 @@
 
 Publish records differences between the library and server values and finishes automatically. If a server cannot be reached or cannot find the book, checking again requests another scan.
 
-Run `abp review` in a terminal. Press a key to answer or skip. For a match, press `a` to see all fields or return to the differences. For chapters, the screen shows the marks that need checking first. Press `a` to see the rest. Each row gives the start and duration. Pressing `y` accepts the whole list. The editor uses `EDITOR` or `vi`.
+Run `abp review` in a terminal. For a match, press the key beside an edition to choose it, `e` to paste an Audible ID or link, or `a` to expand all details and return to the differences. Press `o` to open a cover. Editions with the same rank scored equally. For chapters, the screen shows the marks that need checking first. Press `a` to see the rest. Each row gives the start and duration. Pressing `y` accepts the whole list. The editor uses `EDITOR` or `vi`.
 
 Press `p` and enter a chapter number to hear the audio around its mark. If only one chapter needs checking, press Enter to choose it. The clip starts up to three seconds before the mark and lasts up to eight seconds. A remote server sends just the clip. Playback uses `afplay` on macOS and `ffplay` on Linux. The timer estimates the position from when the player starts.
 
@@ -47,6 +47,7 @@ abp review BOOK --action yes
 abp review BOOK --action set --field narrator --value "Scott Brick"
 abp review BOOK --action edition --value B002V0Q3UI:us
 abp review BOOK --action cover --output cover.jpg
+abp review BOOK --action cover --value 2 --output edition-2.jpg
 abp review BOOK --action play --mark 3 --output clip.wav
 abp review BOOK --action move --mark 3 --value 00:01:04.387
 abp review BOOK --action rename --mark 3 --value Introduction

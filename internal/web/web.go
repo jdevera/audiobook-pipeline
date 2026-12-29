@@ -151,6 +151,15 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 		}
 		serveImage(w, raw, err)
 	})
+	mux.HandleFunc("GET /books/{id}/edition/{number}/cover", func(w http.ResponseWriter, r *http.Request) {
+		number, err := strconv.Atoi(r.PathValue("number"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		raw, err := s.EditionCover(r.Context(), r.PathValue("id"), number)
+		serveImage(w, raw, err)
+	})
 	mux.HandleFunc("GET /books/{id}/covers/{index}", func(w http.ResponseWriter, r *http.Request) {
 		files, ok := s.(service.Artifacts)
 		index, err := strconv.Atoi(r.PathValue("index"))

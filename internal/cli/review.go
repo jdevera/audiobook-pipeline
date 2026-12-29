@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -201,6 +202,13 @@ func preview(ctx context.Context, s service.Service, d service.Detail, a review.
 		return nil, errors.New("that preview is unavailable")
 	}
 	if a.Action == "cover" {
+		if a.Value != "" {
+			n, err := strconv.Atoi(a.Value)
+			if err != nil || n < 1 {
+				return nil, errors.New("give an edition number for the cover")
+			}
+			return s.EditionCover(ctx, d.Book.ID, n)
+		}
 		return s.Cover(ctx, d.Book.ID)
 	}
 	return s.Clip(ctx, d.Book.ID, a.Mark)

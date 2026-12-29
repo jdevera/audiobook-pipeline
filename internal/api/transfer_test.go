@@ -107,4 +107,15 @@ func TestRemoteCover(t *testing.T) {
 	if err = s.SetCover(t.Context(), b.ID, []byte("bad")); err == nil {
 		t.Fatal("accepted invalid cover")
 	}
+	d.Document.Editions = []book.Edition{{Cover: &book.Cover{File: d.Document.Corrections["cover"].Value}}}
+	if err = d.Document.Save(b.WorkDir + "/pipeline.json"); err != nil {
+		t.Fatal(err)
+	}
+	data, err = s.EditionCover(t.Context(), b.ID, 1)
+	if err != nil || !bytes.Equal(data, img.Bytes()) {
+		t.Fatal(err)
+	}
+	if _, err = s.EditionCover(t.Context(), b.ID, 2); err == nil {
+		t.Fatal("accepted unknown edition")
+	}
 }

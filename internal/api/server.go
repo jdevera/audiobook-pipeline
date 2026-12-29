@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 
 	"golang.org/x/text/unicode/norm"
@@ -46,6 +47,15 @@ func NewServer(newService func(string) service.Service, token string) http.Handl
 		}
 		err = newService(r.Header.Get("Abp-Actor")).SetCover(r.Context(), r.PathValue("id"), data)
 		reply(w, struct{}{}, err)
+	})
+	mux.HandleFunc("GET "+prefix+"cover/{id}/{number}", func(w http.ResponseWriter, r *http.Request) {
+		number, err := strconv.Atoi(r.PathValue("number"))
+		if err != nil {
+			reply(w, nil, &service.Error{Code: "refused", Message: "invalid edition number"})
+			return
+		}
+		data, err := newService("").EditionCover(r.Context(), r.PathValue("id"), number)
+		reply(w, data, err)
 	})
 	mux.HandleFunc("GET "+prefix+"cover/{id}", func(w http.ResponseWriter, r *http.Request) {
 		data, err := newService("").Cover(r.Context(), r.PathValue("id"))

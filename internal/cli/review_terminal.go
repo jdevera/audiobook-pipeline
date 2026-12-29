@@ -45,6 +45,11 @@ func (t *reviewTerminal) key(q review.Question) (string, error) {
 				return c.Action, nil
 			}
 		}
+		for _, c := range q.Editions {
+			if c.Key == string(key) {
+				return "choose:" + strconv.Itoa(c.Number), nil
+			}
+		}
 	}
 }
 
@@ -58,8 +63,26 @@ func (t *reviewTerminal) prompt(label string) (string, error) {
 
 func (t *reviewTerminal) review(ctx context.Context, s service.Service, r *pipeline.Runner, d service.Detail, all bool) error {
 	style := terminalDisplay(t.out)
+	page := 0
 	for {
 		q := review.Ask(d, all)
+		if len(q.Editions) > 9 {
+			start := page * 9
+			if start >= len(q.Editions) {
+				page, start = 0, 0
+			}
+			end := min(start+9, len(q.Editions))
+			if start > 0 {
+				q.Choices = append(q.Choices, review.Choice{Key: "[", Action: "previous", Label: "Previous editions"})
+			}
+			if end < len(q.Editions) {
+				q.Choices = append(q.Choices, review.Choice{Key: "]", Action: "next", Label: "More editions"})
+			}
+			q.Editions = q.Editions[start:end]
+			for i := range q.Editions {
+				q.Editions[i].Key = strconv.Itoa(i + 1)
+			}
+		}
 		if err := printQuestion(t.out, q, style); err != nil {
 			return err
 		}
@@ -68,6 +91,12 @@ func (t *reviewTerminal) review(ctx context.Context, s service.Service, r *pipel
 			return err
 		}
 		switch action {
+		case "previous":
+			page--
+			continue
+		case "next":
+			page++
+			continue
 		case "skip":
 			_, err = fmt.Fprintln(t.out, "Skipped.")
 			return err
@@ -75,7 +104,11 @@ func (t *reviewTerminal) review(ctx context.Context, s service.Service, r *pipel
 			all = action == "all"
 			continue
 		}
+		if strings.HasPrefix(action, "choose:") {
+			page = 0
+		}
 		a, err := t.answer(ctx, s, d, q, action)
+		action = a.Action
 		switch {
 		case err != nil:
 		case action == "cover" || action == "play":
@@ -159,6 +192,9 @@ func (t *reviewTerminal) confirmChapters(ctx context.Context, s service.Service,
 	}
 }
 func (t *reviewTerminal) answer(ctx context.Context, s service.Service, d service.Detail, q review.Question, action string) (review.Answer, error) {
+	if value, ok := strings.CutPrefix(action, "choose:"); ok {
+		return review.Answer{Action: "edition", Value: value}, nil
+	}
 	a := review.Answer{Action: action}
 	var err error
 	switch action {
@@ -179,7 +215,18 @@ func (t *reviewTerminal) answer(ctx context.Context, s service.Service, d servic
 			a.Cover, err = readCoverFile(a.Value)
 		}
 	case "edition":
-		a.Value, err = t.prompt("Edition number, Audible link or ID")
+		a.Value, err = t.prompt("Audible link or ID")
+	case "cover":
+		if len(q.Editions) > 0 {
+			if _, err = fmt.Fprintln(t.out, "Press an edition key to open its cover, or o for the proposed cover."); err != nil {
+				return a, err
+			}
+			key, err := t.key(review.Question{Editions: q.Editions, Choices: []review.Choice{{Key: "o", Action: "cover"}}})
+			if err != nil {
+				return a, err
+			}
+			a.Value, _ = strings.CutPrefix(key, "choose:")
+		}
 	case "play", "rename", "move":
 		var n string
 		label := "Chapter number"

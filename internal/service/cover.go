@@ -55,8 +55,23 @@ func (l *local) Cover(ctx context.Context, id string) ([]byte, error) {
 		}
 		return readCover(record.Path, "cover.jpg")
 	}
+	return workingCover(d.Book.WorkDir, file)
+}
+
+func (l *local) EditionCover(ctx context.Context, id string, number int) ([]byte, error) {
+	d, err := l.Show(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if d.Document == nil || number < 1 || number > len(d.Document.Editions) || d.Document.Editions[number-1].Cover == nil {
+		return nil, &Error{"not_found", "no cover for this edition"}
+	}
+	return workingCover(d.Book.WorkDir, d.Document.Editions[number-1].Cover.File)
+}
+
+func workingCover(dir, file string) ([]byte, error) {
 	if !filepath.IsLocal(file) || filepath.Clean(file) != file || !strings.HasPrefix(file, "gathered/covers/") {
 		return nil, &Error{"refused", "invalid cover path"}
 	}
-	return readCover(d.Book.WorkDir, file)
+	return readCover(dir, file)
 }

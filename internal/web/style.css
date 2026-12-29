@@ -581,9 +581,16 @@ h1{font-weight:500}
 #reasons{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;}
 #reasons p{margin:8px 0}
 .reviewbox{max-width:980px}
-.editions{margin:12px 0 20px;display:grid;gap:6px}
-.editions>div{padding:12px 16px;background:white;border-left:3px solid var(--line);font-size:14px}
-.editions>.selected{border-color:var(--blue);background:#edf3fa;color:#143b72}
+.editions{margin:12px 0 20px;display:grid;gap:12px}
+.editionCard{min-width:0;padding:16px 20px;background:white;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.editionCard.selected{border-color:var(--blue);background:#f4f8ff}
+.editionHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.editionCard h3{margin:8px 0}
+.editionCard .meta{font:inherit;color:var(--muted)}
+.editionCard summary{cursor:pointer;margin-top:12px}
+.editionCard table{margin:12px 0}
+.editionCard .cover{margin:12px 0}
+@media(max-width:660px){.editionCard{padding:14px}.editionHead .btn{width:100%}}
 .reviewbox .panel{margin-top:20px}
 .reviewbox .paneltop{align-items:flex-start}
 .reviewbox .paneltop h2{font-size:19px}
