@@ -18,6 +18,15 @@ func TitleClue(value string) string {
 	return trackPrefix.ReplaceAllString(strings.TrimSpace(value), "$1")
 }
 
+func WithoutDoctorTitle(name string) string {
+	for {
+		first, rest, ok := strings.Cut(name, " ")
+		if !ok || !strings.EqualFold(strings.TrimSuffix(first, "."), "Dr") {
+			return name
+		}
+		name = strings.TrimSpace(rest)
+	}
+}
 func CreditNames(value string) string {
 	if !credentials.MatchString(strings.TrimSpace(value)) && !credentialList.MatchString(value) {
 		return strings.TrimSpace(value)

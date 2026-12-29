@@ -31,7 +31,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Duration       float64
 		Stores         []string
 		Edition, Query string
-	}{9, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, d.Corrections["edition"].Value, d.Corrections["query"].Value})
+	}{10, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, d.Corrections["edition"].Value, d.Corrections["query"].Value})
 	return string(b)
 }
 

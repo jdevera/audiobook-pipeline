@@ -157,10 +157,91 @@ func TestPublish(t *testing.T) {
 			if mode == "slow" && (p.shows != 3 || a.shows != 3 || p.refreshes != 1) {
 				t.Fatal(p, a)
 			}
+			if mode == "slow" {
+				for _, want := range []string{"checking what Plex and Audiobookshelf show", "Plex: found the book", "Audiobookshelf: found the book", "Plex: metadata matches", "Audiobookshelf: metadata matches"} {
+					if !strings.Contains(string(log), want) {
+						t.Errorf("missing %q in %s", want, log)
+					}
+				}
+			}
 		})
 	}
 }
 
+func TestServerPresentation(t *testing.T) {
+	raw, _ := os.ReadFile("../book/testdata/step-3.json")
+	var d book.LibraryDocument
+	if err := json.Unmarshal(raw, &d); err != nil {
+		t.Fatal(err)
+	}
+	d.Details.Subtitle = "A guide"
+	d.Details.Credits[1].Name = "Dr. Dr. Sam Bell"
+	got := Shown{Title: "A Short Walk: A guide", Author: "Alex Stone", Authors: []string{"Alex Stone"}, Narrators: []string{"Dr. Dr. Sam Bell"}, Year: 2020, Duration: 120, HasCover: true, Description: d.Details.Description}
+	for _, mark := range d.FinalChapters.List {
+		got.Chapters = append(got.Chapters, mark.Chapter)
+	}
+	if diff := Compare(&d, got, "Plex"); len(diff) != 0 {
+		t.Fatal(diff)
+	}
+	got.Title, got.Narrators = d.Details.Title, []string{"Sam Bell"}
+	if diff := Compare(&d, got, "Audiobookshelf"); len(diff) != 0 {
+		t.Fatal(diff)
+	}
+	got.Narrators = []string{"Sam Brown"}
+	if diff := Compare(&d, got, "Audiobookshelf"); len(diff) != 1 || !strings.Contains(diff[0], "Sam Brown") || !strings.Contains(diff[0], "Sam Bell") {
+		t.Fatal(diff)
+	}
+}
+
+type gatedServer struct {
+	fake
+	started chan<- string
+	release <-chan struct{}
+}
+
+func (s *gatedServer) Scan(ctx context.Context, _ string) error {
+	s.started <- s.name
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-s.release:
+		return nil
+	}
+}
+func TestConcurrentPublish(t *testing.T) {
+	_, st, b, _ := setup(t)
+	started := make(chan string, 2)
+	release := make(chan struct{})
+	st.Servers = []Server{&gatedServer{fake: fake{name: "Plex", wrong: true}, started: started, release: release}, &gatedServer{fake: fake{name: "Audiobookshelf", wrong: true}, started: started, release: release}}
+	st.Wait = time.Minute
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	done := make(chan book.Result, 1)
+	var progress []string
+	go func() {
+		result, err := st.RunWithProgress(ctx, b.WorkDir, &book.Document{ID: b.ID}, false, nil, func(msg string) { progress = append(progress, msg) })
+		if err != nil {
+			t.Error(err)
+		}
+		done <- result
+	}()
+	for range 2 {
+		select {
+		case <-started:
+		case <-ctx.Done():
+			t.Fatal("scans did not overlap")
+		}
+	}
+	close(release)
+	select {
+	case result := <-done:
+		if result.Outcome != book.NeedsYou || !strings.HasPrefix(result.Message, "Plex:") || !strings.Contains(result.Message, "Audiobookshelf:") || !strings.Contains(strings.Join(progress, "\n"), "Wrong") || !strings.Contains(strings.Join(progress, "\n"), "elapsed") {
+			t.Fatal(result, progress)
+		}
+	case <-ctx.Done():
+		t.Fatal("stable differences waited for the full timeout")
+	}
+}
 func TestCompare(t *testing.T) {
 	raw, _ := os.ReadFile("../book/testdata/step-3.json")
 	var d book.LibraryDocument

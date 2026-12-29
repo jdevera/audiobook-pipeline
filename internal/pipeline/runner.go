@@ -119,7 +119,7 @@ func (r *Runner) record(ctx context.Context, b book.Book, expected book.Status, 
 	if err := r.Store.Transition(ctx, b, expected, e, 0); err != nil {
 		return err
 	}
-	if kind != "started" || b.Stage == book.Transform || b.Stage == book.ChaptersStage || b.Stage == book.Embed {
+	if kind != "started" || b.Stage == book.Transform || b.Stage == book.ChaptersStage || b.Stage == book.Embed || b.Stage == book.Publish {
 		appendLog(b.WorkDir, e)
 	}
 	if b.Status == book.Changing || b.Status == book.Queued {

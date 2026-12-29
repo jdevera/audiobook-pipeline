@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
@@ -34,11 +35,22 @@ func (s Stage) Inputs(d *book.Document) string {
 		Chapters *book.FinalChapters
 		Audio    *book.Audio
 		Servers  []string
-	}{1, d.Details, d.FinalChapters, d.Audio, names})
+	}{2, d.Details, d.FinalChapters, d.Audio, names})
 	return string(data)
 }
 
-func (s Stage) show(ctx context.Context, server Server, folder string, want *book.LibraryDocument) ([]string, error) {
+func (s Stage) Start(_ context.Context, _ *book.Document, _ bool) (string, error) {
+	var names []string
+	for _, server := range s.Servers {
+		names = append(names, server.Name())
+	}
+	if len(names) == 0 {
+		return "no library servers configured", nil
+	}
+	return "checking what " + strings.Join(names, " and ") + " show after import", nil
+}
+
+func (s Stage) show(ctx context.Context, server Server, folder string, want *book.LibraryDocument, report, milestone func(string)) ([]string, error) {
 	wait, poll := s.Wait, s.Poll
 	if wait <= 0 {
 		wait = 5 * time.Minute
@@ -47,13 +59,16 @@ func (s Stage) show(ctx context.Context, server Server, folder string, want *boo
 		poll = 3 * time.Second
 	}
 	start := time.Now()
+	report("scanning")
+	milestone("requesting a library scan")
 	if err := server.Scan(ctx, folder); err != nil {
 		return nil, err
 	}
 	var id string
 	var refreshed bool
 	var pendingAudio int
-	var issues []string
+	var issues, previous []string
+	var stable int
 	for {
 		if id == "" {
 			found, ok, err := server.Find(ctx, filepath.Join(folder, want.Audio.File))
@@ -62,17 +77,20 @@ func (s Stage) show(ctx context.Context, server Server, folder string, want *boo
 			}
 			if ok {
 				id = found
+				milestone("found the book, refreshing its metadata")
 				if err = server.Refresh(ctx, id); err != nil {
 					return nil, err
 				}
 			}
 		}
 		if id != "" {
-			if !refreshed && time.Since(start) >= wait/2 {
+			if !refreshed && (time.Since(start) >= wait/2 || stable >= 2) {
+				milestone("refreshing again to check the remaining differences")
 				if err := server.Refresh(ctx, id); err != nil {
 					return nil, err
 				}
 				refreshed = true
+				stable = 0
 			}
 			got, err := server.Show(ctx, id)
 			if err != nil {
@@ -82,6 +100,7 @@ func (s Stage) show(ctx context.Context, server Server, folder string, want *boo
 			if server.Name() == "Audiobookshelf" && got.Duration == 0 && !refreshed {
 				pendingAudio++
 				if pendingAudio == 5 {
+					milestone("audio is still absent, requesting another scan")
 					if err := server.Refresh(ctx, id); err != nil {
 						return nil, err
 					}
@@ -91,9 +110,25 @@ func (s Stage) show(ctx context.Context, server Server, folder string, want *boo
 			if len(issues) == 0 {
 				return nil, nil
 			}
+			if previous == nil {
+				milestone("first comparison: " + strings.Join(issues, "; "))
+			}
+			// A scan can expose a partial record before its audio and cover.
+			complete := got.Duration > 0 && got.HasCover && got.Title != "" && len(got.Narrators) > 0 &&
+				(server.Name() != "Audiobookshelf" || len(got.Chapters) > 0)
+			if complete && slices.Equal(issues, previous) {
+				stable++
+			} else {
+				stable = 0
+			}
+			previous = issues
+			if refreshed && stable >= 3 && time.Since(start) >= min(15*time.Second, 5*poll) {
+				return issues, nil
+			}
 		} else {
 			issues = []string{server.Name() + ": book not found"}
 		}
+		report(strings.TrimPrefix(issues[0], server.Name()+": "))
 		if time.Since(start) >= wait {
 			return issues, nil
 		}
@@ -106,6 +141,10 @@ func (s Stage) show(ctx context.Context, server Server, folder string, want *boo
 }
 
 func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
+	return s.RunWithProgress(ctx, dir, d, approved, note, nil)
+}
+
+func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document, approved bool, note, live func(string)) (book.Result, error) {
 	rec, err := s.Store.ImportRecord(ctx, d.ID)
 	if err != nil {
 		return book.Result{}, err
@@ -118,15 +157,55 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 		return book.Result{}, err
 	}
 	var issues, names, skipped []string
-	for _, server := range s.Servers {
+	start := time.Now()
+	results := make([][]string, len(s.Servers))
+	status := make([]string, len(s.Servers))
+	for i, server := range s.Servers {
 		names = append(names, server.Name())
-		diff, err := s.show(ctx, server, rec.Path, &want)
-		if ctx.Err() != nil {
-			return book.Result{}, ctx.Err()
-		}
-		if err != nil {
-			return book.Result{Outcome: book.NeedsYou, Message: "can't reach " + server.Name()}, nil
-		}
+		status[i] = server.Name() + ": waiting"
+	}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for i, server := range s.Servers {
+		wg.Go(func() {
+			report := func(msg string) {
+				if live == nil {
+					return
+				}
+				mu.Lock()
+				defer mu.Unlock()
+				status[i] = names[i] + ": " + msg
+				live(fmt.Sprintf("%s · %s elapsed", strings.Join(status, " · "), time.Since(start).Round(time.Second)))
+			}
+			milestone := func(msg string) {
+				if note == nil {
+					return
+				}
+				mu.Lock()
+				defer mu.Unlock()
+				note(fmt.Sprintf("%s: %s · %s elapsed", names[i], msg, time.Since(start).Round(time.Millisecond)))
+			}
+			diff, err := s.show(ctx, server, rec.Path, &want, report, milestone)
+			switch {
+			case err != nil:
+				diff = []string{"can't reach " + names[i]}
+				report("unreachable")
+				milestone("could not finish the check: " + err.Error())
+			case len(diff) == 0:
+				report("checked")
+				milestone("metadata matches")
+			default:
+				report(strings.TrimPrefix(diff[0], names[i]+": "))
+				milestone("finished checking: " + strings.Join(diff, "; "))
+			}
+			results[i] = diff
+		})
+	}
+	wg.Wait()
+	if ctx.Err() != nil {
+		return book.Result{}, ctx.Err()
+	}
+	for _, diff := range results {
 		issues = append(issues, diff...)
 	}
 	for _, name := range []string{"Plex", "Audiobookshelf"} {
@@ -135,7 +214,9 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 		}
 	}
 	if len(issues) > 0 {
-		if slices.ContainsFunc(issues, func(msg string) bool { return strings.HasSuffix(msg, ": book not found") }) {
+		if slices.ContainsFunc(issues, func(msg string) bool {
+			return strings.HasSuffix(msg, ": book not found") || strings.HasPrefix(msg, "can't reach ")
+		}) {
 			return book.Result{Outcome: book.NeedsYou, Message: strings.Join(issues, "; ")}, nil
 		}
 		msg := strings.Join(issues, "; ")

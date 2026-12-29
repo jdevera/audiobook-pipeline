@@ -42,10 +42,7 @@ func SameNarrators(files string, credits []book.Credit) bool {
 	}
 	key := func(name string) string {
 		name = strings.TrimSpace(book.CreditNames(name))
-		if first, rest, ok := strings.Cut(name, " "); ok && strings.EqualFold(strings.TrimSuffix(first, "."), "Dr") {
-			name = rest
-		}
-		return normalized(name)
+		return normalized(book.WithoutDoctorTitle(name))
 	}
 	for i, name := range people {
 		people[i] = key(name)

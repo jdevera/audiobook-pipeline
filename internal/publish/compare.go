@@ -28,7 +28,8 @@ func Compare(want *book.LibraryDocument, got Shown, server string) []string {
 			narrators = append(narrators, credit.Name)
 		}
 	}
-	if details.Title != got.Title {
+	withSubtitle := server == "Plex" && details.Subtitle != "" && got.Title == details.Title+": "+details.Subtitle
+	if details.Title != got.Title && !withSubtitle {
 		add(fmt.Sprintf("title is %q, expected %q", got.Title, details.Title))
 	}
 	if server == "Plex" {
@@ -38,8 +39,14 @@ func Compare(want *book.LibraryDocument, got Shown, server string) []string {
 	} else if !slices.Equal(authors, got.Authors) {
 		add("the authors differ")
 	}
-	if !slices.Equal(narrators, got.Narrators) {
-		add("the narrators differ")
+	sameNarrator := func(a, b string) bool {
+		if server == "Audiobookshelf" {
+			return book.WithoutDoctorTitle(a) == book.WithoutDoctorTitle(b)
+		}
+		return a == b
+	}
+	if !slices.EqualFunc(narrators, got.Narrators, sameNarrator) {
+		add(fmt.Sprintf("narrators are %q, expected %q", got.Narrators, narrators))
 	}
 	year := details.OriginalYear
 	if year == 0 && len(details.ReleaseDate) >= 4 {

@@ -87,7 +87,11 @@ func (p product) edition(store string) book.Edition {
 		e.Credits = append(e.Credits, book.Credit{Name: n, Role: r, ASIN: a.ASIN})
 	}
 	for _, a := range p.Narrators {
-		e.Credits = append(e.Credits, book.Credit{Name: a.Name, Role: "narrator", ASIN: a.ASIN})
+		name := strings.TrimSpace(a.Name)
+		if plain := book.WithoutDoctorTitle(name); plain != name {
+			name = "Dr. " + plain
+		}
+		e.Credits = append(e.Credits, book.Credit{Name: name, Role: "narrator", ASIN: a.ASIN})
 	}
 	for _, s := range p.Series {
 		e.Series = append(e.Series, book.Series{Name: s.Title, Position: s.Sequence})

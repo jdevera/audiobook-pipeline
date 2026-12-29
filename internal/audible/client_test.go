@@ -32,6 +32,13 @@ func fixture(t *testing.T, name string) string {
 func testClient(fn transport) *Client {
 	return &Client{HTTP: &http.Client{Transport: fn}, Base: func(store string) string { return "https://catalog.test/" + store }, Audnexus: "https://nexus.test"}
 }
+func TestRepeatedDoctorTitle(t *testing.T) {
+	p := product{Narrators: []person{{Name: "Dr. Dr. Alex Stone"}, {Name: "Sam Bell LPC"}}}
+	credits := p.edition("us").Credits
+	if credits[0].Name != "Dr. Alex Stone" || credits[1].Name != "Sam Bell LPC" {
+		t.Fatal(credits)
+	}
+}
 func TestSpinByID(t *testing.T) {
 	c := testClient(func(r *http.Request) (*http.Response, error) {
 		if r.Header.Get("User-Agent") != "abp" {
