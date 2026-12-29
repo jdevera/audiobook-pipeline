@@ -95,6 +95,45 @@ func (l *retryListener) Listen(ctx context.Context, path string, at, seconds flo
 	return "", nil
 }
 
+func TestTranscriptVersion(t *testing.T) {
+	for _, version := range []int{0, 1, 2} {
+		t.Run(strconv.Itoa(version), func(t *testing.T) {
+			dir := fixture(t)
+			l := locator{Stage: stage(), ctx: t.Context(), path: filepath.Join(dir, "book.m4b"), duration: 60}
+			if err := l.load(); err != nil {
+				t.Fatal(err)
+			}
+			l.heard.Pieces["12/8"] = "One"
+			raw, err := json.Marshal(l.heard)
+			if err != nil || !strings.Contains(string(raw), `"version":1`) {
+				t.Fatal(string(raw), err)
+			}
+			switch version {
+			case 0:
+				raw = []byte(strings.Replace(string(raw), `"version":1,`, "", 1))
+			case 2:
+				raw = []byte(strings.Replace(string(raw), `"version":1`, `"version":2`, 1))
+			}
+			if err = os.WriteFile(l.cache, raw, 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err = l.load(); err != nil {
+				t.Fatal(err)
+			}
+			if version == 2 {
+				if len(l.heard.Pieces) != 0 {
+					t.Fatal("reused an unsupported cache")
+				}
+				return
+			}
+			data, err := os.ReadFile(l.cache)
+			if err != nil || !strings.Contains(string(data), `"version":1`) || l.heard.Pieces["12/8"] != "One" {
+				t.Fatal(string(data), err)
+			}
+		})
+	}
+}
+
 func TestRetryEmpty(t *testing.T) {
 	dir := fixture(t)
 	l := locator{Stage: stage(), ctx: t.Context(), path: filepath.Join(dir, "book.m4b"), duration: 60}

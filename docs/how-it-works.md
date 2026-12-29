@@ -45,6 +45,8 @@ With no servers configured, Publish skips the scans and finishes after verifying
 
 `audiobook.json` holds the details and chapters. For a book in `working/`, it is the master copy. After import, the SQLite database is the master copy and `audiobook.json` is generated from it.
 
+The working `audiobook.json` contains the candidate editions in `editions`, the source marks in `chapters` and the chosen list in `final_chapters`. The library version keeps the final list. Chapters caches speech recognition results in `gathered/heard.json` in the working folder. Both documents have a top-level `version` of 1.
+
 `pipeline.log` has one line per event. The last line shows the book's current state.
 
 `audiobook.json` keeps every series a book belongs to, with its number in each. The M4B tags hold the first one.

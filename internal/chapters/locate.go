@@ -32,7 +32,10 @@ func (f found) betterThan(other found) bool {
 	return f.Score >= .6 && f.Score > other.Score
 }
 
+const transcriptVersion = 1
+
 type transcripts struct {
+	Version        int `json:"version"`
 	Size, Modified int64
 	Duration       float64
 	Pieces         map[string]string
@@ -68,12 +71,26 @@ func (l *locator) load() error {
 		return err
 	}
 	var old transcripts
-	if json.Unmarshal(raw, &old) == nil && old.Size == info.Size() && old.Modified == info.ModTime().UnixNano() && old.Duration == l.duration && old.Pieces != nil {
+	if json.Unmarshal(raw, &old) == nil && (old.Version == 0 || old.Version == transcriptVersion) &&
+		old.Size == info.Size() && old.Modified == info.ModTime().UnixNano() && old.Duration == l.duration && old.Pieces != nil {
 		l.heard = old
+		if old.Version == 0 {
+			// The original unversioned cache has the same fields as version 1.
+			l.heard.Version = transcriptVersion
+			return l.saveTranscripts()
+		}
 		return nil
 	}
-	l.heard = transcripts{Size: info.Size(), Modified: info.ModTime().UnixNano(), Duration: l.duration, Pieces: map[string]string{}, Retried: map[string]bool{}}
+	l.heard = transcripts{Version: transcriptVersion, Size: info.Size(), Modified: info.ModTime().UnixNano(), Duration: l.duration, Pieces: map[string]string{}, Retried: map[string]bool{}}
 	return files.MkdirAll(filepath.Dir(l.cache))
+}
+
+func (l *locator) saveTranscripts() error {
+	data, err := json.Marshal(l.heard)
+	if err != nil {
+		return err
+	}
+	return book.WriteFile(l.cache, data)
 }
 
 func (l *locator) listen(start float64, h Heading) (found, error) {
@@ -111,11 +128,7 @@ func (l *locator) listen(start float64, h Heading) (found, error) {
 		}
 		l.heard.Pieces[key] = text
 		if l.cache != "" {
-			data, err := json.Marshal(l.heard)
-			if err != nil {
-				return f, err
-			}
-			if err = book.WriteFile(l.cache, data); err != nil {
+			if err = l.saveTranscripts(); err != nil {
 				return f, err
 			}
 		}
