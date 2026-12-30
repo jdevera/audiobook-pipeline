@@ -63,6 +63,22 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 		b.Status = book.Queued
 		return r.record(ctx, b, book.NeedsApproval, actor, "approved", fmt.Sprintf("%s set the order of %d files", actor, len(files)))
 	}
+	editionApproval := field == "approved_edition"
+	if editionApproval {
+		if b.Status != book.NeedsApproval || b.Stage != book.Match {
+			return errors.New("this book is not waiting for edition approval")
+		}
+		for i, edition := range d.Editions {
+			if edition.ASIN+":"+edition.Store == value {
+				d.Details = d.Proposal(i + 1)
+				break
+			}
+		}
+		if d.Details == nil || d.Details.Audible == nil || d.Details.Audible.ASIN+":"+d.Details.Audible.Store != value || !d.HasEdition(value) {
+			return errors.New("choose a prepared edition from this review")
+		}
+		field = "edition"
+	}
 	confirmed := field == "approved_chapters"
 	if confirmed {
 		if b.Status != book.NeedsApproval || b.Stage != book.ChaptersStage {
@@ -101,6 +117,10 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 	if confirmed {
 		e.Kind = "approved"
 		e.Message = fmt.Sprintf("%s applied and accepted the edited list of %d chapters", actor, len(d.FinalChapters.List))
+	}
+	if editionApproval {
+		e.Kind = "approved"
+		e.Message = fmt.Sprintf("%s accepted %s (%s)", actor, d.Details.Title, value)
 	}
 	if err = d.Save(path); err != nil {
 		return err

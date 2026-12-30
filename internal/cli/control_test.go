@@ -170,6 +170,44 @@ func TestChapterPreview(t *testing.T) {
 		t.Fatal(d, err)
 	}
 }
+func TestAcceptPreparedEdition(t *testing.T) {
+	s, r, run := setupRunner(t, []pipeline.Stage{match.Stage{}})
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := book.Load(b.WorkDir + "/pipeline.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Editions = []book.Edition{{Title: "Spin", Store: "us", ASIN: "B002V0Q3UI"}, {Title: "Spin", Store: "uk", ASIN: "B002V0Q3UI"}}
+	d.TitleGuess = "Spin"
+	d.Corrections = map[string]book.Correction{"title": {Value: "Edited title"}}
+	if err = d.Save(b.WorkDir + "/pipeline.json"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = run("work"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = run("review", b.ID, "--action", "yes", "--value", "B002V0Q3UI:uk", "--wait"); err != nil {
+		t.Fatal(err)
+	}
+	result, err := s.Show(t.Context(), b.ID)
+	if err != nil || result.Book.Status != book.Finished || result.Document.Details.Audible.Store != "uk" || result.Document.Details.Title != "Edited title" {
+		t.Fatal(result, err)
+	}
+	events, err := r.Store.Events(t.Context(), b.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range events {
+		if e.Kind == "approved" && strings.Contains(e.Message, "B002V0Q3UI:uk") {
+			return
+		}
+	}
+	t.Fatal(events)
+}
+
 func TestReviewReadOnlyAndAnswer(t *testing.T) {
 	s, run := setupStages(t, []pipeline.Stage{match.Stage{}})
 	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})

@@ -63,10 +63,17 @@ func (l *local) EditionCover(ctx context.Context, id string, number int) ([]byte
 	if err != nil {
 		return nil, err
 	}
-	if d.Document == nil || number < 1 || number > len(d.Document.Editions) || d.Document.Editions[number-1].Cover == nil {
+	if d.Document == nil || number < 1 || number > len(d.Document.Editions) {
 		return nil, &Error{"not_found", "no cover for this edition"}
 	}
-	return workingCover(d.Book.WorkDir, d.Document.Editions[number-1].Cover.File)
+	cover := d.Document.Editions[number-1].Cover
+	if v := d.Document.Proposal(number); v != nil {
+		cover = v.Cover
+	}
+	if cover == nil {
+		return nil, &Error{"not_found", "no cover for this edition"}
+	}
+	return workingCover(d.Book.WorkDir, cover.File)
 }
 
 func workingCover(dir, file string) ([]byte, error) {

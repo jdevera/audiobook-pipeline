@@ -18,7 +18,7 @@ Commands accept a stage's number or its name.
 | 080 | Import | Stages the book in the library, verifies it and renames the finished folder into place |
 | 090 | Publish | Checks configured servers, saves the final log and removes the verified book’s working folder |
 
-After Intake, Transform and Gather run in parallel. Gather ranks editions using the duration of playable source files. Match waits for both stages and checks the verified audio length. If either branch stops for review or fails, the other can finish. Retrying the stopped branch keeps the completed result.
+After Intake, Transform and Gather run in parallel. Gather ranks editions using the duration of playable source files. It looks up chapter lists and covers for up to ten editions across stores, giving an explicit ID priority. Match waits for both stages and checks the verified audio length. It prepares each proposal with your corrections and checks its cover. You can accept any prepared edition directly. If either branch stops for review or fails, the other can finish. Retrying the stopped branch keeps the completed result.
 
 Hooks on Transform or Gather run the two stages in order so the hooks can safely edit the working folder. A pause requested before the fork also keeps them in order. A pause requested while both are running takes effect before Match.
 

@@ -27,6 +27,9 @@ func (a Answer) Apply(ctx context.Context, s service.Service, d service.Detail) 
 	id := d.Book.ID
 	switch a.Action {
 	case "yes":
+		if d.Book.Stage == book.Match && a.Value != "" {
+			return s.Set(ctx, id, "approved_edition", a.Value)
+		}
 		return s.Approve(ctx, id, d.Book.Stage)
 	case "retry":
 		return s.RunFrom(ctx, id, 0)

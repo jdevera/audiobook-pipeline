@@ -55,7 +55,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Editions    []book.Edition
 		Corrections map[string]book.Correction
 		Auto        bool
-	}{13, d.TitleGuess, d.Source.Tags, d.Audio, d.Source.Covers, d.Editions, corrections, s.AutoApprove})
+	}{14, d.TitleGuess, d.Source.Tags, d.Audio, d.Source.Covers, d.Editions, corrections, s.AutoApprove})
 	return string(data)
 }
 func editionLabel(e book.Edition) string {
@@ -155,15 +155,55 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 		return book.Result{Outcome: book.Done, Message: message(d)}, nil
 	}
 	e, reasons := best(d)
+	checked := make(map[string]inspectedCover)
+	d.Proposals = make([]*book.Details, len(d.Editions))
+	for i := range d.Editions {
+		candidate := &d.Editions[i]
+		_, why := Score(d, *candidate)
+		if candidate == e {
+			why = reasons
+		}
+		v, err := prepare(d, dir, candidate, why, checked)
+		if err != nil {
+			return book.Result{}, err
+		}
+		d.Proposals[i] = v
+		if candidate == e {
+			d.Details = v
+		}
+	}
+	if e == nil {
+		v, err := prepare(d, dir, nil, reasons, checked)
+		if err != nil {
+			return book.Result{}, err
+		}
+		d.Details = v
+	}
+	outcome := book.NeedsYou
+	if s.AutoApprove && len(d.Details.Doubts) == 0 {
+		outcome = book.Done
+	}
+	msg := message(d)
+	if outcome == book.NeedsYou {
+		msg = "Is this the right book? " + msg
+		if len(d.Details.Doubts) == 0 {
+			msg += ". " + ManualApproval
+		}
+	}
+	return book.Result{Outcome: outcome, Message: msg}, nil
+}
+
+func prepare(d *book.Document, dir string, e *book.Edition, reasons []string, checked map[string]inspectedCover) (*book.Details, error) {
 	v := proposal(d, e, reasons)
 	var candidates []book.Cover
 	if e != nil && e.Cover != nil {
 		candidates = append(candidates, *e.Cover)
 	}
 	candidates = append(candidates, d.Source.Covers...)
-	d.Details = v
-	if err := correct.Apply(d, book.Match); err != nil {
-		return book.Result{}, err
+	candidate := *d
+	candidate.Details = v
+	if err := correct.Apply(&candidate, book.Match); err != nil {
+		return nil, err
 	}
 	if _, ok := d.Corrections["cover"]; ok {
 		candidates = nil
@@ -179,27 +219,16 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	if v.Language == "" {
 		v.Doubts = append(v.Doubts, "no language")
 	}
-	cover, issues, err := chooseCover(dir, candidates)
+	cover, issues, err := chooseCover(dir, candidates, checked)
 	if err != nil {
-		return book.Result{}, err
+		return nil, err
 	}
 	v.Cover = cover
 	if v.Cover != nil {
 		v.Cover.From = ""
 	}
 	v.Doubts = append(v.Doubts, issues...)
-	outcome := book.NeedsYou
-	if s.AutoApprove && len(v.Doubts) == 0 {
-		outcome = book.Done
-	}
-	msg := message(d)
-	if outcome == book.NeedsYou {
-		msg = "Is this the right book? " + msg
-		if len(v.Doubts) == 0 {
-			msg += ". " + ManualApproval
-		}
-	}
-	return book.Result{Outcome: outcome, Message: msg}, nil
+	return v, nil
 }
 func message(d *book.Document) string {
 	v := d.Details

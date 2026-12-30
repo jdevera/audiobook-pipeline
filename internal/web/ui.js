@@ -26,7 +26,6 @@ function comparisonResult(value) {
 function actionList(toolbar) {
   const list = document.createElement('div')
   list.className = 'actionList'
-  const anchor = document.getElementById('decisionHint') || toolbar
-  anchor.insertAdjacentElement('afterend',list)
+  toolbar.insertAdjacentElement('afterend',list)
   return list
 }

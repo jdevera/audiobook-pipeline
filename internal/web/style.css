@@ -588,7 +588,16 @@ h1{font-weight:500}
 .actionList{display:flex;gap:20px;flex-wrap:wrap;margin:18px 0;padding-top:14px;border-top:1px solid var(--line)}
 .actionList>div{flex:1 1 190px}
 .actionList small{margin-top:2px;font-size:13px}
-.scoreGuide,#decisionHint{margin-top:8px;font-size:13px;color:var(--muted)}
+.scoreGuide{margin-top:8px;font-size:13px;color:var(--muted)}
+.storeFlag{font-size:17px;vertical-align:middle;line-height:1}
+#matchActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin:24px 0 0}
+.actionCard{display:grid;align-content:start;gap:4px;padding:14px 16px;border:1px solid #bec9ce;background:var(--surface);border-radius:var(--radius)}
+.actionCard span{font-size:14px;color:var(--muted)}
+.actionCard:hover,.actionCard[aria-pressed=true]{border-color:var(--blue)}
+.actionCard[aria-pressed=true]{background:var(--selected);outline:1px solid var(--blue);color:var(--blue)}
+#matchActions+.actions{margin-top:16px}
+#candidateIssues{margin-top:10px;font-size:14px}
+@media(max-width:760px){#matchActions{grid-template-columns:1fr;gap:8px}.actionCard{padding:11px 14px}}
 .markPreview{margin:0 0 12px;font-size:14px}
 .selectionReason{margin:6px 0 16px}
 .editionReview{display:grid;gap:18px;min-width:0}

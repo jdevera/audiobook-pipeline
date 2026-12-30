@@ -58,7 +58,7 @@ func (q Question) Body() string {
 		fmt.Fprintln(&out, line)
 	}
 	if len(q.Editions) > 0 {
-		fmt.Fprintln(&out, "\nAudible editions")
+		fmt.Fprintln(&out, "\nAudible editions · Press an edition key to accept it and check chapters")
 		if q.Selection != "" {
 			fmt.Fprintln(&out, q.Selection)
 		}

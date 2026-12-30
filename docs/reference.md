@@ -45,6 +45,7 @@ abp review BOOK --json
 abp review BOOK --all
 abp review BOOK --action yes
 abp review BOOK --action set --field narrator --value "Scott Brick"
+abp review BOOK --action yes --value B002V0Q3UI:us
 abp review BOOK --action edition --value B002V0Q3UI:us
 abp review BOOK --action cover --output cover.jpg
 abp review BOOK --action cover --value 2 --output edition-2.jpg

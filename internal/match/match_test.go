@@ -160,6 +160,22 @@ func TestScore(t *testing.T) {
 		t.Fatal(points)
 	}
 }
+func TestPrepareAllProposals(t *testing.T) {
+	dir := t.TempDir()
+	d := &book.Document{TitleGuess: "Spin", Audio: &book.Audio{Duration: 3600}, Editions: []book.Edition{
+		{Title: "Spin", ASIN: "B002V0Q3UI", Store: "us", Minutes: 60, Language: "en", Cover: cover(t, dir, "us.png", 1000, "none")},
+		{Title: "Spin", ASIN: "B002V0Q3UI", Store: "uk", Minutes: 60, Language: "en", Cover: cover(t, dir, "uk.png", 800, "none")},
+	}, Corrections: map[string]book.Correction{"author": {Value: "Corrected author"}}}
+	s := Stage{}
+	key := s.Inputs(d)
+	if _, err := s.Run(t.Context(), dir, d, false, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(d.Proposals) != 2 || d.Proposals[1].Cover.File != "uk.png" || d.Proposals[1].FileUnder != "Corrected author" || !slices.Contains(d.Proposals[1].Doubts, "the cover is under 1000 px") || key != s.Inputs(d) {
+		t.Fatal(d.Proposals)
+	}
+}
+
 func TestCoverFallback(t *testing.T) {
 	dir := t.TempDir()
 	ed := editions(t, "product-spin-us", "us")

@@ -19,6 +19,7 @@ type Candidate struct {
 	Summary   string           `json:"summary"`
 	Evidence  []match.Evidence `json:"evidence"`
 	Edition   book.Edition     `json:"edition"`
+	Proposal  *book.Details    `json:"proposal,omitempty"`
 	Points    int              `json:"points"`
 	MaxPoints int              `json:"max_points"`
 }
@@ -31,8 +32,10 @@ func (q *Question) editions(d *book.Document) {
 	for i, e := range d.Editions {
 		points, evidence := match.Assess(d, e)
 		c := Candidate{Number: i + 1, Selected: selected == &d.Editions[i], Edition: e, Evidence: evidence, Points: points, MaxPoints: match.MaxPoints}
+		c.Proposal = d.Proposal(i + 1)
 		if c.Selected {
 			q.Selected = c.Number
+			c.Proposal = d.Details
 		}
 		q.Editions = append(q.Editions, c)
 	}
@@ -139,6 +142,14 @@ func (c Candidate) write(out *strings.Builder, all bool) {
 		label = fmt.Sprintf("%d/%d points · %s", c.Points, c.MaxPoints, label)
 	}
 	fmt.Fprintf(out, "\n[%s] %s %s · %s\n", c.Key, strings.ToUpper(e.Store), e.ASIN, label)
+	if c.Proposal != nil {
+		e.Title = c.Proposal.Title
+		for _, doubt := range c.Proposal.Doubts {
+			if !strings.HasPrefix(doubt, "these fit equally well:") {
+				fmt.Fprintf(out, "    Check %s\n", doubt)
+			}
+		}
+	}
 	fmt.Fprintf(out, "    %s\n", e.Title)
 	var agrees []string
 	for _, clue := range c.Evidence {

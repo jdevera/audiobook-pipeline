@@ -193,7 +193,12 @@ func (t *reviewTerminal) confirmChapters(ctx context.Context, s service.Service,
 }
 func (t *reviewTerminal) answer(ctx context.Context, s service.Service, d service.Detail, q review.Question, action string) (review.Answer, error) {
 	if value, ok := strings.CutPrefix(action, "choose:"); ok {
-		return review.Answer{Action: "edition", Value: value}, nil
+		number, err := strconv.Atoi(value)
+		if err != nil || number < 1 || number > len(d.Document.Editions) {
+			return review.Answer{}, errors.New("choose an edition from the list")
+		}
+		e := d.Document.Editions[number-1]
+		return review.Answer{Action: "yes", Value: e.ASIN + ":" + e.Store}, nil
 	}
 	a := review.Answer{Action: action}
 	var err error

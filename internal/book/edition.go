@@ -45,6 +45,18 @@ func (d *Document) HasEdition(value string) bool {
 	return false
 }
 
+func (d *Document) Proposal(number int) *Details {
+	if number < 1 || number > len(d.Proposals) || number > len(d.Editions) {
+		return nil
+	}
+	v := d.Proposals[number-1]
+	e := d.Editions[number-1]
+	if v == nil || v.Audible == nil || v.Audible.ASIN != e.ASIN || v.Audible.Store != e.Store {
+		return nil
+	}
+	return v
+}
+
 type Correction struct {
 	Value string `json:"value"`
 	By    string `json:"by"`

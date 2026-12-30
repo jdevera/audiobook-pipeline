@@ -14,6 +14,7 @@ type Document struct {
 	Audio         *Audio                `json:"audio,omitempty"`
 	Chapters      *Chapters             `json:"chapters,omitempty"`
 	Editions      []Edition             `json:"editions,omitempty"`
+	Proposals     []*Details            `json:"proposals,omitempty"`
 	Details       *Details              `json:"details,omitempty"`
 	FinalChapters *FinalChapters        `json:"final_chapters,omitempty"`
 	Corrections   map[string]Correction `json:"corrections,omitempty"`
@@ -101,7 +102,7 @@ func Decode(data []byte) (*Document, error) {
 	if err = json.Unmarshal(data, &extra); err != nil {
 		return nil, err
 	}
-	for _, key := range []string{"version", "id", "title_guess", "source", "audio", "chapters", "editions", "corrections", "details", "final_chapters"} {
+	for _, key := range []string{"version", "id", "title_guess", "source", "audio", "chapters", "editions", "proposals", "corrections", "details", "final_chapters"} {
 		delete(extra, key)
 	}
 	if len(extra) > 0 {

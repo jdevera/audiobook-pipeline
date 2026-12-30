@@ -67,14 +67,26 @@ func inspect(dir string, cover book.Cover) (book.Cover, []string, error) {
 	}
 	return cover, doubts, nil
 }
-func chooseCover(dir string, candidates []book.Cover) (*book.Cover, []string, error) {
+
+type inspectedCover struct {
+	cover  book.Cover
+	issues []string
+}
+
+func chooseCover(dir string, candidates []book.Cover, checked map[string]inspectedCover) (*book.Cover, []string, error) {
 	var best *book.Cover
 	doubts := []string{"no cover"}
 	for _, candidate := range candidates {
-		cover, issues, err := inspect(dir, candidate)
-		if err != nil {
-			return nil, nil, err
+		saved, ok := checked[candidate.File]
+		if !ok {
+			cover, issues, err := inspect(dir, candidate)
+			if err != nil {
+				return nil, nil, err
+			}
+			saved = inspectedCover{cover, issues}
+			checked[candidate.File] = saved
 		}
+		cover, issues := saved.cover, saved.issues
 		if len(issues) == 0 {
 			return &cover, nil, nil
 		}

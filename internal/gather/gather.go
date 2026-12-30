@@ -41,7 +41,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Duration       float64
 		Stores         []string
 		Edition, Query string
-	}{12, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, edition, d.Corrections["query"].Value})
+	}{13, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, edition, d.Corrections["query"].Value})
 	return string(b)
 }
 
@@ -195,37 +195,35 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 		}
 	}
 	order := ranked(d, editions)
-	var ignored = map[int]bool{}
-	searches := 0
+	const limit = 10
+	keep := make(map[int]bool)
 	for _, i := range order {
-		if editions[i].FoundBy == "search" && searches >= 5 {
-			continue
+		if len(keep) == limit {
+			break
 		}
 		if live != nil {
 			live(fmt.Sprintf("checking edition %s · %d found", editions[i].ASIN, len(editions)))
 		}
 		err := client.Enrich(ctx, &editions[i])
 		if errors.Is(err, audible.ErrNotBook) {
-			ignored[i] = true
 			continue
 		}
 		if err != nil {
 			return book.Result{}, err
 		}
-		if editions[i].FoundBy == "search" {
-			searches++
-		}
+		keep[i] = true
 	}
 	if live != nil {
 		live("downloading covers")
 	}
-	count, err := covers(ctx, client, dir, editions, order, ignored, note)
+	count, err := covers(ctx, client, dir, editions, order, keep, note)
 	if err != nil {
 		return book.Result{}, err
 	}
 	d.Editions = nil
+	d.Proposals = nil
 	for i, e := range editions {
-		if !ignored[i] {
+		if keep[i] {
 			d.Editions = append(d.Editions, e)
 		}
 	}
@@ -255,17 +253,13 @@ func ranked(d *book.Document, editions []book.Edition) []int {
 	slices.SortStableFunc(order, func(i, j int) int { return rank(editions[j]) - rank(editions[i]) })
 	return order
 }
-func covers(ctx context.Context, client *audible.Client, dir string, editions []book.Edition, order []int, ignored map[int]bool, note func(string)) (int, error) {
-	count, attempts := 0, 0
+func covers(ctx context.Context, client *audible.Client, dir string, editions []book.Edition, order []int, keep map[int]bool, note func(string)) (int, error) {
+	count := 0
 	for _, i := range order {
 		e := &editions[i]
-		if ignored[i] || e.ImageURL == "" {
+		if !keep[i] || e.ImageURL == "" {
 			continue
 		}
-		if attempts == 5 {
-			break
-		}
-		attempts++
 		data, ok, err := client.Cover(ctx, e.ImageURL)
 		if err != nil {
 			return 0, err

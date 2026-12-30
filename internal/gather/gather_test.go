@@ -80,7 +80,7 @@ func TestGatherStage(t *testing.T) {
 	d := &book.Document{TitleGuess: "Spin", Source: book.Source{Tags: book.Clues{Author: "Wilson", ASIN: "B002V0Q3UI", Store: "uk"}}}
 	dir := t.TempDir()
 	r, err := s.Run(t.Context(), dir, d, false, nil)
-	if err != nil || r.Message != "15 editions, 5 covers" || len(d.Editions) != 15 || covers != 5 || !strings.HasPrefix(calls[0], "/uk/") || !strings.Contains(calls[1], "Wilson") {
+	if err != nil || r.Message != "10 editions, 9 covers" || len(d.Editions) != 10 || covers != 9 || !strings.HasPrefix(calls[0], "/uk/") || !strings.Contains(calls[1], "Wilson") {
 		t.Fatal(r, err, calls, covers)
 	}
 	for _, e := range d.Editions {
@@ -145,7 +145,7 @@ func TestEnrichLimitAndBrokenCovers(t *testing.T) {
 	d := &book.Document{TitleGuess: "Spin", Source: book.Source{Tags: book.Clues{ASIN: "B002V0Q3UI", Store: "us"}}}
 	var notes string
 	result, err := (Stage{Client: client, Stores: []string{"us"}}).Run(t.Context(), t.TempDir(), d, false, func(s string) { notes += s })
-	if err != nil || requests != 12 || len(d.Editions) != 31 || result.Message != "31 editions, 0 covers" || !strings.Contains(notes, "B000000000") || !strings.Contains(notes, "B000000001") {
+	if err != nil || requests != 20 || len(d.Editions) != 10 || result.Message != "10 editions, 0 covers" || !strings.Contains(notes, "B000000000") || !strings.Contains(notes, "B000000001") || !strings.Contains(notes, "B000000008") {
 		t.Fatal(err, requests, result, notes)
 	}
 }
