@@ -49,6 +49,10 @@ abp review BOOK --action yes --value B002V0Q3UI:us
 abp review BOOK --action edition --value B002V0Q3UI:us
 abp review BOOK --action cover --output cover.jpg
 abp review BOOK --action cover --value 2 --output edition-2.jpg
+abp review BOOK --action artwork --value file:1
+abp review BOOK --action artwork --value edition:2
+abp review BOOK --action generate --value 2 --preview --output preview.png
+abp review BOOK --action generate --value 2
 abp review BOOK --action play --mark 3 --output clip.wav
 abp review BOOK --action move --mark 3 --value 00:01:04.387
 abp review BOOK --action rename --mark 3 --value Introduction
@@ -59,6 +63,8 @@ abp review BOOK --action order --value order.txt
 ```
 
 Saving a chapter edit in the terminal shows the removed and added lines. Choose whether to apply and continue, edit again or discard the draft. For scripts, `--preview` shows the changes without applying them for `move`, `rename` and `edit`. Add `--json` for the two lists. Without `--preview`, these actions apply and approve the edited chapters. Add `--wait` to a queuing action to process the local book or wait for the remote server to report the next question or final status.
+
+Use `artwork` to choose a cover from the files or an edition. When no artwork is available, `generate` creates a 1000 × 1000 PNG from the proposed title and author. Choose a color from 1 to 12 or omit `--value` for a repeatable default. Preview with `--preview --output preview.png` or `--preview --json` for a base64 string. Saving the cover returns the book to Match for approval.
 
 The other answers are `none` for a book outside Audible, `keep` or `replace` for a duplicate, `retry` to try again, and `skip` to leave the book waiting. For `order`, include every playable file once, one path per line.
 

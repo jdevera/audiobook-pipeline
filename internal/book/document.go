@@ -30,21 +30,22 @@ type Source struct {
 	Covers   []Cover      `json:"covers"`
 }
 type SourceFile struct {
-	Profile    string    `json:"profile,omitempty"`
-	Path       string    `json:"path"`
-	SHA256     string    `json:"sha256"`
-	Codec      string    `json:"codec"`
-	Title      string    `json:"title"`
-	Album      string    `json:"album"`
-	Size       int64     `json:"size"`
-	BitrateK   int       `json:"bitrate_k"`
-	SampleRate int       `json:"sample_rate"`
-	Channels   int       `json:"channels"`
-	Disc       int       `json:"disc"`
-	Track      int       `json:"track"`
-	Duration   float64   `json:"duration"`
-	Chapters   []Chapter `json:"chapters"`
-	Ignored    string    `json:"ignored"`
+	Tags       map[string]string `json:"tags,omitempty"`
+	Profile    string            `json:"profile,omitempty"`
+	Path       string            `json:"path"`
+	SHA256     string            `json:"sha256"`
+	Codec      string            `json:"codec"`
+	Title      string            `json:"title"`
+	Album      string            `json:"album"`
+	Size       int64             `json:"size"`
+	BitrateK   int               `json:"bitrate_k"`
+	SampleRate int               `json:"sample_rate"`
+	Channels   int               `json:"channels"`
+	Disc       int               `json:"disc"`
+	Track      int               `json:"track"`
+	Duration   float64           `json:"duration"`
+	Chapters   []Chapter         `json:"chapters"`
+	Ignored    string            `json:"ignored"`
 }
 type Audio struct {
 	File       string  `json:"file"`

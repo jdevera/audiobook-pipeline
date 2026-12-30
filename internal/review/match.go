@@ -10,6 +10,12 @@ import (
 
 var fields = []string{"title", "subtitle", "sort_title", "author", "narrator", "series", "language", "publisher", "release_date", "original_year", "description", "genres", "tags", "abridged", "file_under", "credits", "cover"}
 
+type Artwork struct {
+	Value string     `json:"value"`
+	Label string     `json:"label"`
+	Cover book.Cover `json:"cover"`
+}
+
 func names(credits []book.Credit, role string) string {
 	var list []string
 	for _, c := range credits {
@@ -107,6 +113,23 @@ func (q *Question) match(d *book.Document, all bool) {
 				q.Fields = []string{missing.field}
 				break
 			}
+		}
+	}
+	for i, c := range d.Source.Covers {
+		q.Artwork = append(q.Artwork, Artwork{fmt.Sprintf("file:%d", i+1), c.From, c})
+	}
+	for i, e := range d.Editions {
+		if e.Cover != nil {
+			q.Artwork = append(q.Artwork, Artwork{fmt.Sprintf("edition:%d", i+1), "Audible " + strings.ToUpper(e.Store) + " · " + e.ASIN, *e.Cover})
+		}
+	}
+	if len(q.Artwork) > 0 {
+		q.Choices = append(q.Choices, Choice{"b", "artwork", "Choose artwork and review again"})
+	}
+	if !hasCover && v.Title != "" && author != "" && len(d.Source.Covers) == 0 {
+		q.Choices = append(q.Choices, Choice{"g", "generate", "Preview a generated cover"})
+		for _, p := range palettes {
+			q.Colors = append(q.Colors, p.name)
 		}
 	}
 }

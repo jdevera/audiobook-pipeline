@@ -77,6 +77,9 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 		if d.Details == nil || d.Details.Audible == nil || d.Details.Audible.ASIN+":"+d.Details.Audible.Store != value || !d.HasEdition(value) {
 			return errors.New("choose a prepared edition from this review")
 		}
+		if d.Details.Cover == nil {
+			return errors.New("add a cover before accepting this edition")
+		}
 		field = "edition"
 	}
 	confirmed := field == "approved_chapters"

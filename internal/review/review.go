@@ -24,6 +24,8 @@ type Mark struct {
 	Doubt    string `json:"doubt,omitempty"`
 }
 type Question struct {
+	Artwork   []Artwork   `json:"artwork,omitempty"`
+	Colors    []string    `json:"colors,omitempty"`
 	All       bool        `json:"all,omitempty"`
 	ID        string      `json:"id"`
 	Question  string      `json:"question"`
@@ -56,6 +58,9 @@ func (q Question) Body() string {
 	}
 	for _, line := range q.Notes {
 		fmt.Fprintln(&out, line)
+	}
+	for _, art := range q.Artwork {
+		fmt.Fprintf(&out, "Cover %s · %s · %d × %d\n", art.Value, art.Label, art.Cover.Width, art.Cover.Height)
 	}
 	if len(q.Editions) > 0 {
 		fmt.Fprintln(&out, "\nAudible editions · Press an edition key to accept it and check chapters")

@@ -298,6 +298,19 @@ func TestRestartSingleMove(t *testing.T) {
 		t.Fatal(d.Source)
 	}
 }
+func TestOriginalTagsStayWithEachTrack(t *testing.T) {
+	dir, d := setup(t, "copy")
+	for _, name := range []string{"1.mp3", "2.mp3"} {
+		mediatest.Tone(t, d.Source.Path, name, mediatest.ToneOpts{Tags: map[string]string{"description": name, "custom_field": "source only"}})
+	}
+	run(t, dir, d, false)
+	for _, f := range d.Source.Files {
+		if f.Tags["description"] != f.Path || f.Tags["custom_field"] != "source only" {
+			t.Fatal(f.Tags)
+		}
+	}
+}
+
 func TestDuplicateAndSideCover(t *testing.T) {
 	dir, d := setup(t, "copy")
 	p := mediatest.Tone(t, d.Source.Path, "1.mp3", mediatest.ToneOpts{})

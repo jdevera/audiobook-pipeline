@@ -71,6 +71,7 @@
     "SourceFile": {
       "type": "object",
       "properties": {
+        "tags": {"type":"object","additionalProperties":{"type":"string"}},
         "profile": {"type": "string"},
         "path": {
           "type": "string"

@@ -26,7 +26,23 @@ func (a Answer) Apply(ctx context.Context, s service.Service, d service.Detail) 
 	}
 	id := d.Book.ID
 	switch a.Action {
+	case "artwork":
+		for _, art := range q.Artwork {
+			if art.Value == a.Value {
+				return s.Set(ctx, id, "cover", art.Cover.File)
+			}
+		}
+		return errors.New("choose a cover from the list")
+	case "generate":
+		data, err := a.GeneratedCover(d)
+		if err != nil {
+			return err
+		}
+		return s.SetCover(ctx, id, data)
 	case "yes":
+		if d.Book.Stage == book.Match && d.Document.Details.Cover == nil && a.Value == "" {
+			return errors.New("add a cover before accepting this book")
+		}
 		if d.Book.Stage == book.Match && a.Value != "" {
 			return s.Set(ctx, id, "approved_edition", a.Value)
 		}

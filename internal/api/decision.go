@@ -36,6 +36,15 @@ func decisions(mux *http.ServeMux, newService func(string) service.Service) {
 			return
 		}
 		if req.Preview {
+			if req.Answer.Action == "generate" {
+				data, err := req.Answer.GeneratedCover(d)
+				if err != nil {
+					reply(w, nil, &service.Error{Code: "refused", Message: err.Error()})
+					return
+				}
+				reply(w, data, nil)
+				return
+			}
 			draft, err := req.Answer.ChapterDraft(d)
 			if err != nil {
 				reply(w, nil, &service.Error{Code: "refused", Message: err.Error()})

@@ -15,4 +15,7 @@ while read -r name version dir; do
   printf '%s %s\n' "$name" "$version" >> /go-notices/versions
   (cd "$dir" && find . -maxdepth 2 -type f \( -iname "*license*" -o -iname "notice*" -o -name PATENTS -o -name COPYING \) -exec cp --parents -t "$dest/" {} +)
   test -s "$dest/LICENSE" || test -s "$dest/LICENSE.txt" || exit 1
+  if [ "$name" = golang.org/x/image ]; then
+    cp "$dir/font/gofont/ttfs/README" "$dest/Go-fonts.txt"
+  fi
 done < /tmp/modules

@@ -29,7 +29,7 @@ func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
 	flags := cmd.Flags()
 	flags.BoolVar(&all, "all", false, "show all fields or all chapters")
 	flags.BoolVar(&asJSON, "json", false, "print the question and choices as JSON")
-	flags.BoolVar(&previewOnly, "preview", false, "show a chapter edit without applying it")
+	flags.BoolVar(&previewOnly, "preview", false, "preview a chapter edit or generated cover without saving it")
 	flags.BoolVar(&wait, "wait", false, "wait for the book to finish or need another decision")
 	flags.StringVar(&answer.Action, "action", "", "answer one question without prompting")
 	flags.StringVar(&answer.Field, "field", "", "field to correct")
@@ -45,8 +45,8 @@ func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
 		if answer.Action != "" && (ref == "" || asJSON && !previewOnly) {
 			return errors.New("give a book for --action and use --json only with --preview")
 		}
-		if previewOnly && answer.Action != "edit" && answer.Action != "move" && answer.Action != "rename" {
-			return errors.New("--preview requires --action edit, move or rename")
+		if previewOnly && answer.Action != "edit" && answer.Action != "move" && answer.Action != "rename" && answer.Action != "generate" {
+			return errors.New("--preview requires --action edit, move, rename or generate")
 		}
 		if wait && (answer.Action == "" || previewOnly || answer.Action == "skip" || answer.Action == "play" || answer.Action == "cover") {
 			return errors.New("--wait requires an action that queues the book")
@@ -102,6 +102,23 @@ func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
 				answer.Value = string(data)
 			}
 			if previewOnly {
+				if answer.Action == "generate" {
+					if asJSON {
+						data, err := answer.GeneratedCover(d)
+						if err != nil {
+							return err
+						}
+						return json.NewEncoder(cmd.OutOrStdout()).Encode(data)
+					}
+					if output == "" {
+						return errors.New("give a PNG file with --output")
+					}
+					data, err := answer.GeneratedCover(d)
+					if err != nil {
+						return err
+					}
+					return book.WriteFile(output, data)
+				}
 				draft, err := answer.ChapterDraft(d)
 				if err != nil {
 					return err
@@ -198,6 +215,9 @@ func applyAnswer(ctx context.Context, s service.Service, d service.Detail, a rev
 }
 
 func preview(ctx context.Context, s service.Service, d service.Detail, a review.Answer) ([]byte, error) {
+	if a.Action == "generate" {
+		return a.GeneratedCover(d)
+	}
 	if !review.Ask(d, false).Offers(a.Action) {
 		return nil, errors.New("that preview is unavailable")
 	}

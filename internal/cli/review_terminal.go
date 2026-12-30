@@ -111,6 +111,8 @@ func (t *reviewTerminal) review(ctx context.Context, s service.Service, r *pipel
 		action = a.Action
 		switch {
 		case err != nil:
+		case action == "skip":
+			continue
 		case action == "cover" || action == "play":
 			err = t.open(ctx, s, d, a)
 			if err == nil {
@@ -142,7 +144,7 @@ func (t *reviewTerminal) review(ctx context.Context, s service.Service, r *pipel
 			return err
 		}
 		switch action {
-		case "set", "none", "edition", "move", "rename", "edit":
+		case "set", "none", "edition", "move", "rename", "edit", "generate", "artwork":
 			d, err = updated(ctx, s, r, d.Book.ID, t.out)
 			if err != nil {
 				return err
@@ -203,6 +205,33 @@ func (t *reviewTerminal) answer(ctx context.Context, s service.Service, d servic
 	a := review.Answer{Action: action}
 	var err error
 	switch action {
+	case "artwork":
+		a.Value, err = t.prompt("Cover key, such as file:1 or edition:2")
+	case "generate":
+		for i, name := range q.Colors {
+			if _, err = fmt.Fprintf(t.out, "%d %s  ", i+1, name); err != nil {
+				return a, err
+			}
+		}
+		for {
+			a.Value, err = t.prompt("\nColor number, or Enter for the default")
+			if err != nil {
+				return a, err
+			}
+			if err = t.open(ctx, s, d, a); err != nil {
+				return a, err
+			}
+			choice, err := t.prompt("Use this cover? [y] Yes  [c] Change color  [Enter] Go back")
+			if err != nil {
+				return a, err
+			}
+			if choice == "y" {
+				return a, nil
+			}
+			if choice != "c" {
+				return review.Answer{Action: "skip"}, nil
+			}
+		}
 	case "set":
 		if len(q.Fields) == 1 {
 			a.Field = q.Fields[0]

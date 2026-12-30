@@ -158,22 +158,33 @@ function start() {
       }
     }
   }
-  if (element('review')) renderReview(detail,question)
+  if (element('review')) renderReview(detail,question,record.covers || [])
 }
 
-function editionComparison(candidate, book, proposed) {
+function descriptionComparison(file,proposal) {
+  if (!file && !proposal) return ''
+  const result = !proposal ? 'Remove' : !file ? 'Add' : file === proposal ? 'Unchanged' : 'Replace'
+  const first = file.split(' ')
+  const second = proposal.split(' ')
+  let start = 0, end = 0
+  while (start < first.length && first[start] === second[start]) start++
+  while (end < Math.min(first.length,second.length) - start && first.at(-1-end) === second.at(-1-end)) end++
+  const highlight = words => {
+    if (result !== 'Replace' || start + end < Math.max(first.length,second.length)/2) return text(words.join(' '))
+    const parts = [text(words.slice(0,start).join(' '))]
+    const changed = words.slice(start, words.length-end)
+    if (changed.length) parts.push('<mark>' + text(changed.join(' ')) + '</mark>')
+    parts.push(text(words.slice(words.length-end).join(' ')))
+    return parts.filter(Boolean).join(' ')
+  }
+  return '<h3>Description · ' + result + '</h3><div class="descriptions"><p><b>Files</b>' + (highlight(first) || '—') + '</p><p><b>Proposal</b>' + (highlight(second) || '—') + '</p></div>'
+}
+
+function editionComparison(candidate, book, source, artwork) {
   const {edition, evidence, number, proposal} = candidate
   const e = proposal || edition
   const cover = '/books/' + encodeURIComponent(book.ID) + '/edition/' + number + '/cover'
-  const fields = [
-    ['Publisher', e.publisher], ['Release date', e.release_date], ['Store', 'Audible ' + edition.store.toUpperCase()],
-    ['Audible ID', edition.asin], ['Cover', e.cover ? e.cover.width + ' × ' + e.cover.height : 'Unavailable'],
-    ['Language', e.language], ['Version', e.abridged ? 'Abridged' : 'Unabridged'],
-    ['Length', edition.minutes ? edition.minutes + ' min' : 'Unknown']
-  ]
   const rows = [...evidence].sort((a,b) => Number(a.result === 'Agrees') - Number(b.result === 'Agrees'))
-  const compared = new Set(rows.map(row => row.field))
-  const facts = fields.filter(([field]) => !compared.has(field))
   const changes = []
   if (proposal) {
     for (const field of ['title','subtitle','publisher','language','release_date','abridged','description']) {
@@ -187,32 +198,42 @@ function editionComparison(candidate, book, proposed) {
   const comparison = table(['Field','Files','Edition','Result'], rows.map(row => [row.field,row.files || 'Unknown',row.edition || 'Unknown',row]))
   const edits = changes.length ? '<h3>Changes to the edition</h3>' + table(['Field','Proposal'],changes) : ''
   const explanation = candidate.points < 0 ? '<p class="scoreGuide">Title and length both differ, so abp excluded this edition from automatic selection.</p>' : '<p class="scoreGuide">Match score: ' + candidate.points + ' of ' + candidate.max_points + ' points. Missing information earns no points.</p>'
-  const metadata = facts.map(([field,value]) => '<div><dt>' + text(field) + '</dt><dd>' + text(value || 'Unknown') + '</dd></div>').join('')
-  const image = e.cover ? '<a data-cover href="' + cover + '" class="link">View cover</a>' : ''
-  const more = [
-    ['Credits',e.credits?.filter(c => !['author','narrator'].includes(c.role)).map(c => c.name + ' · ' + c.role)],
-    ['Series',e.series?.map(s => s.name + ' ' + s.position)], ['Genres',e.genres], ['Tags',e.tags], ['Description',e.description]
-  ].filter(([,v]) => v?.length)
+  const tags = source.files?.filter(f => !f.ignored).map(f => f.tags || {}) || []
+  const original = (...keys) => [...new Set(tags.map(t => keys.map(k => t[k]).find(Boolean)).filter(Boolean))].join(' · ')
+  const extra = [
+    ['Publisher',original('publisher'),e.publisher],
+    ['Release date',original('date','year'),e.release_date],
+    ['Subtitle',original('subtitle'),e.subtitle],
+    ['Original year',original('originaldate'),e.original_year || ''],
+    ['Sort title',original('album-sort','sort_album','sort_title'),e.sort_title],
+    ['Series',original('series'),e.series?.map(s => s.name + ' ' + s.position).join(' · ')],
+    ['Genres',original('genre'),e.genres?.join(' · ')],
+    ['Audible ID',source.tags.asin,edition.asin],
+    ['Store',source.tags.store,edition.store],
+    ['Translator',original('translator'),e.credits?.filter(c => c.role === 'translator').map(c => c.name).join(' · ')]
+  ].filter(([,file,other]) => file || other)
+  const rowsExtra = extra.map(([label,file,other]) => [label,file || '—',other || '—',!other ? 'Remove' : !file ? 'Add' : file === other ? 'Unchanged' : 'Replace'])
+  const metadata = '<h3>Other metadata</h3>' + table(['Field','Files','Proposal','After approval'],rowsExtra)
+  const fileDescription = original('description','synopsis','comment')
+  const description = e.description || ''
+  const descriptions = descriptionComparison(fileDescription,description)
+  const images = artwork.filter(a => a.value.startsWith('file:') || a.value === 'edition:' + number || a.cover.file === e.cover?.file)
+  const image = images.map(a => '<a data-cover href="' + a.url + '"><img class="cover" src="' + a.url + '" alt=""><span>' + text(a.label) + ' · ' + a.cover.width + ' × ' + a.cover.height + (a.cover.file === e.cover?.file ? ' · Proposed' : '') + '</span></a>').join('')
+  const covers = '<div class="artwork">' + image + '</div>' + (e.cover ? '<a data-cover href="' + cover + '" class="link">' + icon('image') + ' View cover</a>' : '<p>Add a cover to continue.</p>')
   const marks = edition.chapters.list || []
-  const baseline = proposed?.edition.chapters.list || []
-  const changed = marks.findIndex((mark,i) => mark.start !== baseline[i]?.start || mark.title !== baseline[i]?.title)
-  const index = changed < 0 ? Math.min(1,marks.length-1) : changed
-  let preview = ''
-  if (marks.length) {
-    const mark = marks[index]
-    const before = baseline[index]
-    const previous = !candidate.selected && before && changed >= 0 ? ' · Proposed ' + time(before.start) : ''
-    preview = '<p class="markPreview"><strong>' + marks.length + ' Audible marks</strong> · ' + text(mark.title) + ' · ' + time(mark.start) + previous + '</p>'
-  } else preview = '<p class="markPreview">No chapter list saved for this edition.</p>'
-  const sections = []
-  if (marks.length) sections.push(marks.length + ' chapter ' + (marks.length === 1 ? 'mark' : 'marks'))
-  if (more.length) sections.push('edition details')
-  const details = sections.length ? '<details><summary class="link">View ' + sections.join(' and ') + '</summary>' +
-    (marks.length ? '<h3>Chapter marks from Audible</h3>' + table(['Start','Chapter'],marks.map(mark => [time(mark.start),mark.title])) : '') +
-    (more.length ? '<h3>Edition details</h3>' + table(['Field','Edition'],more) : '') + '</details>' : ''
+  const embedded = []
+  let offset = 0
+  for (const file of source.files || []) {
+    if (file.ignored) continue
+    for (const mark of file.chapters || []) embedded.push({...mark,start:mark.start + offset})
+    offset += file.duration
+  }
+  const markText = mark => mark ? time(mark.start) + ' · ' + mark.title : '—'
+  const pairs = Array.from({length:Math.max(embedded.length,marks.length)},(_,i) => [i+1,markText(embedded[i]),markText(marks[i])])
+  const details = '<h3>Chapters</h3><p>' + embedded.length + ' embedded marks · ' + marks.length + ' Audible marks</p>' +
+    (pairs.length ? '<details><summary class="link">Compare chapter marks</summary>' + table(['#','Files','Audible'],pairs) + '</details>' : '')
   return {
-    summary: '<div class="comparisonHead"><h3>' + text(e.title) + '</h3>' + image + '</div>' + preview + edits + comparison + explanation +
-      '<dl class="editionFacts">' + metadata + '</dl>',
+    summary: '<div class="comparisonHead"><h3>' + text(e.title) + '</h3></div>' + covers + edits + comparison + explanation + metadata + descriptions,
     details
   }
 }
@@ -223,7 +244,7 @@ function storeFlag(store) {
   return '<span class="storeFlag" aria-hidden="true">' + [...country].map(c => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65)).join('') + '</span>'
 }
 
-function showEditions(q, book, submit, formFor) {
+function showEditions(q, book, submit, formFor, doc, artwork) {
   const candidates = q.editions
   const picker = element('editionPicker')
   const primary = element('acceptEdition')
@@ -250,19 +271,22 @@ function showEditions(q, book, submit, formFor) {
       card.querySelector('input').checked = current
       card.querySelector('.selection').textContent = current ? 'Selected' : candidates[i].selected ? 'Proposed' : 'Preview'
     })
-    const view = editionComparison(candidate,book,proposed)
+    const view = editionComparison(candidate,book,doc.source,artwork)
     element('comparison').innerHTML = view.summary + '<p id="candidateIssues" class="warn"></p>'
     const details = element('editionDetails')
     const expanded = details.querySelector('details')?.open
     details.innerHTML = view.details
-    if (expanded && details.firstElementChild) details.firstElementChild.open = true
+    if (expanded && details.querySelector('details')) details.querySelector('details').open = true
     const store = e.store.toUpperCase()
     const issue = candidate.proposal?.doubts?.filter(d => !d.startsWith('these fit equally well:') && !d.startsWith('found only by search')) || []
     element('candidateIssues').textContent = issue.join(' · ')
     const accept = element('acceptChoice')
     accept.querySelector('strong').textContent = 'Accept ' + store + ' edition'
     const radio = accept.querySelector('input')
-    radio.onchange = () => choose('Accept and check chapters', () => submit({Action:'yes',Value:e.asin + ':' + e.store}))
+    const missing = !(candidate.proposal || e).cover
+    accept.querySelector('span').textContent = missing ? 'Review the edition and pick artwork before continuing.' : 'Use these details and cover, then check the chapter marks against your audio.'
+    if (missing) accept.querySelector('strong').textContent = 'Choose ' + store + ' edition'
+    radio.onchange = () => choose(missing ? 'Choose edition and add a cover' : 'Accept and check chapters', () => submit({Action:missing ? 'edition' : 'yes',Value:e.asin + ':' + e.store}))
     radio.checked = true
     radio.onchange()
   }
@@ -271,10 +295,12 @@ function showEditions(q, book, submit, formFor) {
     primary.textContent = label
     primary.onclick = run
   }
-  const actionIcons = {yes:'circle-check', set:'pencil-line', edition:'link', none:'file-music', skip:'bookmark'}
+  const actionIcons = {yes:'circle-check', set:'pencil-line', edition:'link', none:'file-music', skip:'bookmark',generate:'image',artwork:'image'}
   const options = [
     ['yes','Accept edition','Use these details and cover, then check the chapter marks against your audio.','Accept and check chapters'],
     ['set','Edit details','Change a field or replace the cover, then review the result.','Choose a field'],
+    ['artwork','Choose artwork','Use an image from the files or another edition, then review the result.','Choose artwork'],
+    ['generate','Generate a cover','Preview the title and author on a square cover. Choose a color before saving.','Preview cover'],
     ['edition','Enter an Audible link or ID','Look up a different edition and review its details.','Enter link or ID'],
     ['none','Use file details','Leave Audible out and fill in any missing fields by hand.','Use file details'],
     ['skip','Leave for later','Keep the book in Review and return to the queue.','Return to Review']
@@ -296,10 +322,11 @@ function showEditions(q, book, submit, formFor) {
   select(proposed || candidates[0])
 }
 
-function renderReview(detail, q) {
+function renderReview(detail, q, covers) {
   const panel = element('review')
   const book = detail.Book
   const doc = detail.Document
+  const artwork = (q.artwork || []).map(a => ({...a,url:'/books/' + encodeURIComponent(book.ID) + '/covers/' + covers.indexOf(a.cover.file.split('/').pop())})).filter(a => !a.url.endsWith('/-1'))
   const choices = q.choices || []
   const marks = q.marks || []
   const notes = (q.notes || []).map(line => '<p>' + text(line) + '</p>').join('')
@@ -348,6 +375,38 @@ function renderReview(detail, q) {
   })
   const formFor = choice => {
     const name = choice.action
+    if (name === 'artwork') {
+      action.innerHTML = '<div class="artwork">' + artwork.map(a => '<button class="btn"><img class="cover" src="' + a.url + '" alt="">Use ' + text(a.label) + '</button>').join('') + '</div>'
+      action.querySelectorAll('button').forEach((button,i) => {button.onclick = () => submit({Action:name,Value:artwork[i].value})})
+      action.scrollIntoView({block:'nearest'})
+      return
+    }
+    if (name === 'generate') {
+      action.innerHTML = '<div class="actionForm"><label>Color<select><option value="">Default</option>' + q.colors.map((color,i) => '<option value="' + (i+1) + '">' + text(color) + '</option>').join('') + '</select></label><img width="260" alt="Generated cover preview" hidden><button class="btn primary" disabled>Use this cover and review again</button><button class="btn">Go back</button></div>'
+      const select = action.querySelector('select')
+      const image = action.querySelector('img')
+      const save = action.querySelector('button')
+      const preview = async () => {
+        const answer = {Action:name,Value:select.value}
+        save.disabled = true
+        image.hidden = true
+        feedback.textContent = 'Generating cover…'
+        try {
+          const data = await request('review',{...current,Answer:answer,Preview:true})
+          if (!image.isConnected || select.value !== answer.Value) return
+          image.src = 'data:image/png;base64,' + data
+          image.hidden = false
+          save.disabled = false
+          save.onclick = () => submit(answer)
+          feedback.textContent = ''
+        } catch (e) {feedback.textContent = e.message}
+      }
+      select.onchange = preview
+      action.querySelector('button:last-child').onclick = () => {action.replaceChildren(); feedback.textContent = ''}
+      preview()
+      action.scrollIntoView({block:'nearest'})
+      return
+    }
     if (['yes','retry','none','replace','keep'].includes(name)) {
       action.innerHTML = '<div class="actions"><button class="btn primary" id="confirm">' + text(choice.label) + '</button><button class="btn" id="cancel">Go back</button></div>'
       element('confirm').onclick = () => submit({Action:name})
@@ -395,7 +454,7 @@ function renderReview(detail, q) {
   if (editions) {
     toolbar.insertAdjacentHTML('beforebegin','<section class="matchDecision"><h2 id="decisionTitle">What should abp do next?</h2><div id="matchActions" role="group" aria-labelledby="decisionTitle"></div></section>')
     toolbar.innerHTML = '<button type="button" class="btn primary" id="acceptEdition"></button>'
-    showEditions(q,book,submit,formFor)
+    showEditions(q,book,submit,formFor,doc,artwork)
     return
   }
   const mainAction = choices.find(c => c.action === 'yes') || choices[0]

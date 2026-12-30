@@ -27,7 +27,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Rules      int
 		Path, Mode string
 		Unfinished Endings
-	}{9, d.Source.Path, d.Source.Mode, s.Unfinished})
+	}{10, d.Source.Path, d.Source.Mode, s.Unfinished})
 	return string(data)
 }
 func Kind(path string) string {
@@ -56,7 +56,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	}
 	var files []book.SourceFile
 	var tags []map[string]string
-	pictures := map[string]int{} // stream index of each file's picture
+	pictures := map[string][]int{}
 	for _, e := range entries {
 		if e.info.IsDir() || strings.HasPrefix(e.name, ".") || strings.Contains(e.name, "/.") {
 			continue
@@ -85,6 +85,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 			return book.Result{}, err
 		default:
 			tags = append(tags, info.Tags)
+			f.Tags = info.Tags
 			f.Codec = info.Codec
 			f.Profile = info.Profile
 			f.Title = fileTitle(e.name, info.Title)
@@ -97,7 +98,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 			f.Duration = info.Duration
 			f.Chapters = info.Chapters
 			if info.HasPicture {
-				pictures[f.Path] = info.Picture
+				pictures[f.Path] = info.Pictures
 			}
 		}
 		files = append(files, f)
@@ -189,7 +190,7 @@ func summary(src book.Source, files []book.SourceFile) string {
 	}
 	return msg
 }
-func (s Stage) covers(ctx context.Context, dir string, src *book.Source, pictures map[string]int, note func(string)) error {
+func (s Stage) covers(ctx context.Context, dir string, src *book.Source, pictures map[string][]int, note func(string)) error {
 	folder := filepath.Join(dir, "gathered", "covers")
 	if err := os.MkdirAll(folder, 0777); err != nil { // #nosec G301 -- The umask controls access to shared working folders.
 		return err
@@ -216,20 +217,18 @@ func (s Stage) covers(ctx context.Context, dir string, src *book.Source, picture
 		return nil
 	}
 	for _, f := range src.Files {
-		stream, ok := pictures[f.Path]
-		if f.Ignored != "" || !ok {
-			continue
-		}
-		data, err := s.Tools.Picture(ctx, filepath.Join(dir, "source", f.Path), stream)
-		if err != nil {
-			var exit *exec.ExitError
-			if !errors.As(err, &exit) {
+		for _, stream := range pictures[f.Path] {
+			data, err := s.Tools.Picture(ctx, filepath.Join(dir, "source", f.Path), stream)
+			if err != nil {
+				var exit *exec.ExitError
+				if !errors.As(err, &exit) {
+					return err
+				}
+				data = nil
+			}
+			if err = save(f.Path, data); err != nil {
 				return err
 			}
-			data = nil
-		}
-		if err = save(f.Path, data); err != nil {
-			return err
 		}
 	}
 	for _, f := range src.Sides {

@@ -176,14 +176,25 @@ func TestPrepareAllProposals(t *testing.T) {
 	}
 }
 
-func TestCoverFallback(t *testing.T) {
+func TestMissingEditionCoverNeedsConfirmation(t *testing.T) {
+	dir := t.TempDir()
+	ed := editions(t, "product-spin-us", "us")
+	good := cover(t, dir, "good.png", 1000, "none")
+	d := &book.Document{TitleGuess: "Spin", Audio: &book.Audio{Duration: 1048 * 60}, Editions: ed, Source: book.Source{Covers: []book.Cover{*good}}}
+	r, err := (Stage{AutoApprove: true}).Run(t.Context(), dir, d, false, nil)
+	if err != nil || r.Outcome != book.NeedsYou || d.Details.Cover.File != good.File {
+		t.Fatal(r, err, d.Details)
+	}
+}
+
+func TestEditionCoverWithBannerNeedsReview(t *testing.T) {
 	dir := t.TempDir()
 	ed := editions(t, "product-spin-us", "us")
 	ed[0].Cover = cover(t, dir, "banner.png", 1200, "band")
 	good := cover(t, dir, "good.png", 1000, "none")
 	d := &book.Document{TitleGuess: "Spin", Audio: &book.Audio{Duration: 1048 * 60}, Editions: ed, Source: book.Source{Covers: []book.Cover{*good}}}
 	r, err := (Stage{AutoApprove: true}).Run(t.Context(), dir, d, false, nil)
-	if err != nil || r.Outcome != book.Done || d.Details.Cover.File != good.File {
+	if err != nil || r.Outcome != book.NeedsYou || d.Details.Cover.File != ed[0].Cover.File {
 		t.Fatal(r, err, d.Details)
 	}
 	d.Source.Covers = nil

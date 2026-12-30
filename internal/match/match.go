@@ -55,7 +55,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Editions    []book.Edition
 		Corrections map[string]book.Correction
 		Auto        bool
-	}{14, d.TitleGuess, d.Source.Tags, d.Audio, d.Source.Covers, d.Editions, corrections, s.AutoApprove})
+	}{15, d.TitleGuess, d.Source.Tags, d.Audio, d.Source.Covers, d.Editions, corrections, s.AutoApprove})
 	return string(data)
 }
 func editionLabel(e book.Edition) string {
@@ -180,14 +180,18 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 		d.Details = v
 	}
 	outcome := book.NeedsYou
-	if s.AutoApprove && len(d.Details.Doubts) == 0 {
+	if s.AutoApprove && len(d.Details.Doubts) == 0 && d.Corrections["cover"].Value == "" {
 		outcome = book.Done
 	}
 	msg := message(d)
 	if outcome == book.NeedsYou {
 		msg = "Is this the right book? " + msg
 		if len(d.Details.Doubts) == 0 {
-			msg += ". " + ManualApproval
+			if d.Corrections["cover"].Value != "" {
+				msg += ". Confirm the chosen artwork before continuing."
+			} else {
+				msg += ". " + ManualApproval
+			}
 		}
 	}
 	return book.Result{Outcome: outcome, Message: msg}, nil
@@ -199,7 +203,9 @@ func prepare(d *book.Document, dir string, e *book.Edition, reasons []string, ch
 	if e != nil && e.Cover != nil {
 		candidates = append(candidates, *e.Cover)
 	}
-	candidates = append(candidates, d.Source.Covers...)
+	if len(candidates) == 0 {
+		candidates = append(candidates, d.Source.Covers...)
+	}
 	candidate := *d
 	candidate.Details = v
 	if err := correct.Apply(&candidate, book.Match); err != nil {
@@ -226,6 +232,9 @@ func prepare(d *book.Document, dir string, e *book.Edition, reasons []string, ch
 	v.Cover = cover
 	if v.Cover != nil {
 		v.Cover.From = ""
+		if e != nil && e.Cover == nil && d.Corrections["cover"].Value == "" {
+			v.Doubts = append(v.Doubts, "this edition has no cover. Confirm the artwork from the files or choose another image")
+		}
 	}
 	v.Doubts = append(v.Doubts, issues...)
 	return v, nil

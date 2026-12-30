@@ -722,3 +722,15 @@ audio{max-width:100%;width:100%}
 .jsonScreen .jsonHead{margin-bottom:15px}
 .phase .node{font-size:12px}
 }
+
+.artwork{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0}
+.artwork a,.artwork button{display:flex;align-items:center;gap:10px;max-width:100%;font-size:14px;overflow-wrap:anywhere}
+.artwork a{flex:1 1 190px}
+.artwork .cover{width:80px;object-fit:contain}
+#comparison h3,#editionDetails h3{margin:22px 0 8px}
+#action img{max-width:100%;height:auto}
+
+.descriptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;overflow-wrap:anywhere;white-space:pre-line}
+.descriptions b{display:block;color:var(--muted);font-size:14px;margin-bottom:6px}
+.descriptions mark{background:#ffedc8;color:#654008}
+@media(max-width:660px){.descriptions{grid-template-columns:1fr}}

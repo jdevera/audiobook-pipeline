@@ -181,6 +181,9 @@ func TestAcceptPreparedEdition(t *testing.T) {
 		t.Fatal(err)
 	}
 	d.Editions = []book.Edition{{Title: "Spin", Store: "us", ASIN: "B002V0Q3UI"}, {Title: "Spin", Store: "uk", ASIN: "B002V0Q3UI"}}
+	for i := range d.Editions {
+		d.Editions[i].Credits = []book.Credit{{Role: "author", Name: "Robert Charles Wilson"}}
+	}
 	d.TitleGuess = "Spin"
 	d.Corrections = map[string]book.Correction{"title": {Value: "Edited title"}}
 	if err = d.Save(b.WorkDir + "/pipeline.json"); err != nil {
@@ -188,6 +191,28 @@ func TestAcceptPreparedEdition(t *testing.T) {
 	}
 	if _, err = run("work"); err != nil {
 		t.Fatal(err)
+	}
+	if _, err = run("review", b.ID, "--action", "yes", "--value", "B002V0Q3UI:uk"); err == nil {
+		t.Fatal("approved an edition without a cover")
+	}
+	preview := t.TempDir() + "/preview.png"
+	if _, err = run("review", b.ID, "--action", "generate", "--value", "2", "--preview", "--output", preview); err != nil {
+		t.Fatal(err)
+	}
+	before, err := s.Show(t.Context(), b.ID)
+	if err != nil || before.Book.Status != book.NeedsApproval || before.Document.Details.Cover != nil {
+		t.Fatal(before, err)
+	}
+	if _, err = run("review", b.ID, "--action", "generate", "--value", "2", "--wait"); err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile(preview)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Cover(t.Context(), b.ID)
+	if err != nil || !bytes.Equal(got, want) {
+		t.Fatal("saved cover differs from preview", err)
 	}
 	if _, err = run("review", b.ID, "--action", "yes", "--value", "B002V0Q3UI:uk", "--wait"); err != nil {
 		t.Fatal(err)
