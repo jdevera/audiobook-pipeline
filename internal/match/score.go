@@ -82,6 +82,7 @@ const (
 )
 
 type Evidence struct {
+	Earned  int    `json:"earned"`
 	Weight  int    `json:"weight,omitempty"`
 	Field   string `json:"field"`
 	Files   string `json:"files"`
@@ -108,7 +109,11 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 			result = "Unknown"
 		}
 		weight := map[string]int{"Title": titlePoints, "Length": lengthPoints, "Author": creditPoints, "Narrator": creditPoints, "Version": versionPoints}[field]
-		*evidence = append(*evidence, Evidence{Weight: weight, Field: field, Files: files, Edition: edition, Result: result})
+		earned := 0
+		if agrees {
+			earned = weight
+		}
+		*evidence = append(*evidence, Evidence{Weight: weight, Earned: earned, Field: field, Files: files, Edition: edition, Result: result})
 	}
 	fileTitle := title(d)
 	sameTitle := sameName(fileTitle, e)
@@ -140,6 +145,13 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 		reasons = append(reasons, "the title differs")
 	}
 	rejected := false
+	if evidence != nil && (d.Audio == nil || d.Audio.Duration <= 0) {
+		var duration string
+		if e.Minutes > 0 {
+			duration = fmt.Sprintf("%d min", e.Minutes)
+		}
+		record("Length", "", duration, false)
+	}
 	if d.Audio != nil && d.Audio.Duration > 0 {
 		length := d.Audio.Duration / 60
 		if evidence != nil {

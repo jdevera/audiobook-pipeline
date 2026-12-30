@@ -19,6 +19,11 @@ import (
 )
 
 func TestDesignAssets(t *testing.T) {
+	for _, group := range []string{"edition", "matchAction"} {
+		if !strings.Contains(script, `type="radio" name="`+group+`"`) {
+			t.Errorf("missing radio group %s", group)
+		}
+	}
 	h := Handler(nil)
 	for path, expected := range map[string]string{"/style.css": "--blue:", "/app.js": "comparisonResult", "/ui.js": "circle-check"} {
 		w := httptest.NewRecorder()

@@ -184,10 +184,9 @@ function editionComparison(candidate, book, proposed) {
       if (names(proposal) !== names(edition)) changes.push([role,names(proposal) || 'Cleared'])
     }
   }
-  const comparison = table(['Field','Files','Edition','Result'], rows.map(row => [row.field,row.files || 'Unknown',row.edition || 'Unknown',row.result]))
+  const comparison = table(['Field','Files','Edition','Result'], rows.map(row => [row.field,row.files || 'Unknown',row.edition || 'Unknown',row]))
   const edits = changes.length ? '<h3>Changes to the edition</h3>' + table(['Field','Proposal'],changes) : ''
-  const weights = evidence.filter(row => row.weight).map(row => row.field + ' ' + row.weight).join(' · ')
-  const explanation = '<p class="scoreGuide">Points available · ' + text(weights) + '</p>'
+  const explanation = candidate.points < 0 ? '<p class="scoreGuide">Title and length both differ, so abp excluded this edition from automatic selection.</p>' : '<p class="scoreGuide">Match score: ' + candidate.points + ' of ' + candidate.max_points + ' points. Missing information earns no points.</p>'
   const metadata = facts.map(([field,value]) => '<div><dt>' + text(field) + '</dt><dd>' + text(value || 'Unknown') + '</dd></div>').join('')
   const image = e.cover ? '<a href="' + cover + '" class="link">View cover</a>' : ''
   const more = [
@@ -225,28 +224,27 @@ function showEditions(q, book, submit, formFor) {
   const picker = element('editionPicker')
   const primary = element('acceptEdition')
   const proposed = candidates.find(c => c.selected)
-  const buttons = candidates.map(candidate => {
+  const cards = candidates.map(candidate => {
     const {edition:e,number,points,max_points,selected} = candidate
-    const button = document.createElement('button')
-    button.className = 'editionCard'
-    button.type = 'button'
+    const card = document.createElement('label')
+    card.className = 'editionCard'
     const cover = (candidate.proposal || e).cover ? '<img class="cover" alt="" src="/books/' + encodeURIComponent(book.ID) + '/edition/' + number + '/cover">' : ''
     const label = points < 0 ? 'Title and length differ' : points + '/' + max_points + ' points'
     const tone = points === max_points ? 'green' : points < 0 || candidate.evidence.some(row => row.result === 'Differs') ? 'warn' : 'blue'
-    button.innerHTML = cover + '<span class="editionBody"><span class="editionHead"><strong>' + storeFlag(e.store) + ' Audible ' + text(e.store.toUpperCase()) + '</strong><span class="' + tone + '">' + text(label) + '</span></span>' +
+    card.innerHTML = '<input type="radio" name="edition">' + cover + '<span class="editionBody"><span class="editionHead"><strong>' + storeFlag(e.store) + ' Audible ' + text(e.store.toUpperCase()) + '</strong><span class="' + tone + '">' + text(label) + '</span></span>' +
       '<b>' + text(e.publisher || e.title) + '</b><small>' + text(e.asin) + (e.companion_pdf ? ' · Companion PDF' : '') + '</small>' +
       (selected || candidate.summary === 'Publisher ' + e.publisher ? '' : '<small>' + text(candidate.summary.replace('Publisher ' + e.publisher + ' · ','')) + '</small>') +
       '<span class="selection"></span></span>'
-    button.onclick = () => select(candidate)
-    picker.append(button)
-    return button
+    card.querySelector('input').onchange = () => select(candidate)
+    picker.append(card)
+    return card
   })
   function select(candidate) {
     const {edition:e} = candidate
-    buttons.forEach((button,i) => {
+    cards.forEach((card,i) => {
       const current = candidates[i] === candidate
-      button.setAttribute('aria-pressed',String(current))
-      button.querySelector('.selection').textContent = current ? 'Selected' : candidates[i].selected ? 'Proposed' : 'Preview'
+      card.querySelector('input').checked = current
+      card.querySelector('.selection').textContent = current ? 'Selected' : candidates[i].selected ? 'Proposed' : 'Preview'
     })
     const view = editionComparison(candidate,book,proposed)
     element('comparison').innerHTML = view.summary + '<p id="candidateIssues" class="warn"></p>'
@@ -256,12 +254,13 @@ function showEditions(q, book, submit, formFor) {
     element('candidateIssues').textContent = issue.join(' · ')
     const accept = element('acceptChoice')
     accept.querySelector('strong').textContent = 'Accept ' + store + ' edition'
-    accept.onclick = () => choose(accept, 'Accept and check chapters', () => submit({Action:'yes',Value:e.asin + ':' + e.store}))
-    choose(accept, 'Accept and check chapters', () => submit({Action:'yes',Value:e.asin + ':' + e.store}))
+    const radio = accept.querySelector('input')
+    radio.onchange = () => choose('Accept and check chapters', () => submit({Action:'yes',Value:e.asin + ':' + e.store}))
+    radio.checked = true
+    radio.onchange()
   }
   const actions = element('matchActions')
-  function choose(button,label,run) {
-    for (const card of actions.children) card.setAttribute('aria-pressed',String(card===button))
+  function choose(label,run) {
     primary.textContent = label
     primary.onclick = run
   }
@@ -276,17 +275,16 @@ function showEditions(q, book, submit, formFor) {
   for (const [name,label,hint,next] of options) {
     const choice = q.choices.find(c => c.action === name)
     if (!choice) continue
-    const button = document.createElement('button')
-    button.className = 'actionCard'
-    button.type = 'button'
-    if (name==='yes') button.id='acceptChoice'
-    button.innerHTML = icon(actionIcons[name]) + '<strong>' + text(label) + '</strong><span>' + text(hint) + '</span>'
-    button.onclick = () => choose(button,next,() => {
+    const card = document.createElement('label')
+    card.className = 'actionCard'
+    if (name==='yes') card.id='acceptChoice'
+    card.innerHTML = '<input type="radio" name="matchAction">' + icon(actionIcons[name]) + '<strong>' + text(label) + '</strong><span>' + text(hint) + '</span>'
+    card.querySelector('input').onchange = () => choose(next,() => {
       if (name==='skip') location.assign('/review')
       else if (name==='none') submit({Action:name})
       else formFor(choice)
     })
-    actions.append(button)
+    actions.append(card)
   }
   select(proposed || candidates[0])
 }

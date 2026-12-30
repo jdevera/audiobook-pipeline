@@ -592,15 +592,17 @@ h1{font-weight:500}
 .storeFlag{font-size:17px;vertical-align:middle;line-height:1}
 .matchDecision{margin-top:32px;padding-top:22px;border-top:2px solid #aeb9bd}
 #matchActions{margin-top:12px;border-top:1px solid var(--line)}
-.actionCard{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,2fr);align-items:center;gap:14px;width:100%;padding:14px 12px;border-bottom:1px solid var(--line)}
+.actionCard,.editionCard{cursor:pointer}
+.matchDecision input,.editions input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--blue);cursor:pointer}
+.actionCard{display:grid;grid-template-columns:18px 20px minmax(0,1fr) minmax(0,2fr);align-items:center;gap:14px;width:100%;padding:14px 12px;border-bottom:1px solid var(--line)}
 .actionCard .uiIcon{width:20px;height:20px}
 .actionCard span{font-size:14px;color:var(--muted)}
 .actionCard:hover{background:var(--surface)}
-.actionCard[aria-pressed=true]{background:var(--selected);color:var(--blue)}
-.actionCard[aria-pressed=true] span{color:#284b76}
+.actionCard:has(:checked){background:var(--selected);color:var(--blue)}
+.actionCard:has(:checked) span{color:#284b76}
 .matchDecision+.actions{margin-top:16px}
 #candidateIssues{margin-top:10px;font-size:14px}
-@media(max-width:760px){.actionCard{grid-template-columns:20px 1fr;gap:4px 12px;padding:12px 8px}.actionCard span{grid-column:2}}
+@media(max-width:760px){.actionCard{grid-template-columns:18px 20px 1fr;gap:4px 12px;padding:12px 8px}.actionCard span{grid-column:3}}
 .markPreview{margin:0 0 12px;font-size:14px}
 .selectionReason{margin:6px 0 16px}
 .editionReview{display:grid;gap:18px;min-width:0}
@@ -612,8 +614,8 @@ h1{font-weight:500}
 .editionBody{display:grid;gap:2px;flex:1;min-width:0}
 .editionCard .cover{width:50px}
 .editionCard .selection{font-size:13px}
-.editionCard:hover,.editionCard[aria-pressed=true]{border-color:var(--blue)}
-.editionCard[aria-pressed=true]{background:var(--selected);outline:1px solid var(--blue)}
+.editionCard:hover,.editionCard:has(:checked){border-color:var(--blue)}
+.editionCard:has(:checked){background:var(--selected);outline:1px solid var(--blue)}
 .editionCard small{font-size:13px;margin:0}
 .editionHead,.comparisonHead{display:flex;align-items:center;justify-content:space-between;gap:var(--gap);flex-wrap:wrap}
 .editionHead{width:100%;font-size:13px}
@@ -622,7 +624,8 @@ h1{font-weight:500}
 #comparison{min-width:0}
 #comparison .dataTable td,#comparison .dataTable th{padding:10px 12px;font-size:14px}
 #comparison .dataTable td:first-child{width:99px;overflow-wrap:normal}
-#comparison .dataTable td:last-child{width:120px}
+#comparison .dataTable td:last-child{width:136px}
+#comparison .dataTable td:last-child small{font-size:13px;margin:0}
 .editionFacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin:18px 0 0}
 .editionFacts dt{font-size:13px;color:var(--muted)}
 .editionFacts dd{margin:3px 0 0;font-weight:550;font-size:14px}

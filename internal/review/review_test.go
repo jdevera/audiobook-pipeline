@@ -71,6 +71,18 @@ func TestPublishReview(t *testing.T) {
 func TestMatchPoints(t *testing.T) {
 	d := &book.Document{TitleGuess: "Spin", Source: book.Source{Tags: book.Clues{Author: "A"}}, Audio: &book.Audio{Duration: 3600}, Editions: []book.Edition{{Title: "Spin", Minutes: 60, Credits: []book.Credit{{Role: "author", Name: "A"}}}, {Title: "Spin", Minutes: 80}, {Title: "Other", Minutes: 80}}, Details: &book.Details{Title: "Spin"}}
 	q := Ask(service.Detail{Book: book.Book{Stage: book.Match, Status: book.NeedsApproval}, Document: d}, false)
+	for _, candidate := range q.Editions[:2] {
+		total := 0
+		for _, clue := range candidate.Evidence {
+			total += clue.Earned
+			if clue.Field == "Narrator" && (clue.Earned != 0 || clue.Weight != 2) {
+				t.Fatal(clue)
+			}
+		}
+		if total != candidate.Points {
+			t.Fatal(candidate)
+		}
+	}
 	if q.Editions[0].Points != 11 || q.Editions[1].Points != 5 || q.Editions[2].Points != -1 || !strings.Contains(q.Text(), "11/13") || strings.Contains(q.Text(), "Rank 1") {
 		t.Fatal(q.Text())
 	}

@@ -15,7 +15,8 @@ function icon(name) {
   return '<svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + icons[name] + '</svg>'
 }
 
-function comparisonResult(value) {
+function comparisonResult(row) {
+  const value = row.result
   const states = {
     'Agrees': ['green','circle-check'],
     'Differs': ['warn','circle-minus'],
@@ -24,7 +25,8 @@ function comparisonResult(value) {
   }
   const state = Object.hasOwn(states,value) ? states[value] : null
   if (!state) return text(value)
-  return '<span class="result ' + state[0] + '">' + icon(state[1]) + text(value) + '</span>'
+  const points = row.weight ? '<small>' + row.earned + '/' + row.weight + ' points</small>' : ''
+  return '<span class="result ' + state[0] + '">' + icon(state[1]) + text(value) + '</span>' + points
 }
 
 function actionList(toolbar) {
