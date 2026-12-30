@@ -170,6 +170,50 @@ func TestChapterPreview(t *testing.T) {
 		t.Fatal(d, err)
 	}
 }
+func TestAcceptPausedEditionWithoutProposals(t *testing.T) {
+	s, _, run := setupRunner(t, []pipeline.Stage{match.Stage{}})
+	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := b.WorkDir + "/pipeline.json"
+	d, err := book.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.TitleGuess = "Spin"
+	d.Editions = []book.Edition{{Title: "Spin", Store: "us", ASIN: "B002V0Q3UI"}, {Title: "Spin", Store: "uk", ASIN: "B002V0Q3UI", Publisher: "UK publisher"}}
+	d.Corrections = map[string]book.Correction{"title": {Value: "Edited title"}}
+	if err = d.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	var art bytes.Buffer
+	if err = png.Encode(&art, image.NewRGBA(image.Rect(0, 0, 1000, 1000))); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.SetCover(t.Context(), b.ID, art.Bytes()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = run("work"); err != nil {
+		t.Fatal(err)
+	}
+	d, err = book.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Proposals = nil
+	if err = d.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = run("review", b.ID, "--action", "yes", "--value", "B002V0Q3UI:uk", "--wait"); err != nil {
+		t.Fatal(err)
+	}
+	result, err := s.Show(t.Context(), b.ID)
+	if err != nil || result.Book.Status != book.Finished || result.Document.Details.Publisher != "UK publisher" || result.Document.Details.Title != "Edited title" || result.Document.Details.Cover == nil {
+		t.Fatal(result, err)
+	}
+}
+
 func TestAcceptPreparedEdition(t *testing.T) {
 	s, r, run := setupRunner(t, []pipeline.Stage{match.Stage{}})
 	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})

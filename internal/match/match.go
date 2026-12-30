@@ -154,30 +154,8 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 	if approved && d.Details != nil {
 		return book.Result{Outcome: book.Done, Message: message(d)}, nil
 	}
-	e, reasons := best(d)
-	checked := make(map[string]inspectedCover)
-	d.Proposals = make([]*book.Details, len(d.Editions))
-	for i := range d.Editions {
-		candidate := &d.Editions[i]
-		_, why := Score(d, *candidate)
-		if candidate == e {
-			why = reasons
-		}
-		v, err := prepare(d, dir, candidate, why, checked)
-		if err != nil {
-			return book.Result{}, err
-		}
-		d.Proposals[i] = v
-		if candidate == e {
-			d.Details = v
-		}
-	}
-	if e == nil {
-		v, err := prepare(d, dir, nil, reasons, checked)
-		if err != nil {
-			return book.Result{}, err
-		}
-		d.Details = v
+	if err := Prepare(dir, d); err != nil {
+		return book.Result{}, err
 	}
 	outcome := book.NeedsYou
 	if s.AutoApprove && len(d.Details.Doubts) == 0 && d.Corrections["cover"].Value == "" {
@@ -195,6 +173,35 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 		}
 	}
 	return book.Result{Outcome: outcome, Message: msg}, nil
+}
+
+func Prepare(dir string, d *book.Document) error {
+	e, reasons := best(d)
+	checked := make(map[string]inspectedCover)
+	d.Proposals = make([]*book.Details, len(d.Editions))
+	for i := range d.Editions {
+		candidate := &d.Editions[i]
+		_, why := Score(d, *candidate)
+		if candidate == e {
+			why = reasons
+		}
+		v, err := prepare(d, dir, candidate, why, checked)
+		if err != nil {
+			return err
+		}
+		d.Proposals[i] = v
+		if candidate == e {
+			d.Details = v
+		}
+	}
+	if e == nil {
+		v, err := prepare(d, dir, nil, reasons, checked)
+		if err != nil {
+			return err
+		}
+		d.Details = v
+	}
+	return nil
 }
 
 func prepare(d *book.Document, dir string, e *book.Edition, reasons []string, checked map[string]inspectedCover) (*book.Details, error) {

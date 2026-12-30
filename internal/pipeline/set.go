@@ -13,6 +13,7 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/correct"
 	"github.com/jdevera/audiobook-pipeline/internal/intake"
 	"github.com/jdevera/audiobook-pipeline/internal/journal"
+	"github.com/jdevera/audiobook-pipeline/internal/match"
 )
 
 func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error {
@@ -68,14 +69,22 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 		if b.Status != book.NeedsApproval || b.Stage != book.Match {
 			return errors.New("this book is not waiting for edition approval")
 		}
+		if !d.HasEdition(value) {
+			return errors.New("choose an edition from this review")
+		}
 		for i, edition := range d.Editions {
 			if edition.ASIN+":"+edition.Store == value {
+				if d.Proposal(i+1) == nil {
+					if err := match.Prepare(b.WorkDir, d); err != nil {
+						return err
+					}
+				}
 				d.Details = d.Proposal(i + 1)
 				break
 			}
 		}
-		if d.Details == nil || d.Details.Audible == nil || d.Details.Audible.ASIN+":"+d.Details.Audible.Store != value || !d.HasEdition(value) {
-			return errors.New("choose a prepared edition from this review")
+		if d.Details == nil {
+			return errors.New("could not prepare this edition")
 		}
 		if d.Details.Cover == nil {
 			return errors.New("add a cover before accepting this edition")
