@@ -222,7 +222,6 @@ function storeFlag(store) {
 
 function showEditions(q, book, submit, formFor) {
   const candidates = q.editions
-  const many = candidates.length > 3
   const picker = element('editionPicker')
   const primary = element('acceptEdition')
   const proposed = candidates.find(c => c.selected)
@@ -259,9 +258,6 @@ function showEditions(q, book, submit, formFor) {
     accept.querySelector('strong').textContent = 'Accept ' + store + ' edition'
     accept.onclick = () => choose(accept, 'Accept and check chapters', () => submit({Action:'yes',Value:e.asin + ':' + e.store}))
     choose(accept, 'Accept and check chapters', () => submit({Action:'yes',Value:e.asin + ':' + e.store}))
-    if (many && window.matchMedia('(max-width: 760px)').matches) {
-      buttons[candidates.indexOf(candidate)].scrollIntoView({block:'nearest',inline:'nearest'})
-    }
   }
   const actions = element('matchActions')
   function choose(button,label,run) {
@@ -269,6 +265,7 @@ function showEditions(q, book, submit, formFor) {
     primary.textContent = label
     primary.onclick = run
   }
+  const actionIcons = {yes:'circle-check', set:'pencil-line', edition:'link', none:'file-music', skip:'bookmark'}
   const options = [
     ['yes','Accept edition','Use these details and cover, then check the chapter marks against your audio.','Accept and check chapters'],
     ['set','Edit details','Change a field or replace the cover, then review the result.','Choose a field'],
@@ -283,7 +280,7 @@ function showEditions(q, book, submit, formFor) {
     button.className = 'actionCard'
     button.type = 'button'
     if (name==='yes') button.id='acceptChoice'
-    button.innerHTML = '<strong>' + text(label) + '</strong><span>' + text(hint) + '</span>'
+    button.innerHTML = icon(actionIcons[name]) + '<strong>' + text(label) + '</strong><span>' + text(hint) + '</span>'
     button.onclick = () => choose(button,next,() => {
       if (name==='skip') location.assign('/review')
       else if (name==='none') submit({Action:name})
@@ -391,7 +388,7 @@ function renderReview(detail, q) {
   }
   const toolbar = element('choices')
   if (editions) {
-    toolbar.insertAdjacentHTML('beforebegin','<div id="matchActions" role="group" aria-label="What to do next"></div>')
+    toolbar.insertAdjacentHTML('beforebegin','<section class="matchDecision"><h2 id="decisionTitle">What should abp do next?</h2><div id="matchActions" role="group" aria-labelledby="decisionTitle"></div></section>')
     toolbar.innerHTML = '<button type="button" class="btn primary" id="acceptEdition"></button>'
     panel.insertAdjacentHTML('beforeend','<section id="editionDetails"></section>')
     showEditions(q,book,submit,formFor)
