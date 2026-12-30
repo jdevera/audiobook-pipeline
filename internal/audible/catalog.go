@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,13 +16,14 @@ import (
 type person struct{ Name, ASIN string }
 type product struct {
 	ASIN, Title, Subtitle, Language string
-	Publisher                       string            `json:"publisher_name"`
-	ReleaseDate                     string            `json:"release_date"`
-	Summary                         string            `json:"publisher_summary"`
-	Fallback                        string            `json:"merchandising_summary"`
-	Format                          string            `json:"format_type"`
-	Minutes                         int               `json:"runtime_length_min"`
-	Images                          map[string]string `json:"product_images"`
+	Publisher                       string                  `json:"publisher_name"`
+	ReleaseDate                     string                  `json:"release_date"`
+	Summary                         string                  `json:"publisher_summary"`
+	Fallback                        string                  `json:"merchandising_summary"`
+	Format                          string                  `json:"format_type"`
+	Minutes                         int                     `json:"runtime_length_min"`
+	Images                          map[string]string       `json:"product_images"`
+	Assets                          []struct{ Name string } `json:"asset_details"`
 	Authors, Narrators              []person
 	Series                          []struct{ Title, Sequence string }
 	Categories                      []struct {
@@ -71,12 +73,20 @@ func (c *Client) Product(ctx context.Context, store, asin string) (book.Edition,
 	return result.Product.edition(store), true, nil
 }
 
+var companionPDF = regexp.MustCompile(`(?i)\b(?:accompanying|companion|supplemental|downloadable|included|bonus)\s+pdf\b|\bpdf (?:is )?(?:included|available|provided)\b`)
+
 func (p product) edition(store string) book.Edition {
 	e := book.Edition{ASIN: p.ASIN, Store: store, Title: p.Title, Subtitle: p.Subtitle, Publisher: p.Publisher, ReleaseDate: p.ReleaseDate, Minutes: p.Minutes, Abridged: p.Format == "abridged", Language: strings.ToLower(p.Language)}
 	e.Language = book.LanguageCode(e.Language)
 	e.Description = PlainText(p.Summary)
 	if e.Description == "" {
 		e.Description = PlainText(p.Fallback)
+	}
+	e.CompanionPDF = companionPDF.MatchString(e.Description)
+	for _, asset := range p.Assets {
+		if strings.EqualFold(asset.Name, "pdf") {
+			e.CompanionPDF = true
+		}
 	}
 	for _, a := range p.Authors {
 		n, r := ParseCredit(a.Name)

@@ -15,25 +15,36 @@ type EditionChapters struct {
 	List     []Chapter `json:"list"`
 }
 type Edition struct {
-	ASIN        string          `json:"asin"`
-	Store       string          `json:"store"`
-	FoundBy     string          `json:"found_by"`
-	Title       string          `json:"title"`
-	Subtitle    string          `json:"subtitle"`
-	Credits     []Credit        `json:"credits"`
-	Series      []Series        `json:"series"`
-	Language    string          `json:"language"`
-	Publisher   string          `json:"publisher"`
-	ReleaseDate string          `json:"release_date"`
-	Description string          `json:"description"`
-	Genres      []string        `json:"genres"`
-	Tags        []string        `json:"tags"`
-	Minutes     int             `json:"minutes"`
-	Abridged    bool            `json:"abridged"`
-	Cover       *Cover          `json:"cover"`
-	Chapters    EditionChapters `json:"chapters"`
-	ImageURL    string          `json:"-"`
+	CompanionPDF bool            `json:"companion_pdf,omitempty"`
+	ASIN         string          `json:"asin"`
+	Store        string          `json:"store"`
+	FoundBy      string          `json:"found_by"`
+	Title        string          `json:"title"`
+	Subtitle     string          `json:"subtitle"`
+	Credits      []Credit        `json:"credits"`
+	Series       []Series        `json:"series"`
+	Language     string          `json:"language"`
+	Publisher    string          `json:"publisher"`
+	ReleaseDate  string          `json:"release_date"`
+	Description  string          `json:"description"`
+	Genres       []string        `json:"genres"`
+	Tags         []string        `json:"tags"`
+	Minutes      int             `json:"minutes"`
+	Abridged     bool            `json:"abridged"`
+	Cover        *Cover          `json:"cover"`
+	Chapters     EditionChapters `json:"chapters"`
+	ImageURL     string          `json:"-"`
 }
+
+func (d *Document) HasEdition(value string) bool {
+	for _, e := range d.Editions {
+		if value == e.ASIN+":"+e.Store {
+			return true
+		}
+	}
+	return false
+}
+
 type Correction struct {
 	Value string `json:"value"`
 	By    string `json:"by"`

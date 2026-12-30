@@ -17,6 +17,20 @@ import (
 
 type transport func(*http.Request) (*http.Response, error)
 
+func TestSelectingSavedEditionDoesNotRepeatSearch(t *testing.T) {
+	d := &book.Document{TitleGuess: "Spin", Editions: []book.Edition{{Store: "uk", ASIN: "B002V0Q3UI", FoundBy: "search"}}}
+	s := Stage{}
+	key := s.Inputs(d)
+	d.Corrections = map[string]book.Correction{"edition": {Value: "B002V0Q3UI:uk"}}
+	if s.Inputs(d) != key {
+		t.Fatal("saved edition needs no new search")
+	}
+	d.Corrections["edition"] = book.Correction{Value: "B002V0Q3UI:us"}
+	if s.Inputs(d) == key {
+		t.Fatal("new store requires lookup")
+	}
+}
+
 func TestRankByPlayableDuration(t *testing.T) {
 	d := &book.Document{TitleGuess: "Spin", Source: book.Source{Files: []book.SourceFile{{Duration: 300}, {Duration: 300}, {Duration: 600, Ignored: "duplicate"}}}}
 	editions := []book.Edition{{Title: "Spin", Minutes: 20}, {Title: "Spin", Minutes: 10}}

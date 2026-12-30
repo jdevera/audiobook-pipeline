@@ -10,8 +10,8 @@ Use `icon(name)` for a Lucide symbol and `comparisonResult(value)` for a labeled
 
 ## Decisions
 
-Give each review one primary action that states what happens next. Put common edits alongside it. Use `actionMenu(toolbar)` for occasional actions and keep the labels explicit. The menu closes on Escape or when focus moves outside it.
+Give each review one primary action that states what happens next. Put common edits alongside it. Use `actionList(toolbar)` for secondary actions and explain their effects next to the links.
 
 Show differences before agreements. Use a labeled comparison table and put extra facts in a definition list. Keep the evidence visible while the user switches between options. For more than three editions, use a scrolling list beside the comparison on desktop and above it on mobile.
 
-Previewing a candidate changes the comparison locally. The primary button accepts the current proposal or asks the worker to rerun Match with another edition. The full chapter list has its own heading only when a list is available.
+Previewing a candidate changes the comparison locally. The primary button accepts the current proposal or rebuilds it from a saved edition. Show the points earned out of 13, with 4 each for title and length, 2 each for author and narrator, and 1 for abridgement. Missing clues earn no points. The full chapter list has its own heading only when a list is available.

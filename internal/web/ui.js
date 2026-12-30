@@ -5,7 +5,6 @@ const icons = {
   'circle-check': '<circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>',
   'circle-minus': '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>',
   'circle-question-mark': '<circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5M12 17h.01"/>',
-  ellipsis: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'
 }
 
 function icon(name) {
@@ -24,27 +23,10 @@ function comparisonResult(value) {
   return '<span class="result ' + state[0] + '">' + icon(state[1]) + text(value) + '</span>'
 }
 
-function actionMenu(parent) {
-  const container = document.createElement('div')
-  container.className = 'actionMenu'
-  container.innerHTML = '<button type="button" class="link" aria-expanded="false" aria-controls="extraActions">More actions ' + icon('ellipsis') + '</button><div id="extraActions" hidden></div>'
-  parent.append(container)
-  const trigger = container.firstElementChild
-  const menu = container.lastElementChild
-  const toggle = open => {
-    menu.hidden = !open
-    trigger.setAttribute('aria-expanded',String(open))
-  }
-  trigger.onclick = () => toggle(menu.hidden)
-  container.onkeydown = event => {
-    if (event.key === 'Escape' && !menu.hidden) {
-      toggle(false)
-      trigger.focus()
-    }
-  }
-  container.onfocusout = event => {
-    if (!container.contains(event.relatedTarget)) toggle(false)
-  }
-  menu.onclick = () => toggle(false)
-  return menu
+function actionList(toolbar) {
+  const list = document.createElement('div')
+  list.className = 'actionList'
+  const anchor = document.getElementById('decisionHint') || toolbar
+  anchor.insertAdjacentElement('afterend',list)
+  return list
 }

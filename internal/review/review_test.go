@@ -68,6 +68,14 @@ func TestPublishReview(t *testing.T) {
 		t.Fatal(q.Choices)
 	}
 }
+func TestMatchPoints(t *testing.T) {
+	d := &book.Document{TitleGuess: "Spin", Source: book.Source{Tags: book.Clues{Author: "A"}}, Audio: &book.Audio{Duration: 3600}, Editions: []book.Edition{{Title: "Spin", Minutes: 60, Credits: []book.Credit{{Role: "author", Name: "A"}}}, {Title: "Spin", Minutes: 80}, {Title: "Other", Minutes: 80}}, Details: &book.Details{Title: "Spin"}}
+	q := Ask(service.Detail{Book: book.Book{Stage: book.Match, Status: book.NeedsApproval}, Document: d}, false)
+	if q.Editions[0].Points != 11 || q.Editions[1].Points != 5 || q.Editions[2].Points != -1 || !strings.Contains(q.Text(), "11/13") || strings.Contains(q.Text(), "Rank 1") {
+		t.Fatal(q.Text())
+	}
+}
+
 func TestMatchLanguageAndTitleEvidence(t *testing.T) {
 	d := &book.Document{TitleGuess: "The Scout Mindset", Source: book.Source{Tags: book.Clues{Title: "The Scout Mindset - Why Some People See Things Clearly and Others Don't", Language: "english"}}, Audio: &book.Audio{Duration: 23164}, Editions: []book.Edition{{Title: "The Scout Mindset", Subtitle: "Why Some People See Things Clearly and Others Don't", Language: "en", Minutes: 386, Store: "us", ASIN: "test"}}, Details: &book.Details{Title: "The Scout Mindset", Language: "en", Audible: &book.Audible{Store: "us", ASIN: "test"}}}
 	q := Ask(service.Detail{Book: book.Book{Stage: book.Match, Status: book.NeedsApproval}, Document: d}, false)

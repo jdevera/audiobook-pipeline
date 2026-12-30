@@ -24,6 +24,16 @@ type Stage struct {
 
 func (Stage) Number() book.Stage { return book.Gather }
 func (s Stage) Inputs(d *book.Document) string {
+	edition := d.Corrections["edition"].Value
+	if edition == "none" || d.HasEdition(edition) {
+		edition = ""
+		for _, e := range d.Editions {
+			if e.FoundBy == "asked" {
+				edition = e.ASIN + ":" + e.Store
+				break
+			}
+		}
+	}
 	b, _ := json.Marshal(struct {
 		Rules          int
 		Title          string
@@ -31,7 +41,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Duration       float64
 		Stores         []string
 		Edition, Query string
-	}{11, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, d.Corrections["edition"].Value, d.Corrections["query"].Value})
+	}{12, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, edition, d.Corrections["query"].Value})
 	return string(b)
 }
 

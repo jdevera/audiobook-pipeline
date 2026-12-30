@@ -73,7 +73,16 @@ func score(d *book.Document, e book.Edition) (points int, reasons []string, comp
 	return evaluate(d, e, nil)
 }
 
+const (
+	titlePoints   = 4
+	lengthPoints  = 4
+	creditPoints  = 2
+	versionPoints = 1
+	MaxPoints     = titlePoints + lengthPoints + 2*creditPoints + versionPoints
+)
+
 type Evidence struct {
+	Weight  int    `json:"weight,omitempty"`
 	Field   string `json:"field"`
 	Files   string `json:"files"`
 	Edition string `json:"edition"`
@@ -98,7 +107,8 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 		if files == "" || edition == "" {
 			result = "Unknown"
 		}
-		*evidence = append(*evidence, Evidence{field, files, edition, result})
+		weight := map[string]int{"Title": titlePoints, "Length": lengthPoints, "Author": creditPoints, "Narrator": creditPoints, "Version": versionPoints}[field]
+		*evidence = append(*evidence, Evidence{Weight: weight, Field: field, Files: files, Edition: edition, Result: result})
 	}
 	fileTitle := title(d)
 	sameTitle := sameName(fileTitle, e)
@@ -125,7 +135,7 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 		record("Title", fileTitle, editionTitle, sameTitle)
 	}
 	if sameTitle {
-		points += 4
+		points += titlePoints
 	} else {
 		reasons = append(reasons, "the title differs")
 	}
@@ -140,7 +150,7 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 			record("Length", fmt.Sprintf("%.1f min", length), duration, sameLength(length, e.Minutes))
 		}
 		if sameLength(length, e.Minutes) {
-			points += 4
+			points += lengthPoints
 		} else {
 			reasons = append(reasons, fmt.Sprintf("the length differs: %.1f minutes in the file, %d in the edition", length, e.Minutes))
 			if !sameTitle {
@@ -171,7 +181,7 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 			continue
 		}
 		if agrees {
-			points += 2
+			points += creditPoints
 		} else {
 			reason := "the " + v.role + " differs"
 			if v.role == "author" {
@@ -211,7 +221,7 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 		}
 	}
 	if e.Abridged == abridged {
-		points++
+		points += versionPoints
 	} else {
 		reasons = append(reasons, "the abridged version differs")
 	}

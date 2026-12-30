@@ -11,15 +11,16 @@ import (
 )
 
 type Candidate struct {
-	Key      string           `json:"key,omitempty"`
-	Number   int              `json:"number"`
-	Rank     int              `json:"rank"`
-	Selected bool             `json:"selected"`
-	Strength string           `json:"strength"`
-	Summary  string           `json:"summary"`
-	Evidence []match.Evidence `json:"evidence"`
-	Edition  book.Edition     `json:"edition"`
-	score    int
+	Key       string           `json:"key,omitempty"`
+	Number    int              `json:"number"`
+	Rank      int              `json:"rank"`
+	Selected  bool             `json:"selected"`
+	Strength  string           `json:"strength"`
+	Summary   string           `json:"summary"`
+	Evidence  []match.Evidence `json:"evidence"`
+	Edition   book.Edition     `json:"edition"`
+	Points    int              `json:"points"`
+	MaxPoints int              `json:"max_points"`
 }
 
 func (q *Question) editions(d *book.Document) {
@@ -29,23 +30,23 @@ func (q *Question) editions(d *book.Document) {
 	}
 	for i, e := range d.Editions {
 		points, evidence := match.Assess(d, e)
-		c := Candidate{Number: i + 1, Selected: selected == &d.Editions[i], Edition: e, Evidence: evidence, score: points}
+		c := Candidate{Number: i + 1, Selected: selected == &d.Editions[i], Edition: e, Evidence: evidence, Points: points, MaxPoints: match.MaxPoints}
 		if c.Selected {
 			q.Selected = c.Number
 		}
 		q.Editions = append(q.Editions, c)
 	}
-	slices.SortStableFunc(q.Editions, func(a, b Candidate) int { return b.score - a.score })
+	slices.SortStableFunc(q.Editions, func(a, b Candidate) int { return b.Points - a.Points })
 	rank := 0
 	for i := range q.Editions {
 		c := &q.Editions[i]
 		c.Key = fmt.Sprint(c.Number)
-		if i == 0 || c.score != q.Editions[i-1].score {
+		if i == 0 || c.Points != q.Editions[i-1].Points {
 			rank++
 		}
 		c.Rank = rank
 		switch {
-		case c.score < 0:
+		case c.Points < 0:
 			c.Strength = "Title and length differ"
 		case rank == 1:
 			c.Strength = "Best match"
@@ -110,6 +111,9 @@ func editionSummary(e book.Edition, selected *book.Edition, full bool) string {
 	if full || cover(e.Cover) != cover(selected.Cover) {
 		summary = append(summary, cover(e.Cover))
 	}
+	if e.CompanionPDF {
+		summary = append(summary, "Companion PDF")
+	}
 	if !full && e.Subtitle != selected.Subtitle {
 		add("Subtitle", e.Subtitle, selected.Subtitle)
 	}
@@ -131,7 +135,10 @@ func (c Candidate) write(out *strings.Builder, all bool) {
 	if c.Selected {
 		label += " · Selected"
 	}
-	fmt.Fprintf(out, "\n[%s] %s %s · Rank %d · %s\n", c.Key, strings.ToUpper(e.Store), e.ASIN, c.Rank, label)
+	if c.Points >= 0 {
+		label = fmt.Sprintf("%d/%d points · %s", c.Points, c.MaxPoints, label)
+	}
+	fmt.Fprintf(out, "\n[%s] %s %s · %s\n", c.Key, strings.ToUpper(e.Store), e.ASIN, label)
 	fmt.Fprintf(out, "    %s\n", e.Title)
 	var agrees []string
 	for _, clue := range c.Evidence {

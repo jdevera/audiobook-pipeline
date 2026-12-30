@@ -6,6 +6,12 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 )
 
+func TestChooseSavedEdition(t *testing.T) {
+	d := &book.Document{Editions: []book.Edition{{Store: "uk", ASIN: "B002V0Q3UI"}}}
+	if owner, err := Set(d, "edition", "B002V0Q3UI:uk", "me"); err != nil || owner != book.Match {
+		t.Fatal(owner, err)
+	}
+}
 func TestEditionLinks(t *testing.T) {
 	for _, input := range []string{"https://www.audible.co.uk/pd/Some-Title/B002V0Q3UI?ref=abc", "https://audible.co.uk/pd/B002V0Q3UI", "B002V0Q3UI:uk"} {
 		d := &book.Document{}

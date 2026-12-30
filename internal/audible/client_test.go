@@ -32,6 +32,21 @@ func fixture(t *testing.T, name string) string {
 func testClient(fn transport) *Client {
 	return &Client{HTTP: &http.Client{Transport: fn}, Base: func(store string) string { return "https://catalog.test/" + store }, Audnexus: "https://nexus.test"}
 }
+func TestCompanionPDF(t *testing.T) {
+	for _, tc := range []struct {
+		summary string
+		want    bool
+	}{
+		{"A companion PDF is included with this audiobook.", true},
+		{"A guide to making PDF documents.", false},
+		{"PLEASE NOTE: When you purchase this title, the accompanying PDF will be available in your Audible Library.", true},
+	} {
+		if got := (product{Summary: tc.summary}).edition("us").CompanionPDF; got != tc.want {
+			t.Fatal(tc.summary, got)
+		}
+	}
+}
+
 func TestRepeatedDoctorTitle(t *testing.T) {
 	p := product{Narrators: []person{{Name: "Dr. Dr. Alex Stone"}, {Name: "Sam Bell LPC"}}}
 	credits := p.edition("us").Credits

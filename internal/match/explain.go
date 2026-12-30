@@ -37,7 +37,7 @@ func SelectionReason(d *book.Document, selected *book.Edition) string {
 		if score == points {
 			tied = true
 			if !sameRecording(*selected, *other) {
-				return "Several editions fit equally well. The first result is selected for review. Check the differences before accepting."
+				return "Several editions tied. The first in search order is proposed. Compare their covers and chapter marks."
 			}
 		}
 	}

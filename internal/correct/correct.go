@@ -75,7 +75,9 @@ func Set(d *book.Document, field, value, by string) (book.Stage, error) {
 			return 0, fmt.Errorf("invalid edition %q", value)
 		}
 	}
-	if owner == book.Match {
+	if field == "edition" && (d.HasEdition(value) || value == "none") {
+		owner = book.Match
+	} else if owner == book.Match {
 		if err := apply(&book.Details{}, field, value); err != nil {
 			return 0, err
 		}

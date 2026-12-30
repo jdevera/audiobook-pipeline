@@ -52,7 +52,7 @@ func (q *Question) match(d *book.Document, all bool) {
 	if len(edition) > 0 && len(q.Editions) == 0 {
 		q.Notes = append(q.Notes, strings.Join(edition, " · "))
 	}
-	if v.Cover != nil {
+	if v.Cover != nil && len(q.Editions) == 0 {
 		q.Notes = append(q.Notes, fmt.Sprintf("Cover  %d × %d", v.Cover.Width, v.Cover.Height))
 	}
 	for _, series := range v.Series {
@@ -83,6 +83,13 @@ func (q *Question) match(d *book.Document, all bool) {
 		}
 	}
 	for _, reason := range v.Doubts {
+		if len(q.Editions) > 0 && strings.HasPrefix(reason, "these fit equally well:") {
+			continue
+		}
+		if len(q.Editions) > 0 && reason == "found only by search, without an ID" {
+			q.Notes = append(q.Notes, "The files have no Audible ID. Check the recording before accepting it.")
+			continue
+		}
 		q.Notes = append(q.Notes, match.Explain(d, reason))
 	}
 	if all {
