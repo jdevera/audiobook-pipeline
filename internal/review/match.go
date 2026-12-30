@@ -59,6 +59,9 @@ func (q *Question) match(d *book.Document, all bool) {
 		q.Notes = append(q.Notes, strings.TrimSpace(series.Name+" "+series.Position))
 	}
 	compare := func(label, file, proposed string, same bool) {
+		if len(q.Editions) > 0 && d.Corrections[strings.ToLower(label)].Value == "" {
+			return
+		}
 		if file != "" && !same {
 			q.Notes = append(q.Notes, fmt.Sprintf("%s  Files: %s  |  Proposal: %s", label, file, proposed))
 		} else if len(q.Editions) == 0 && proposed != "" && label != "Title" && label != "Year" && label != "Language" {
@@ -70,7 +73,7 @@ func (q *Question) match(d *book.Document, all bool) {
 	compare("Author", tags.Author, author, match.SameAuthor(tags.Author, author))
 	compare("Narrators", tags.Narrator, narrator, match.SameNarrators(tags.Narrator, v.Credits))
 	compare("Year", tags.Year, year, tags.Year == year)
-	compare("Language", tags.Language, v.Language, strings.EqualFold(tags.Language, v.Language))
+	compare("Language", tags.Language, v.Language, book.LanguageCode(tags.Language) == book.LanguageCode(v.Language))
 	if d.Audio != nil && len(q.Editions) == 0 {
 		length := fmt.Sprintf("%.1f min", d.Audio.Duration/60)
 		if e := match.SelectedEdition(d); e != nil && e.Minutes > 0 {

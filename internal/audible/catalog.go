@@ -71,13 +71,9 @@ func (c *Client) Product(ctx context.Context, store, asin string) (book.Edition,
 	return result.Product.edition(store), true, nil
 }
 
-var languages = map[string]string{"english": "en", "spanish": "es", "german": "de", "french": "fr", "italian": "it", "japanese": "ja", "portuguese": "pt", "hindi": "hi", "dutch": "nl", "chinese": "zh"}
-
 func (p product) edition(store string) book.Edition {
 	e := book.Edition{ASIN: p.ASIN, Store: store, Title: p.Title, Subtitle: p.Subtitle, Publisher: p.Publisher, ReleaseDate: p.ReleaseDate, Minutes: p.Minutes, Abridged: p.Format == "abridged", Language: strings.ToLower(p.Language)}
-	if code := languages[e.Language]; code != "" {
-		e.Language = code
-	}
+	e.Language = book.LanguageCode(e.Language)
 	e.Description = PlainText(p.Summary)
 	if e.Description == "" {
 		e.Description = PlainText(p.Fallback)

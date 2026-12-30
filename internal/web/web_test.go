@@ -18,6 +18,17 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/store"
 )
 
+func TestDesignAssets(t *testing.T) {
+	h := Handler(nil)
+	for path, expected := range map[string]string{"/style.css": "--blue:", "/app.js": "comparisonResult", "/ui.js": "circle-check"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Code != 200 || !strings.Contains(w.Body.String(), expected) {
+			t.Fatal(path, w.Code)
+		}
+	}
+}
+
 func TestWebReadOnly(t *testing.T) {
 	root := t.TempDir()
 	db, err := store.Open(root + "/db")

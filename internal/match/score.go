@@ -118,7 +118,11 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 		if source == "the query" {
 			fileTitle += " (search)"
 		}
-		record("Title", fileTitle, e.Title, sameTitle)
+		editionTitle := e.Title
+		if e.Subtitle != "" {
+			editionTitle += " — " + e.Subtitle
+		}
+		record("Title", fileTitle, editionTitle, sameTitle)
 	}
 	if sameTitle {
 		points += 4
@@ -200,7 +204,7 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 			record("Year", tags.Year, year, year == tags.Year)
 		}
 		if tags.Language != "" {
-			record("Language", tags.Language, e.Language, strings.EqualFold(tags.Language, e.Language))
+			record("Language", tags.Language, e.Language, book.LanguageCode(tags.Language) == book.LanguageCode(e.Language))
 		}
 		if tags.ASIN != "" {
 			record("Audible ID", tags.ASIN, e.ASIN, tags.ASIN == e.ASIN)

@@ -7,7 +7,7 @@ const time = seconds => {
   const ms = Math.round(seconds * 1000)
   return [Math.floor(ms / 3600000), Math.floor(ms / 60000) % 60, Math.floor(ms / 1000) % 60].map(x => String(x).padStart(2, '0')).join(':') + '.' + String(ms % 1000).padStart(3, '0')
 }
-const table = (labels, rows) => '<table class="dataTable"><thead><tr>' + labels.map(x => '<th scope="col">' + text(x) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map((x, i) => '<td data-label="' + text(labels[i]) + '">' + list(x) + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
+const table = (labels, rows) => '<table class="dataTable"><thead><tr>' + labels.map(x => '<th scope="col">' + text(x) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map((x, i) => '<td data-label="' + text(labels[i]) + '">' + (labels[i] === 'Result' ? comparisonResult(x) : list(x)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
 
 let token = ''
 async function request(path, body) {
@@ -161,28 +161,71 @@ function start() {
   if (element('review')) renderReview(detail,question)
 }
 
-function editionCard(candidate, book, all) {
-  const {edition:e, evidence, number, rank, selected, strength, summary} = candidate
-  const id = e.store.toUpperCase() + ' ' + e.asin
-  const differences = evidence.filter(row => row.result === 'Differs' || row.result === 'Partial match')
-  const agreements = evidence.filter(row => row.result === 'Agrees').map(row => row.field)
-  const compare = rows => rows.length ? table(['Field','Files','Edition','Result'], rows.map(row => [row.field,row.files || 'Unknown',row.edition || 'Unknown',row.result])) : ''
-  const details = [
-    ['Title',e.title],['Subtitle',e.subtitle],['Credits',e.credits?.map(c => c.name + ' · ' + c.role)],
-    ['Series',e.series?.map(s => s.name + ' ' + s.position)],['Publisher',e.publisher],['Release date',e.release_date],
-    ['Language',e.language],['Version',e.abridged ? 'Abridged' : 'Unabridged'],['Length',e.minutes ? e.minutes + ' min' : 'Unknown'],
-    ['Genres',e.genres],['Tags',e.tags],['Description',e.description]
-  ].filter(([,v]) => v?.length)
+function editionComparison(candidate, book) {
+  const {edition:e, evidence, number} = candidate
   const cover = '/books/' + encodeURIComponent(book.ID) + '/edition/' + number + '/cover'
+  const fields = [
+    ['Publisher', e.publisher], ['Release date', e.release_date], ['Store', 'Audible ' + e.store.toUpperCase()],
+    ['Audible ID', e.asin], ['Cover', e.cover ? e.cover.width + ' × ' + e.cover.height : 'Unavailable'],
+    ['Language', e.language], ['Version', e.abridged ? 'Abridged' : 'Unabridged'],
+    ['Length', e.minutes ? e.minutes + ' min' : 'Unknown']
+  ]
+  const rows = [...evidence].sort((a,b) => Number(a.result === 'Agrees') - Number(b.result === 'Agrees'))
+  const compared = new Set(rows.map(row => row.field))
+  const facts = fields.filter(([field]) => !compared.has(field))
+  const comparison = table(['Field','Files','Edition','Result'], rows.map(row => [row.field,row.files || 'Unknown',row.edition || 'Unknown',row.result]))
+  const metadata = facts.map(([field,value]) => '<div><dt>' + text(field) + '</dt><dd>' + text(value || 'Unknown') + '</dd></div>').join('')
+  const image = e.cover ? '<a href="' + cover + '" class="link">View cover</a>' : ''
+  const more = [
+    ['Credits',e.credits?.filter(c => !['author','narrator'].includes(c.role)).map(c => c.name + ' · ' + c.role)],
+    ['Series',e.series?.map(s => s.name + ' ' + s.position)], ['Genres',e.genres], ['Tags',e.tags], ['Description',e.description]
+  ].filter(([,v]) => v?.length)
   const marks = e.chapters.list || []
-  return '<article class="editionCard ' + (selected ? 'selected' : '') + '"><div class="editionHead"><div><strong>' + text(id) + '</strong> · Rank ' + rank + ' · ' + text(strength) +
-    '</div>' + (selected ? '<span class="tag blue">Selected</span>' : '<button type="button" class="btn" data-edition="' + number + '">Choose ' + text(e.store.toUpperCase()) + '</button>') + '</div>' +
-    '<h3>' + text(e.title) + '</h3>' + (differences.length ? compare(differences) : '') +
-    (agreements.length && (selected || differences.length) ? '<p>Agrees on ' + text(agreements.join(', ')) + '</p>' : '') + '<p class="meta">' + text(summary) + '</p>' +
-    '<details ' + (all ? 'open' : '') + '><summary class="link">Compare all fields, cover and chapters</summary>' +
-    compare(evidence.filter(row => !differences.includes(row))) + table(['Field','Edition'],details) +
-    (e.cover ? '<a href="' + cover + '"><img class="cover big" loading="lazy" src="' + cover + '" alt="Cover for ' + text(id) + '">Open cover · ' + e.cover.width + ' × ' + e.cover.height + '</a>' : '<p>No cover available.</p>') +
-    (marks.length ? table(['Start','Chapter'],marks.map(mark => [time(mark.start),mark.title])) : '<p>No chapter list available.</p>') + '</details></article>'
+  const details = (more.length ? table(['Field','Edition'],more) : '') +
+    (marks.length ? '<h3>Chapter marks from Audible</h3>' + table(['Start','Chapter'],marks.map(mark => [time(mark.start),mark.title])) : '')
+  return {
+    summary: '<div class="comparisonHead"><h3>' + text(e.title) + '</h3>' + image + '</div>' + comparison +
+      '<dl class="editionFacts">' + metadata + '</dl>',
+    details
+  }
+}
+
+function showEditions(q, book, submit, edit) {
+  const candidates = q.editions
+  const many = candidates.length > 3
+  const picker = element('editionPicker')
+  const primary = element('acceptEdition')
+  const buttons = candidates.map(candidate => {
+    const {edition:e,rank,strength,selected} = candidate
+    const button = document.createElement('button')
+    button.className = 'editionCard'
+    button.type = 'button'
+    button.innerHTML = '<span class="editionHead"><strong>Audible ' + text(e.store.toUpperCase()) + '</strong><span class="selection"></span></span>' +
+      '<b>' + text(e.publisher || e.title) + '</b><small>' + text(e.asin) + ' · ' + text(strength) + ' · Rank ' + rank + '</small>' +
+      (selected || candidate.summary === 'Publisher ' + e.publisher ? '' : '<small>' + text(candidate.summary) + '</small>')
+    button.onclick = () => select(candidate)
+    picker.append(button)
+    return button
+  })
+  function select(candidate) {
+    const {selected,edition:e,number} = candidate
+    buttons.forEach((button,i) => {
+      const current = candidates[i] === candidate
+      button.setAttribute('aria-pressed',String(current))
+      button.querySelector('.selection').textContent = current ? 'Selected' : candidates[i].selected ? 'Proposed' : 'Preview'
+    })
+    const view = editionComparison(candidate,book)
+    element('comparison').innerHTML = view.summary
+    element('editionDetails').innerHTML = view.details
+    const store = e.store.toUpperCase()
+    primary.textContent = selected ? 'Accept ' + store + ' edition and check chapters' : 'Use ' + store + ' edition and rerun Match'
+    primary.onclick = () => submit(selected ? {Action:'yes'} : {Action:'edition',Value:String(number)})
+    edit.hidden = !selected
+    if (many && window.matchMedia('(max-width: 760px)').matches) {
+      buttons[candidates.indexOf(candidate)].scrollIntoView({block:'nearest',inline:'nearest'})
+    }
+  }
+  select(candidates.find(c => c.selected) || candidates[0])
 }
 
 function renderReview(detail, q) {
@@ -192,7 +235,7 @@ function renderReview(detail, q) {
   const choices = q.choices || []
   const marks = q.marks || []
   const notes = (q.notes || []).map(line => '<p>' + text(line) + '</p>').join('')
-  const editions = q.editions?.length ? '<h3>Audible editions</h3><p>' + text(q.selection) + '</p><div class="editions">' + q.editions.map(e => editionCard(e,book,q.all)).join('') + '</div>' : ''
+  const editions = q.editions?.length ? '<p class="selectionReason">' + text(q.selection) + '</p><div class="editionReview ' + (q.editions.length > 3 ? 'many' : '') + '"><div id="editionPicker" class="editions" role="group" aria-label="Audible editions"></div><section id="comparison" aria-live="polite"></section></div>' : ''
   const marksTable = rows => '<table class="dataTable"><thead><tr><th>Mark</th><th>Start</th><th>Duration</th><th>Title</th></tr></thead><tbody>' + rows.map(mark => '<tr><td data-label="Mark">' + mark.number + '</td><td data-label="Start">' + text(mark.time) + '</td><td data-label="Duration">' + text(mark.duration) + '</td><td data-label="Title">' + text(mark.title) + (mark.doubt ? '<div class="chapterNote">' + text(mark.doubt) + '</div>' : '') + (choices.some(c => c.action === 'play') ? '<button class="link play" data-mark="' + mark.number + '">Listen around mark</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
   const flagged = marks.filter(m => m.doubt)
   const other = marks.filter(m => !m.doubt)
@@ -215,7 +258,7 @@ function renderReview(detail, q) {
       }
     } catch (e) {feedback.textContent = e.message}
   }
-  panel.querySelectorAll('[data-edition]').forEach(button => button.onclick = () => submit({Action:'edition',Value:button.dataset.edition}))
+
   panel.querySelectorAll('.play').forEach(button => button.onclick = async () => {
     const target = element('audio')
     const mark = Number(button.dataset.mark)
@@ -280,19 +323,37 @@ function renderReview(detail, q) {
     action.replaceChildren(form)
     form.scrollIntoView({block:'nearest'})
   }
+  const toolbar = element('choices')
+  if (editions) {
+    toolbar.innerHTML = '<button type="button" class="btn primary" id="acceptEdition"></button><button type="button" class="link" id="editDetails">Edit details</button>'
+    const edit = element('editDetails')
+    edit.onclick = () => formFor(choices.find(c => c.action === 'set'))
+    panel.insertAdjacentHTML('beforeend','<section id="editionDetails"></section>')
+    showEditions(q,book,submit,edit)
+  }
+  const mainAction = choices.find(c => c.action === 'yes') || choices[0]
+  let extra
   for (const choice of choices) {
-    if (choice.action === 'play') continue
+    if (choice.action === 'play' || editions && ['yes','set','all','differences'].includes(choice.action)) continue
     const to = {skip:'/review', all:'?tab=review&all=true', differences:'?tab=review',cover:'/books/'+encodeURIComponent(book.ID)+'/cover'}[choice.action]
     const button = document.createElement(to ? 'a' : 'button')
-    button.className = choice.action === 'yes' ? 'btn primary' : 'btn'
+    const primary = choice === mainAction
+    const secondary = !editions && ['all','differences','edit'].includes(choice.action)
+    button.className = primary ? 'btn primary' : secondary ? 'link' : ''
     button.textContent = choice.label
     if (to) button.href = to
     else button.onclick = () => formFor(choice)
-    element('choices').append(button)
+    if (primary || secondary) toolbar.append(button)
+    else {
+      if (!extra) extra = actionMenu(toolbar)
+      extra.append(button)
+    }
   }
 }
 
 document.addEventListener('click', event => {
+  const opened = document.querySelector('.actionMenu [aria-expanded="true"]')
+  if (opened && !opened.parentElement.contains(event.target)) opened.click()
   const menu = document.querySelector('.phaseMenu[open]')
   if (menu && !menu.contains(event.target)) menu.open = false
 })

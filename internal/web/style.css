@@ -1,6 +1,7 @@
 
 *{box-sizing:border-box}
-body{margin:0;background:#f8f8f4;color:#192f3e;font:15px/1.48 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;--line:#d6dcd9;--muted:#526674;--blue:#1455bd;--warn:#984209;--green:#146a57}
+:root{--surface:#fff;--paper:#f8f8f4;--ink:#192f3e;--line:#d6dcd9;--muted:#526674;--blue:#1455bd;--warn:#984209;--green:#146a57;--selected:#edf4ff;--radius:12px;--gap:12px;--control:44px}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.48 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
 button,a,input{font:inherit;color:inherit}
 button,a{cursor:pointer}
 button{background:none;border:0;padding:0;text-align:left}
@@ -581,16 +582,48 @@ h1{font-weight:500}
 #reasons{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;}
 #reasons p{margin:8px 0}
 .reviewbox{max-width:980px}
-.editions{margin:12px 0 20px;display:grid;gap:12px}
-.editionCard{min-width:0;padding:16px 20px;background:white;border:1px solid var(--line);border-radius:10px;font-size:14px}
-.editionCard.selected{border-color:var(--blue);background:#f4f8ff}
-.editionHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.editionCard h3{margin:8px 0}
-.editionCard .meta{font:inherit;color:var(--muted)}
-.editionCard summary{cursor:pointer;margin-top:12px}
-.editionCard table{margin:12px 0}
-.editionCard .cover{margin:12px 0}
-@media(max-width:660px){.editionCard{padding:14px}.editionHead .btn{width:100%}}
+.uiIcon{width:18px;height:18px;flex:none}
+.result,.actionMenu>.link{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:550}
+.muted,.selectionReason{color:var(--muted)}
+.actionMenu{margin-left:auto;position:relative}
+#extraActions{position:absolute;bottom:100%;right:0;z-index:3;min-width:min(300px,88vw);padding:6px;border-radius:var(--radius);background:var(--surface);box-shadow:0 6px 24px #192f3e25}
+#extraActions>*{display:flex;align-items:center;width:100%;padding:10px 12px;border-radius:6px;font-size:14px}
+#extraActions>*:hover{background:var(--selected)}
+.selectionReason{margin:6px 0 16px}
+.editionReview{display:grid;gap:18px;min-width:0}
+.editionReview.many{grid-template-columns: minmax(230px,1fr) minmax(0,2.4fr);align-items:start}
+.editions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--gap)}
+.many .editions{grid-auto-flow:row;max-height:520px;overflow:auto;padding:4px;scrollbar-gutter:stable}
+.editionCard{display:flex;flex-direction:column;gap:4px;min-width:0;padding:13px 15px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);font-size:14px;overflow-wrap:anywhere}
+.editionCard:hover,.editionCard[aria-pressed=true]{border-color:var(--blue)}
+.editionCard[aria-pressed=true]{background:var(--selected);outline:1px solid var(--blue)}
+.editionCard small{font-size:13px;margin:0}
+.editionHead,.comparisonHead{display:flex;align-items:center;justify-content:space-between;gap:var(--gap);flex-wrap:wrap}
+.editionHead{width:100%;font-size:13px}
+.selection{color:var(--blue);font-weight:550}
+.comparisonHead{margin-bottom:10px}
+#comparison{min-width:0}
+#comparison .dataTable td,#comparison .dataTable th{padding:10px 12px;font-size:14px}
+#comparison .dataTable td:last-child{width:145px}
+.editionFacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin:18px 0 0}
+.editionFacts dt{font-size:13px;color:var(--muted)}
+.editionFacts dd{margin:3px 0 0;font-weight:550;font-size:14px}
+#editionDetails h3{margin:24px 0 12px}
+#editionDetails .dataTable td:first-child{width:23%}
+@media(max-width:760px){
+.editionReview.many{grid-template-columns:minmax(0,1fr)}
+.editions,.many .editions{grid-auto-flow:row;gap:8px;overflow:auto;padding:4px}
+.many .editions{max-height:260px}
+.editionCard{padding:9px 14px;gap:1px}
+.editionFacts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:660px){
+#comparison .dataTable td,#comparison .dataTable th{padding:0}
+#comparison .dataTable td:first-child{grid-column:1;grid-row:1}
+#comparison .dataTable td:last-child{grid-column:2;grid-row:1;justify-self:end;width:auto}
+#comparison .dataTable td:first-child:before,#comparison .dataTable td:last-child:before{display:none}
+#editionDetails .dataTable td:first-child{width:auto;grid-column:1/-1}
+}
 .reviewbox .panel{margin-top:20px}
 .reviewbox .paneltop{align-items:flex-start}
 .reviewbox .paneltop h2{font-size:19px}

@@ -78,6 +78,15 @@ func AuthorNames(raw string) string {
 	return strings.Join(names, "; ")
 }
 
+func LanguageCode(value string) string {
+	code := strings.ToLower(strings.TrimSpace(value))
+	names := map[string]string{"english": "en", "spanish": "es", "german": "de", "french": "fr", "italian": "it", "japanese": "ja", "portuguese": "pt", "hindi": "hi", "dutch": "nl", "chinese": "zh"}
+	if short := names[code]; short != "" {
+		return short
+	}
+	return code
+}
+
 func (d *Document) Query() (string, string, bool) {
 	c, ok := d.Corrections["query"]
 	title, author, _ := strings.Cut(c.Value, "|")

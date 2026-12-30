@@ -68,6 +68,19 @@ func TestPublishReview(t *testing.T) {
 		t.Fatal(q.Choices)
 	}
 }
+func TestMatchLanguageAndTitleEvidence(t *testing.T) {
+	d := &book.Document{TitleGuess: "The Scout Mindset", Source: book.Source{Tags: book.Clues{Title: "The Scout Mindset - Why Some People See Things Clearly and Others Don't", Language: "english"}}, Audio: &book.Audio{Duration: 23164}, Editions: []book.Edition{{Title: "The Scout Mindset", Subtitle: "Why Some People See Things Clearly and Others Don't", Language: "en", Minutes: 386, Store: "us", ASIN: "test"}}, Details: &book.Details{Title: "The Scout Mindset", Language: "en", Audible: &book.Audible{Store: "us", ASIN: "test"}}}
+	q := Ask(service.Detail{Book: book.Book{Stage: book.Match, Status: book.NeedsApproval}, Document: d}, false)
+	for _, clue := range q.Editions[0].Evidence {
+		if (clue.Field == "Language" || clue.Field == "Length" || clue.Field == "Title") && clue.Result != "Agrees" {
+			t.Fatal(clue)
+		}
+	}
+	if strings.Contains(q.Text(), "Proposal: en") || strings.Contains(q.Text(), "Proposal: The Scout Mindset") {
+		t.Fatal(q.Text())
+	}
+}
+
 func TestMatchEditionsUpFront(t *testing.T) {
 	e := book.Edition{Title: "Spin", Publisher: "Press", ReleaseDate: "2020-01-02", Language: "en", Store: "us", ASIN: "US1", Minutes: 282, Credits: []book.Credit{{Role: "narrator", Name: "Sam Bell"}}}
 	uk, es := e, e

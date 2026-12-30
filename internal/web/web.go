@@ -25,6 +25,9 @@ var style string
 //go:embed app.js
 var script string
 
+//go:embed ui.js
+var ui string
+
 var view = template.Must(template.New("page").Funcs(template.FuncMap{"duration": duration}).Parse(page))
 
 func duration(seconds float64) string {
@@ -129,10 +132,10 @@ func serveImage(w http.ResponseWriter, data []byte, err error) {
 
 func WithAPI(s service.Service, server http.Handler) http.Handler {
 	mux := http.NewServeMux()
-	for path, asset := range map[string]string{"/style.css": style, "/app.js": script} {
+	for path, asset := range map[string]string{"/style.css": style, "/app.js": script, "/ui.js": ui} {
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
 			mime := "text/css"
-			if path == "/app.js" {
+			if strings.HasSuffix(path, ".js") {
 				mime = "text/javascript"
 			}
 			w.Header().Set("Content-Type", mime+"; charset=utf-8")
