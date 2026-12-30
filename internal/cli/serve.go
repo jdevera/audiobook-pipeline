@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -22,7 +21,6 @@ import (
 )
 
 type settings struct {
-	tokenFile     string
 	poll, quiet   time.Duration
 	listen, pause string
 }
@@ -56,7 +54,6 @@ func serve(s service.Service, r *pipeline.Runner, source *intake.Stage) *cobra.C
 	}}
 	workerLimit(cmd, r)
 	flags := cmd.Flags()
-	flags.StringVar(&cfg.tokenFile, "token-file", setting("TOKEN_FILE", ""), "file containing the API token")
 	flags.DurationVar(&cfg.poll, "inbox-poll", cfg.poll, "time between inbox checks")
 	flags.DurationVar(&cfg.quiet, "inbox-quiet", cfg.quiet, "time without changes before taking a book")
 	flags.StringVar(&cfg.listen, "listen", cfg.listen, "status page address")
@@ -83,15 +80,7 @@ func (c settings) run(ctx context.Context, s service.Service, r *pipeline.Runner
 		_, err := r.Add(ctx, path, true, pause, r.Actor)
 		return err
 	}}
-	var token string
-	if path := c.tokenFile; path != "" {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		token = strings.TrimSpace(string(data))
-	}
-	handler := api.NewServer(func(actor string) service.Service { return service.NewLocal(r, actor) }, token)
+	handler := api.NewServer(func(actor string) service.Service { return service.NewLocal(r, actor) })
 	server := &http.Server{Addr: c.listen, Handler: web.WithAPI(s, handler), ReadHeaderTimeout: 5 * time.Second}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()

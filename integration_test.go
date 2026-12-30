@@ -156,7 +156,7 @@ func command(bin, root string, args ...string) *exec.Cmd {
 	cmd.Env = append(cmd.Env, "HOME="+root, "XDG_CONFIG_HOME="+root+"/config", "XDG_STATE_HOME="+root+"/state", "XDG_CACHE_HOME="+root+"/cache", "ABP_ROOT="+root, "ABP_DB="+root+"/db", "ABP_CONTEXT=")
 	return cmd
 }
-func daemon(t *testing.T, extra ...string) (string, string, string) {
+func daemon(t *testing.T) (string, string, string) {
 	t.Helper()
 	root := t.TempDir()
 	bin := root + "/abp"
@@ -169,7 +169,7 @@ func daemon(t *testing.T, extra ...string) (string, string, string) {
 	}
 	addr := l.Addr().String()
 	l.Close()
-	cmd := command(bin, root, append([]string{"serve", "--listen", addr, "--inbox-quiet", "1s", "--inbox-poll", "100ms"}, extra...)...)
+	cmd := command(bin, root, "serve", "--listen", addr, "--inbox-quiet", "1s", "--inbox-poll", "100ms")
 	var logs bytes.Buffer
 	cmd.Stderr = &logs
 	if err = cmd.Start(); err != nil {
@@ -239,9 +239,7 @@ func TestUnreachableNeverFallsBack(t *testing.T) {
 	}
 }
 func TestRemoteEndToEnd(t *testing.T) {
-	token := t.TempDir() + "/token"
-	os.WriteFile(token, []byte("xyz"), 0600)
-	bin, server, url := daemon(t, "--token-file", token)
+	bin, server, url := daemon(t)
 	root := t.TempDir()
 	run := func(args ...string) string {
 		t.Helper()
@@ -252,7 +250,7 @@ func TestRemoteEndToEnd(t *testing.T) {
 		}
 		return strings.TrimSpace(string(out))
 	}
-	run("context", "add", "remote", url, "--token-file", token)
+	run("context", "add", "remote", url)
 	run("context", "map", "remote", "/client", server+"/files")
 	run("context", "use", "remote")
 	os.Mkdir(server+"/files", 0777)
@@ -312,11 +310,9 @@ func TestCompletionContext(t *testing.T) {
 	}
 }
 func TestDaemonWake(t *testing.T) {
-	token := t.TempDir() + "/token"
-	os.WriteFile(token, []byte("xyz"), 0600)
-	bin, server, url := daemon(t, "--token-file", token)
+	bin, server, url := daemon(t)
 	root := t.TempDir()
-	if b, err := command(bin, root, "context", "add", "lab", url, "--token-file", token).CombinedOutput(); err != nil {
+	if b, err := command(bin, root, "context", "add", "lab", url).CombinedOutput(); err != nil {
 		t.Fatal(err, string(b))
 	}
 	p := mediatest.Tone(t, server, "a.mp3", mediatest.ToneOpts{})

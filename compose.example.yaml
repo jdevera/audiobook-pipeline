@@ -1,6 +1,6 @@
 services:
   abp:
-    image: ghcr.io/jdevera/abp:v0.1.0
+    image: ghcr.io/jdevera/abp:v0.3.1
     restart: unless-stopped
     user: "1000:1000" # must be able to write to work, state and library
     ports:
@@ -8,7 +8,6 @@ services:
     environment:
       TZ: Etc/UTC
       ABP_LIBRARY: /library
-      ABP_TOKEN_FILE: /run/secrets/abp_token
       # ABP_PLEX_URL: http://plex.example.org:32400
       # ABP_PLEX_PATH: /data/audiobooks # the library folder as Plex sees it
       # ABP_PLEX_TOKEN_FILE: /run/secrets/plex_token
@@ -19,16 +18,13 @@ services:
       - ./work:/work # contains the inbox
       - ./library:/library
       - ./state:/state # database and speech model, on a local disk
-    secrets:
-      - abp_token
+    # secrets:
       # - plex_token
       # - audiobookshelf_token
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
 
-secrets:
-  abp_token:
-    file: ./secrets/abp_token
+# secrets:
   # plex_token:
   #   file: ./secrets/plex_token
   # audiobookshelf_token:

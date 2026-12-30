@@ -41,7 +41,7 @@ To place chapters, `abp` listens for the spoken headings. Speech recognition run
 You need Docker. The same tag works on x86-64 and ARM64. The download is about 25 MB.
 
 ```sh
-image=ghcr.io/jdevera/abp:v0.1.0
+image=ghcr.io/jdevera/abp:v0.3.1
 mkdir -p input work state library      # copy your book to input/Book
 
 abp() {
@@ -78,13 +78,15 @@ The book is now in `library/Author/Year - Title/Title.m4b`.
 
 ## Run it as a service
 
-`abp serve` watches an inbox folder and processes each book placed there. It has a read-only status page, and an API that lets `abp` on another computer control it. [compose.example.yaml](compose.example.yaml) is a starting point.
+`abp serve` watches an inbox folder and processes each book placed there. Use the web interface to review books or control the server from another computer through the API. [compose.example.yaml](compose.example.yaml) is a starting point.
 
 `abp` can also tell Plex and Audiobookshelf to scan a new book, and report any difference between what they show and what it wrote. For Plex to show the details you approved, install the agent in [plex-agent/](plex-agent/README.md).
 
 ## Use a remote server
 
-Starting with the first release after v0.1.0, install the CLI with Homebrew.
+Anyone who can reach ABP can read and change books. Keep the server on a trusted network.
+
+Install the CLI with Homebrew.
 
 ```sh
 brew install jdevera/tap/abp
@@ -93,7 +95,7 @@ brew install jdevera/tap/abp
 You can also download the CLI from [GitHub releases](https://github.com/jdevera/audiobook-pipeline/releases) for Apple silicon Macs and Linux on ARM64 and x86-64. Check the archive against `SHA256SUMS`, then extract `abp` into a directory on your PATH. For remote commands you only need the CLI.
 
 ```sh
-abp context add remote https://abp.example.org --token-file ~/abp-token
+abp context add remote https://abp.example.org
 abp context use remote
 abp ls
 ```

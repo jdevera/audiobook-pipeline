@@ -14,11 +14,9 @@ type Mapping struct {
 	There string `toml:"there"`
 }
 type Context struct {
-	Name         string    `toml:"-"`
-	Server       string    `toml:"server"`
-	TokenFile    string    `toml:"token_file,omitempty"`
-	TokenCommand []string  `toml:"token_command,omitempty"`
-	Paths        []Mapping `toml:"paths,omitempty"`
+	Name   string    `toml:"-"`
+	Server string    `toml:"server"`
+	Paths  []Mapping `toml:"paths,omitempty"`
 }
 type Config struct {
 	Current  string             `toml:"current"`
@@ -50,9 +48,6 @@ func (c Config) validate() error {
 	for name, v := range c.Contexts {
 		if name == "" || v.Server == "" {
 			return fmt.Errorf("invalid context %q", name)
-		}
-		if v.TokenFile != "" && len(v.TokenCommand) > 0 {
-			return errors.New("choose one token source")
 		}
 	}
 	return nil

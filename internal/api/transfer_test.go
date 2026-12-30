@@ -47,9 +47,8 @@ func TestPartialCheckin(t *testing.T) {
 	tw.Write(before)
 	tw.Close()
 	req := httptest.NewRequest("POST", "/api/v1/checkin", bytes.NewReader(buf.Bytes()[:len(buf.Bytes())-1024]))
-	req.Header.Set("Authorization", "Bearer secret")
 	w := httptest.NewRecorder()
-	NewServer(factory, "secret").ServeHTTP(w, req)
+	NewServer(factory).ServeHTTP(w, req)
 	after, _ := os.ReadFile(b.WorkDir + "/pipeline.json")
 	got, _ := s.Resolve(t.Context(), b.ID)
 	if w.Code < 400 || string(before) != string(after) || got.Status != book.CheckedOut {
@@ -58,7 +57,7 @@ func TestPartialCheckin(t *testing.T) {
 }
 func TestRemoteCheckout(t *testing.T) {
 	_, factory := setup(t)
-	s := client(t, NewServer(factory, "secret"))
+	s := client(t, NewServer(factory))
 	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
@@ -86,7 +85,7 @@ func TestRemoteCheckout(t *testing.T) {
 }
 func TestRemoteCover(t *testing.T) {
 	_, factory := setup(t)
-	s := client(t, NewServer(factory, "secret"))
+	s := client(t, NewServer(factory))
 	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)

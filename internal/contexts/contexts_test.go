@@ -43,7 +43,7 @@ func TestMissingFileIsLocal(t *testing.T) {
 		t.Fatal(v, err)
 	}
 	c.Current = "one"
-	c.Contexts["one"] = Context{Name: "one", Server: "https://example.org", TokenCommand: []string{"op", "read"}, Paths: []Mapping{{"/a", "/b"}}}
+	c.Contexts["one"] = Context{Name: "one", Server: "https://example.org", Paths: []Mapping{{"/a", "/b"}}}
 	if err = c.Save(p); err != nil {
 		t.Fatal(err)
 	}

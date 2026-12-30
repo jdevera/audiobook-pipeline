@@ -1,14 +1,12 @@
 package api
 
 import (
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"os"
 	"strconv"
-	"strings"
 
 	"golang.org/x/text/unicode/norm"
 
@@ -25,7 +23,7 @@ type action struct {
 	Stage book.Stage
 }
 
-func NewServer(newService func(string) service.Service, token string) http.Handler {
+func NewServer(newService func(string) service.Service) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET "+prefix+"worker", func(w http.ResponseWriter, r *http.Request) {
 		active, err := newService("").WorkerActive(r.Context())
@@ -157,14 +155,6 @@ func NewServer(newService func(string) service.Service, token string) http.Handl
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Abp-Api", version)
 		w.Header().Set("Content-Type", "application/json")
-		if r.Method != "GET" && r.Method != "HEAD" {
-			auth, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if !ok || token == "" || subtle.ConstantTimeCompare([]byte(auth), []byte(token)) != 1 {
-				w.WriteHeader(http.StatusUnauthorized)
-				reply(w, &service.Error{Code: "refused", Message: "unauthorized"}, nil)
-				return
-			}
-		}
 		mux.ServeHTTP(w, r)
 	})
 }

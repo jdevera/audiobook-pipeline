@@ -9,23 +9,11 @@ const time = seconds => {
 }
 const table = (labels, rows) => '<table class="dataTable"><thead><tr>' + labels.map(x => '<th scope="col">' + text(x) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map((x, i) => '<td data-label="' + text(labels[i]) + '">' + (labels[i] === 'Result' ? comparisonResult(x) : list(x)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
 
-let token = ''
 async function request(path, body) {
-  if (!token) {
-    const dialog = element('auth')
-    dialog.returnValue = ''
-    dialog.showModal()
-    await new Promise(resolve => dialog.addEventListener('close', resolve, {once:true}))
-    const input = dialog.querySelector('input')
-    if (dialog.returnValue === 'continue') token = input.value
-    input.value = ''
-    if (!token) throw new Error('No changes made.')
-  }
   const response = await fetch('/api/v1/' + path, {
-    method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + token, 'Abp-Actor':'web'},
+    method:'POST', headers:{'Content-Type':'application/json', 'Abp-Actor':'web'},
     body:JSON.stringify(body)
   })
-  if (response.status === 401) token = ''
   const data = await response.json()
   if (!response.ok) throw new Error(data.Message || 'The request failed.')
   return data
@@ -407,7 +395,11 @@ function renderReview(detail, q, covers) {
       action.scrollIntoView({block:'nearest'})
       return
     }
-    if (['yes','retry','none','replace','keep'].includes(name)) {
+    if (['yes','retry','none','keep'].includes(name)) {
+      submit({Action:name})
+      return
+    }
+    if (name === 'replace') {
       action.innerHTML = '<div class="actions"><button class="btn primary" id="confirm">' + text(choice.label) + '</button><button class="btn" id="cancel">Go back</button></div>'
       element('confirm').onclick = () => submit({Action:name})
       element('cancel').onclick = () => action.replaceChildren()

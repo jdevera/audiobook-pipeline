@@ -174,13 +174,6 @@ func (c *clientService) transfer(ctx context.Context, route string, body io.Read
 		return nil, err
 	}
 	req.Header.Set("Abp-Actor", c.actor)
-	if c.token != nil {
-		token, err := c.token(ctx)
-		if err != nil {
-			return nil, err
-		}
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
 	client := *c.http
 	client.Timeout = 0
 	res, err := client.Do(req) // #nosec G704 -- The caller selects the server.

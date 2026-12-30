@@ -21,7 +21,6 @@ import (
 
 type clientService struct {
 	base, actor, name string
-	token             func(context.Context) (string, error)
 	http              *http.Client
 }
 type clipRequest struct {
@@ -35,11 +34,11 @@ func (c *clientService) Clip(ctx context.Context, id string, mark int) ([]byte, 
 	return data, err
 }
 
-func NewClient(baseURL, actor string, token func(context.Context) (string, error)) service.Service {
-	return NewNamedClient(baseURL, baseURL, actor, token)
+func NewClient(baseURL, actor string) service.Service {
+	return NewNamedClient(baseURL, baseURL, actor)
 }
-func NewNamedClient(name, baseURL, actor string, token func(context.Context) (string, error)) service.Service {
-	return &clientService{strings.TrimRight(baseURL, "/"), actor, name, token, &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+func NewNamedClient(name, baseURL, actor string) service.Service {
+	return &clientService{strings.TrimRight(baseURL, "/"), actor, name, &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
 func (c *clientService) noAnswer(change bool) error {
@@ -70,15 +69,6 @@ func (c *clientService) call(ctx context.Context, path string, input, out any) e
 	req.Header.Set("Abp-Actor", c.actor)
 	if input != nil {
 		req.Header.Set("Content-Type", "application/json")
-		if c.token != nil {
-			value, err := c.token(ctx)
-			if err != nil {
-				return err
-			}
-			if value != "" {
-				req.Header.Set("Authorization", "Bearer "+value)
-			}
-		}
 	}
 	var connected atomic.Bool
 	trace := &httptrace.ClientTrace{GotConn: func(httptrace.GotConnInfo) { connected.Store(true) }}

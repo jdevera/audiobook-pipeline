@@ -12,7 +12,7 @@ import (
 
 func TestRemoteReview(t *testing.T) {
 	r, factory := setup(t)
-	s := client(t, NewServer(factory, "secret"))
+	s := client(t, NewServer(factory))
 	b, err := s.Add(t.Context(), service.AddRequest{Path: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)

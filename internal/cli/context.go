@@ -1,12 +1,9 @@
 package cli
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net/url"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -24,25 +21,10 @@ type selected struct {
 }
 
 func remoteService(c contexts.Context, actor string) service.Service {
-	return api.NewNamedClient(c.Name, c.Server, actor, func(ctx context.Context) (string, error) {
-		var data []byte
-		var err error
-		switch {
-		case c.TokenFile != "":
-			data, err = os.ReadFile(c.TokenFile) // #nosec G703 -- The local context names the token file.
-		case len(c.TokenCommand) > 0:
-			cmd := exec.CommandContext(ctx, c.TokenCommand[0], c.TokenCommand[1:]...) // #nosec G702 -- The local context names the token program and arguments.
-			data, err = cmd.Output()
-		}
-		if err != nil {
-			return "", errors.New("could not read the token")
-		}
-		return strings.TrimSpace(string(data)), nil
-	})
+	return api.NewNamedClient(c.Name, c.Server, actor)
 }
 func contextCommands(path string) *cobra.Command {
 	root := &cobra.Command{Use: "context", Short: "Choose where commands run"}
-	var file string
 	sub := func(use string, n int, change func(*cobra.Command, *contexts.Config, []string) error) *cobra.Command {
 		return &cobra.Command{Use: use, Args: cobra.ExactArgs(n), RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := contexts.Load(path)
@@ -79,7 +61,7 @@ func contextCommands(path string) *cobra.Command {
 		}
 		return nil
 	}))
-	add := &cobra.Command{Use: "add NAME URL [--token-file F] [-- COMMAND…]", Args: cobra.MinimumNArgs(2), RunE: func(cmd *cobra.Command, args []string) error {
+	add := &cobra.Command{Use: "add NAME URL", Args: cobra.ExactArgs(2), RunE: func(cmd *cobra.Command, args []string) error {
 		cfg, err := contexts.Load(path)
 		if err != nil {
 			return err
@@ -95,13 +77,9 @@ func contextCommands(path string) *cobra.Command {
 		if err != nil || u.Host == "" || u.User != nil || u.Scheme != "http" && u.Scheme != "https" {
 			return errors.New("invalid server URL")
 		}
-		if len(args) > 2 && cmd.ArgsLenAtDash() != 2 {
-			return errors.New("put -- before the token command")
-		}
-		cfg.Contexts[name] = contexts.Context{Name: name, Server: args[1], TokenFile: file, TokenCommand: args[2:]}
+		cfg.Contexts[name] = contexts.Context{Name: name, Server: args[1]}
 		return cfg.Save(path)
 	}}
-	add.Flags().StringVar(&file, "token-file", "", "file containing the token")
 	root.AddCommand(add)
 	root.AddCommand(sub("use NAME", 1, func(cmd *cobra.Command, c *contexts.Config, args []string) error {
 		if _, err := c.Pick(args[0], ""); err != nil {

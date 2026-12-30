@@ -19,6 +19,9 @@ import (
 )
 
 func TestDesignAssets(t *testing.T) {
+	if strings.Contains(page, "API token") || strings.Contains(script, "Authorization") {
+		t.Fatal("web review should not request credentials")
+	}
 	if !strings.Contains(page, `<dialog id="coverDialog"`) || !strings.Contains(page, `aria-label="Close cover"`) {
 		t.Fatal("missing cover dialog or close button")
 	}

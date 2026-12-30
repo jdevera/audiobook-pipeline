@@ -150,23 +150,20 @@ If copying a book can pause for more than 10 seconds, copy it into a folder whos
 | ABP_INBOX_QUIET | --inbox-quiet | 10s |
 | ABP_PAUSE_AFTER | --pause-after | no pause |
 | ABP_LISTEN | --listen | 127.0.0.1:8080 |
-| ABP_TOKEN_FILE | --token-file | changes disabled |
 
-Anyone who can reach the address can read the status page and the API. Changes need the token in `ABP_TOKEN_FILE`. The web interface prompts for this token when you answer a review question, listen to a clip or keep a run.
+Anyone who can reach the server can read and change books through the API and web interface. Keep the address accessible only to trusted clients.
 
 Use `abp show BOOK --library-json` to print the exact library metadata from SQLite. This works over a remote context and after the saved run expires.
 
 ### Docker Compose
 
-[compose.example.yaml](../compose.example.yaml) runs the server. Tokens are Compose [secrets](https://docs.docker.com/compose/how-tos/use-secrets/), one file each. To start it:
+[compose.example.yaml](../compose.example.yaml) runs the server. Plex and Audiobookshelf tokens are Compose [secrets](https://docs.docker.com/compose/how-tos/use-secrets/), one file each. To start it:
 
 1. Copy the file to a new folder as `compose.yaml`, and set `user` to the user and group that own your library.
-2. Create the folders and the token. The user from step 1 must own them:
+2. Create the folders. The user from step 1 must own them:
 
    ```sh
    mkdir -p work state library secrets
-   openssl rand -hex 32 > secrets/abp_token
-   chmod 600 secrets/abp_token
    ```
 
 3. Run `docker compose up -d`, then put a book in `work/inbox/`.
@@ -178,13 +175,13 @@ For Plex or Audiobookshelf, uncomment their settings and secrets, and save each 
 A context is an `abp` server that your commands run on. `local` is this computer, and the default.
 
 ```sh
-abp context add remote https://abp.example.org --token-file ~/abp-token
+abp context add remote https://abp.example.org
 abp context map remote /media/books /mnt/books
 abp context use remote
 abp --context local ls
 ```
 
-`map` translates a path on this computer to the path on the server. To read the token from a program, put its command after `--` in place of `--token-file`.
+`map` translates a path on this computer to the path on the server.
 
 `--context` takes priority over `ABP_CONTEXT`, which takes priority over `abp context use`. `abp serve` and `abp work` always run locally. The configuration is in `~/.config/abp/config.toml`.
 

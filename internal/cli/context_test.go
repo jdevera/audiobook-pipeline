@@ -3,7 +3,6 @@ package cli
 import (
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -40,13 +39,11 @@ func TestCompletionTimeout(t *testing.T) {
 		t.Fatal(items, time.Since(start))
 	}
 }
-func TestTokenOnlyForChanges(t *testing.T) {
-	dir := t.TempDir()
-	counter := dir + "/count"
+func TestRemoteChangesWithoutCredentials(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Abp-Api", "1")
-		if r.Method == "POST" && r.Header.Get("Authorization") != "Bearer xyz" {
-			t.Error("wrong token")
+		if r.Header.Get("Authorization") != "" {
+			t.Error("unexpected credentials")
 		}
 		if r.Method == "GET" {
 			w.Write([]byte("[]"))
@@ -55,18 +52,12 @@ func TestTokenOnlyForChanges(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	s := remoteService(contexts.Context{Name: "remote", Server: srv.URL, TokenCommand: []string{"sh", "-c", "echo run >> " + counter + "; echo xyz"}}, "me")
+	s := remoteService(contexts.Context{Name: "remote", Server: srv.URL}, "me")
 	if _, err := s.List(t.Context(), false); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(counter); !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
 	if err := s.Pause(t.Context(), "b", 10); err != nil {
 		t.Fatal(err)
-	}
-	if data, err := os.ReadFile(counter); err != nil || string(data) != "run\n" {
-		t.Fatal(err, string(data))
 	}
 }
 func TestUnreachableMessage(t *testing.T) {

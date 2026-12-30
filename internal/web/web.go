@@ -114,7 +114,7 @@ func (d *data) pipeline() {
 }
 
 func Handler(s service.Service) http.Handler {
-	return WithAPI(s, api.NewServer(func(string) service.Service { return s }, ""))
+	return WithAPI(s, api.NewServer(func(string) service.Service { return s }))
 }
 
 func serveImage(w http.ResponseWriter, data []byte, err error) {
