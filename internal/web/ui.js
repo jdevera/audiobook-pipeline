@@ -35,3 +35,13 @@ function actionList(toolbar) {
   toolbar.insertAdjacentElement('afterend',list)
   return list
 }
+
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[data-cover]')
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const dialog = document.getElementById('coverDialog')
+  if (!dialog) return
+  event.preventDefault()
+  dialog.querySelector('img').src = link.href
+  dialog.showModal()
+})

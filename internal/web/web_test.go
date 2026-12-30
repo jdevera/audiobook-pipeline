@@ -19,6 +19,12 @@ import (
 )
 
 func TestDesignAssets(t *testing.T) {
+	if !strings.Contains(page, `<dialog id="coverDialog"`) || !strings.Contains(page, `aria-label="Close cover"`) {
+		t.Fatal("missing cover dialog or close button")
+	}
+	if !strings.Contains(script, `id="comparison" aria-live="polite"></section><section id="editionDetails"`) {
+		t.Fatal("edition details should follow the comparison")
+	}
 	for _, group := range []string{"edition", "matchAction"} {
 		if !strings.Contains(script, `type="radio" name="`+group+`"`) {
 			t.Errorf("missing radio group %s", group)

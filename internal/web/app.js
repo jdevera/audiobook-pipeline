@@ -188,7 +188,7 @@ function editionComparison(candidate, book, proposed) {
   const edits = changes.length ? '<h3>Changes to the edition</h3>' + table(['Field','Proposal'],changes) : ''
   const explanation = candidate.points < 0 ? '<p class="scoreGuide">Title and length both differ, so abp excluded this edition from automatic selection.</p>' : '<p class="scoreGuide">Match score: ' + candidate.points + ' of ' + candidate.max_points + ' points. Missing information earns no points.</p>'
   const metadata = facts.map(([field,value]) => '<div><dt>' + text(field) + '</dt><dd>' + text(value || 'Unknown') + '</dd></div>').join('')
-  const image = e.cover ? '<a href="' + cover + '" class="link">View cover</a>' : ''
+  const image = e.cover ? '<a data-cover href="' + cover + '" class="link">View cover</a>' : ''
   const more = [
     ['Credits',e.credits?.filter(c => !['author','narrator'].includes(c.role)).map(c => c.name + ' · ' + c.role)],
     ['Series',e.series?.map(s => s.name + ' ' + s.position)], ['Genres',e.genres], ['Tags',e.tags], ['Description',e.description]
@@ -204,8 +204,12 @@ function editionComparison(candidate, book, proposed) {
     const previous = !candidate.selected && before && changed >= 0 ? ' · Proposed ' + time(before.start) : ''
     preview = '<p class="markPreview"><strong>' + marks.length + ' Audible marks</strong> · ' + text(mark.title) + ' · ' + time(mark.start) + previous + '</p>'
   } else preview = '<p class="markPreview">No chapter list saved for this edition.</p>'
-  const details = (marks.length ? '<h3>Chapter marks from Audible</h3>' + table(['Start','Chapter'],marks.map(mark => [time(mark.start),mark.title])) : '') +
-    (more.length ? '<h3>Edition details</h3>' + table(['Field','Edition'],more) : '')
+  const sections = []
+  if (marks.length) sections.push(marks.length + ' chapter ' + (marks.length === 1 ? 'mark' : 'marks'))
+  if (more.length) sections.push('edition details')
+  const details = sections.length ? '<details><summary class="link">View ' + sections.join(' and ') + '</summary>' +
+    (marks.length ? '<h3>Chapter marks from Audible</h3>' + table(['Start','Chapter'],marks.map(mark => [time(mark.start),mark.title])) : '') +
+    (more.length ? '<h3>Edition details</h3>' + table(['Field','Edition'],more) : '') + '</details>' : ''
   return {
     summary: '<div class="comparisonHead"><h3>' + text(e.title) + '</h3>' + image + '</div>' + preview + edits + comparison + explanation +
       '<dl class="editionFacts">' + metadata + '</dl>',
@@ -248,7 +252,10 @@ function showEditions(q, book, submit, formFor) {
     })
     const view = editionComparison(candidate,book,proposed)
     element('comparison').innerHTML = view.summary + '<p id="candidateIssues" class="warn"></p>'
-    element('editionDetails').innerHTML = view.details
+    const details = element('editionDetails')
+    const expanded = details.querySelector('details')?.open
+    details.innerHTML = view.details
+    if (expanded && details.firstElementChild) details.firstElementChild.open = true
     const store = e.store.toUpperCase()
     const issue = candidate.proposal?.doubts?.filter(d => !d.startsWith('these fit equally well:') && !d.startsWith('found only by search')) || []
     element('candidateIssues').textContent = issue.join(' · ')
@@ -296,7 +303,7 @@ function renderReview(detail, q) {
   const choices = q.choices || []
   const marks = q.marks || []
   const notes = (q.notes || []).map(line => '<p>' + text(line) + '</p>').join('')
-  const editions = q.editions?.length ? '<p class="selectionReason">' + text(q.selection) + '</p><div class="editionReview ' + (q.editions.length > 3 ? 'many' : '') + '"><div id="editionPicker" class="editions" role="group" aria-label="Audible editions"></div><section id="comparison" aria-live="polite"></section></div>' : ''
+  const editions = q.editions?.length ? '<p class="selectionReason">' + text(q.selection) + '</p><div class="editionReview ' + (q.editions.length > 3 ? 'many' : '') + '"><div id="editionPicker" class="editions" role="group" aria-label="Audible editions"></div><div class="editionPreview"><section id="comparison" aria-live="polite"></section><section id="editionDetails"></section></div></div>' : ''
   const marksTable = rows => '<table class="dataTable"><thead><tr><th>Mark</th><th>Start</th><th>Duration</th><th>Title</th></tr></thead><tbody>' + rows.map(mark => '<tr><td data-label="Mark">' + mark.number + '</td><td data-label="Start">' + text(mark.time) + '</td><td data-label="Duration">' + text(mark.duration) + '</td><td data-label="Title">' + text(mark.title) + (mark.doubt ? '<div class="chapterNote">' + text(mark.doubt) + '</div>' : '') + (choices.some(c => c.action === 'play') ? '<button class="link play" data-mark="' + mark.number + '">Listen around mark</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
   const flagged = marks.filter(m => m.doubt)
   const other = marks.filter(m => !m.doubt)
@@ -388,7 +395,6 @@ function renderReview(detail, q) {
   if (editions) {
     toolbar.insertAdjacentHTML('beforebegin','<section class="matchDecision"><h2 id="decisionTitle">What should abp do next?</h2><div id="matchActions" role="group" aria-labelledby="decisionTitle"></div></section>')
     toolbar.innerHTML = '<button type="button" class="btn primary" id="acceptEdition"></button>'
-    panel.insertAdjacentHTML('beforeend','<section id="editionDetails"></section>')
     showEditions(q,book,submit,formFor)
     return
   }
@@ -402,8 +408,10 @@ function renderReview(detail, q) {
     const secondary = ['all','differences','edit'].includes(choice.action)
     button.className = primary ? 'btn primary' : secondary ? 'link' : ''
     button.textContent = choice.label
-    if (to) button.href = to
-    else button.onclick = () => formFor(choice)
+    if (to) {
+      button.href = to
+      if (choice.action === 'cover') button.dataset.cover = ''
+    } else button.onclick = () => formFor(choice)
     if (primary || secondary) toolbar.append(button)
     else {
       if (!extra) extra = actionList(toolbar)
