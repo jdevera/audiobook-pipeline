@@ -52,6 +52,23 @@ func TestChapterSettingsControl(t *testing.T) {
 	}
 }
 
+func TestChapterFileDropFeedback(t *testing.T) {
+	for _, handler := range []string{"ondragover", "ondragleave", "ondrop"} {
+		if !strings.Contains(chapterScript, "player."+handler) {
+			t.Errorf("missing file drop handler %s", handler)
+		}
+	}
+	if !strings.Contains(style, ".localPlayer.dragging") || !strings.Contains(chapterScript, "Drop to play this file") {
+		t.Fatal("missing visible file drop feedback")
+	}
+}
+
+func TestChapterPlaybackSource(t *testing.T) {
+	if !strings.Contains(chapterScript, "Close local file and use server clips") || !strings.Contains(chapterScript, "Local file closed.") {
+		t.Fatal("missing local playback exit or confirmation")
+	}
+}
+
 func TestWebReadOnly(t *testing.T) {
 	root := t.TempDir()
 	db, err := store.Open(root + "/db")

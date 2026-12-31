@@ -79,10 +79,11 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
   panel.insertAdjacentHTML('beforeend',summary+'<fieldset class="chapterSources"><legend>Chapter list</legend>'+options+'</fieldset><p id="chapterHint"></p><div id="chapterRows"></div><div class="chapterDecision"><p id="chapterOutcome"></p><div class="actions"><button class="btn primary" id="approveList"></button><button class="link" id="editList">Edit full list</button><button class="link" id="resetList">Discard edits</button><a class="link" href="/review">Leave waiting</a></div></div>')
   const rows = element('chapterRows')
   if (!doc.final_chapters?.reason) element('reasons').insertAdjacentHTML('beforeend','<p>ABP did not save comparison scores for this run.</p>')
-  panel.querySelector('.chapterSources').insertAdjacentHTML('beforebegin','<div class="localPlayer"><label>Play a local M4B <input type="file" accept=".m4b,.m4a,audio/mp4"></label><span>Drop the working book.m4b here or choose it from disk. Audio stays in this browser.</span><p role="status"></p><audio controls hidden></audio><button class="link" hidden>Use server clips</button></div>')
+  panel.querySelector('.chapterSources').insertAdjacentHTML('beforebegin','<div class="localPlayer"><label>Play a local M4B <input type="file" accept=".m4b,.m4a,audio/mp4"></label><span>Drop the working book.m4b here or choose it from disk. Audio stays in this browser.</span><div class="dropHint" aria-hidden="true">Drop to play this file</div><p role="status"></p><audio controls hidden></audio><button type="button" class="btn closeLocal" hidden>Close local file and use server clips</button></div>')
   const player = panel.querySelector('.localPlayer')
+  const closeLocal = player.querySelector('.closeLocal')
   const showLocal = enabled => {
-    local.hidden = player.querySelector('button').hidden = !enabled
+    local.hidden = closeLocal.hidden = !enabled
     rows.querySelectorAll('.localTools').forEach(button => button.hidden = !enabled)
   }
   const audioFile = player.querySelector('input')
@@ -117,9 +118,28 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
     local.src = fileURL
   }
   audioFile.onchange = () => openFile(audioFile.files[0])
-  player.ondragover = event => event.preventDefault()
-  player.ondrop = event => {event.preventDefault(); openFile(event.dataTransfer.files[0])}
-  player.querySelector('button').onclick = detach
+  const showDrop = event => {
+    if (!event.dataTransfer.types.includes('Files')) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+    player.classList.add('dragging')
+  }
+  const clearDrop = () => player.classList.remove('dragging')
+  player.ondragenter = player.ondragover = showDrop
+  player.ondragleave = event => {
+    if (!player.contains(event.relatedTarget)) clearDrop()
+  }
+  player.ondragend = clearDrop
+  player.ondrop = event => {
+    event.preventDefault()
+    clearDrop()
+    openFile(event.dataTransfer.files[0])
+  }
+  closeLocal.onclick = () => {
+    detach()
+    status.textContent = 'Local file closed. Listen now plays clips from the server.'
+    audioFile.focus({preventScroll:true})
+  }
   local.ontimeupdate = () => {if (!local.hidden) status.textContent = time(local.currentTime)+' / '+time(local.duration)}
   const approve = element('approveList')
   const reset = element('resetList')
