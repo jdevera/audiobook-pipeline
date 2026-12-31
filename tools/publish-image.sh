@@ -36,10 +36,17 @@ done
 
 printf '%s\n' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 for kind in sources runtime; do
+  uploads=()
   for arch in amd64 arm64; do
     layout="$work/$kind-$arch"
-    crane push "$layout" "$image@$(cat "$layout/digest")"
+    crane push "$layout" "$image@$(cat "$layout/digest")" &
+    uploads+=("$!")
   done
+  status=0
+  for pid in "${uploads[@]}"; do
+    wait "$pid" || status=$?
+  done
+  if (( status != 0 )); then exit "$status"; fi
 
   suffix=
   if [[ $kind == sources ]]; then suffix=-sources; fi
