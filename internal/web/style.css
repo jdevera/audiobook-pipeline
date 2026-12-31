@@ -742,12 +742,28 @@ audio{max-width:100%;width:100%}
 #chapterHint,.chapterDecision p{font-size:15px;line-height:1.5;color:var(--muted)}
 .chapterTable td,.chapterTable th{padding:12px 10px;vertical-align:top}
 .chapterTable td{scroll-margin:20px}
-.chapterTable td:first-child,.chapterTable output,.chapterTable .play{line-height:40px}
+.chapterTable td:first-child,.chapterTable output{line-height:40px}
 .chapterTable td:nth-child(2),.chapterTable td:nth-child(3){width:145px;font-variant-numeric:tabular-nums}
 .chapterTable input{font:inherit;width:100%;min-height:40px;border:1px solid #ccd6dc;padding:8px;border-radius:6px;color:inherit;background:white}
 .chapterTable tr:has(.chapterNote){background:#fff5e8}
 .chapterTable tr:target{outline:2px solid var(--blue)}
-.chapterTable .play{padding:0 6px}
+.chapterTable tr[aria-current]{background:var(--selected);box-shadow:inset 4px 0 var(--blue)}
+.chapterTable tr[aria-current] td:first-child{color:var(--blue)}
+.chapterTable td:last-child{width:225px}
+.chapterControls{display:grid;gap:8px}
+.playbackButtons,.nudgeButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chapterControls .btn{min-height:40px;padding:5px 6px;gap:6px;font-size:13px}
+.chapterControls .btn:hover:not(:disabled),.chapterNav .btn:hover:not(:disabled){background:var(--selected);border-color:var(--blue);color:var(--blue)}
+.chapterControls .btn:disabled,.chapterNav .btn:disabled{opacity:.5;cursor:default}
+.chapterControls .play:first-child{color:var(--blue)}
+.localTools{border-top:1px solid var(--line);padding-top:6px}
+.chapterControls .setHere{display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left;gap:0 6px;width:100%;margin-bottom:6px;padding:4px}
+.chapterControls .setHere::after{content:var(--playhead);grid-column:2;color:var(--muted);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
+.chapterControls .setHere:hover:not(:disabled){background:white;border-radius:6px}
+.chapterControls .setHere:disabled{opacity:.5;cursor:default}
+@media(max-width:660px){
+.chapterTable td[data-label="Audio"] .chapterControls{width:100%}
+}
 .chapterTable small{display:block;color:var(--muted);margin-top:5px}
 .chapterTable .clip audio{width:205px;max-width:100%;height:36px}
 .chapterDecision{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
@@ -764,14 +780,12 @@ audio{max-width:100%;width:100%}
 .chapterSources label{width:100%}
 }
 .reviewbox .actions>.link{display:inline-flex;align-items:center;justify-content:center;line-height:1.4;padding:0 4px;margin:0}
-.chapterTable td:last-child{width:85px}
-.chapterTable tr:has(audio) td:last-child{width:225px}
 .chapterTable input:focus{outline:2px solid var(--blue);outline-offset:1px}
 .chapterTable .play:disabled{color:var(--muted);cursor:default}
 .chapterTable td:nth-child(2) input{font-variant-numeric:tabular-nums}
 .chapterTable td:nth-child(4) input{min-width:0}
 @media(max-width:660px){
-.chapterTable td:last-child,.chapterTable tr:has(audio) td:last-child{width:auto}
+.chapterTable td:last-child{width:auto}
 .chapterTable td[data-label="Audio"]{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .chapterTable .clip{flex:1}
 }
@@ -795,21 +809,27 @@ audio{max-width:100%;width:100%}
 .localPlayer:has(audio:not([hidden])){position:sticky;top:0;z-index:2;border-style:solid;box-shadow:0 2px 8px #13273a1a}
 .localPlayer:has(audio:not([hidden])) label,.localPlayer:has(audio:not([hidden])) span{display:none}
 .localPlayer audio{width:100%;height:40px}
-.localPlayer .closeLocal{margin-top:8px;white-space:normal;text-align:center}
+.chapterNav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:8px}
+.chapterNav strong{text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.chapterNav .btn{padding:8px 12px;gap:8px;min-height:40px}
+.playerActions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.playerActions .btn{margin-top:8px;white-space:normal;text-align:center;padding:8px 12px}
+@media(max-width:660px){
+.chapterNav{grid-template-columns:1fr 1fr;gap:6px}
+.chapterNav strong{grid-row:1;grid-column:1/-1}
+.localPlayer:has(audio:not([hidden])){padding:6px 10px}
+.playerActions .btn{padding:6px;font-size:13px;min-height:36px}
+}
 .localPlayer .closeLocal:hover,.localPlayer .closeLocal:focus-visible{border-color:var(--blue);color:var(--blue)}
 .chapterComparison{margin:16px 0}
 .chapterComparison summary{cursor:pointer}
 .chapterComparison p{color:var(--muted);font-size:14px;margin:8px 0}
 .chapterComparison td{vertical-align:top}
-.chapterTable td:last-child{width:145px}
-.chapterTable .before{margin-left:8px}
-.chapterTable .setHere{display:block;min-height:36px}
 .chapterTable .nearby:empty{display:none}
 .chapterTable input+input,.chapterTable small+input{margin-top:8px}
 .chapterTable td[data-label="Audio"] .clip{min-width:0}
 #choices .actionForm textarea{min-height:90px}
 @media(max-width:660px){
-.chapterTable td:last-child{width:auto}
 .chapterComparison td{grid-column:1/-1}
 .chapterTable td[data-label="Audio"] .clip{flex-basis:100%}
 }

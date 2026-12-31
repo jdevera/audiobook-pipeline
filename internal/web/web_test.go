@@ -69,6 +69,17 @@ func TestChapterPlaybackSource(t *testing.T) {
 	}
 }
 
+func TestChapterNavigation(t *testing.T) {
+	for _, control := range []string{"Previous chapter", "Next chapter", "Undo last edit", "Set start to playhead", "aria-current", "local.ontimeupdate", "scrollIntoView"} {
+		if !strings.Contains(chapterScript, control) {
+			t.Errorf("missing chapter navigation %s", control)
+		}
+	}
+	if !strings.Contains(style, "tr[aria-current") {
+		t.Fatal("missing active chapter highlight")
+	}
+}
+
 func TestWebReadOnly(t *testing.T) {
 	root := t.TempDir()
 	db, err := store.Open(root + "/db")

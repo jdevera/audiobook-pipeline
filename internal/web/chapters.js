@@ -79,11 +79,32 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
   panel.insertAdjacentHTML('beforeend',summary+'<fieldset class="chapterSources"><legend>Chapter list</legend>'+options+'</fieldset><p id="chapterHint"></p><div id="chapterRows"></div><div class="chapterDecision"><p id="chapterOutcome"></p><div class="actions"><button class="btn primary" id="approveList"></button><button class="link" id="editList">Edit full list</button><button class="link" id="resetList">Discard edits</button><a class="link" href="/review">Leave waiting</a></div></div>')
   const rows = element('chapterRows')
   if (!doc.final_chapters?.reason) element('reasons').insertAdjacentHTML('beforeend','<p>ABP did not save comparison scores for this run.</p>')
-  panel.querySelector('.chapterSources').insertAdjacentHTML('beforebegin','<div class="localPlayer"><label>Play a local M4B <input type="file" accept=".m4b,.m4a,audio/mp4"></label><span>Drop the working book.m4b here or choose it from disk. Audio stays in this browser.</span><div class="dropHint" aria-hidden="true">Drop to play this file</div><p role="status"></p><audio controls hidden></audio><button type="button" class="btn closeLocal" hidden>Close local file and use server clips</button></div>')
+  panel.querySelector('.chapterSources').insertAdjacentHTML('beforebegin',`
+    <div class="localPlayer">
+      <label>Play a local M4B <input type="file" accept=".m4b,.m4a,audio/mp4"></label>
+      <span>Drop the working book.m4b here or choose it from disk. Audio stays in this browser.</span>
+      <div class="dropHint" aria-hidden="true">Drop to play this file</div>
+      <p role="status"></p>
+      <div class="chapterNav" hidden>
+        <button class="btn previous" aria-label="Previous chapter">${icon('skip-back')} Previous</button>
+        <strong aria-live="polite"></strong>
+        <button class="btn next" aria-label="Next chapter">Next ${icon('skip-forward')}</button>
+      </div>
+      <audio controls hidden></audio>
+      <div class="playerActions">
+        <button type="button" class="btn closeLocal" hidden>Close local file and use server clips</button>
+        <button type="button" class="btn undo" hidden>Undo last edit</button>
+      </div>
+    </div>`)
   const player = panel.querySelector('.localPlayer')
   const closeLocal = player.querySelector('.closeLocal')
+  const nav = player.querySelector('.chapterNav')
+  const previous = nav.querySelector('.previous')
+  const next = nav.querySelector('.next')
+  const currentTitle = nav.querySelector('strong')
+  const undo = player.querySelector('.undo')
   const showLocal = enabled => {
-    local.hidden = closeLocal.hidden = !enabled
+    local.hidden = nav.hidden = closeLocal.hidden = !enabled
     rows.querySelectorAll('.localTools').forEach(button => button.hidden = !enabled)
   }
   const audioFile = player.querySelector('input')
@@ -99,6 +120,7 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
     audioFile.value = ''
     showLocal(false)
     status.textContent = ''
+    followPlayback()
   }
   const openFile = file => {
     if (!file) return
@@ -111,8 +133,8 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
         status.textContent = 'This file has a different duration. Choose the working book.m4b.'
         return
       }
-      status.textContent = file.name+' · '+time(local.duration)
       showLocal(true)
+      followPlayback()
     }
     local.onerror = () => {detach(); status.textContent = 'This browser could not play the file.'}
     local.src = fileURL
@@ -140,7 +162,9 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
     status.textContent = 'Local file closed. Listen now plays clips from the server.'
     audioFile.focus({preventScroll:true})
   }
-  local.ontimeupdate = () => {if (!local.hidden) status.textContent = time(local.currentTime)+' / '+time(local.duration)}
+  local.ontimeupdate = local.onseeked = () => followPlayback(!local.paused)
+  previous.onclick = () => stepChapter(-1)
+  next.onclick = () => stepChapter(1)
   const approve = element('approveList')
   const reset = element('resetList')
   const edit = element('editList')
@@ -149,6 +173,8 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
   let marks = []
   const drafts = sources.map(s => s.marks.map(m => ({...m})))
   const feedbackByList = sources.map(() => ({}))
+  const edits = sources.map(() => [])
+  let current = -1
   let playing = null
   let clipURL = ''
   const stop = () => {
@@ -163,6 +189,61 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
   const seconds = stamp => {
     const parts = /^(\d{2,}):([0-5]\d):([0-5]\d\.\d{3})$/.exec(stamp)
     return parts ? Number(parts[1])*3600 + Number(parts[2])*60 + Number(parts[3]) : NaN
+  }
+  const playable = mark => {
+    const at = seconds(mark.time)
+    return at >= 0 && at < duration
+  }
+  const adjacent = direction => {
+    for (let i = current + direction; i >= 0 && i < marks.length; i += direction) {
+      if (playable(marks[i])) return i
+    }
+    return -1
+  }
+  const followPlayback = (scroll = false) => {
+    const at = local.currentTime
+    const index = local.hidden ? -1 : marks.findLastIndex(mark => {
+      const start = seconds(mark.time)
+      return start >= 0 && start < duration && start <= at
+    })
+    const active = rows.querySelector('tr[aria-current]')
+    const row = rows.querySelectorAll('tbody tr')[index]
+    if (active !== row) {
+      active?.removeAttribute('aria-current')
+      row?.setAttribute('aria-current','true')
+    }
+    if (local.hidden) {
+      current = -1
+      return
+    }
+    const label = row ? (index+1)+' / '+marks.length+' — '+marks[index].title : 'Before the first chapter'
+    if (currentTitle.textContent !== label) currentTitle.textContent = label
+    status.textContent = time(at)+' / '+time(local.duration)
+    current = index
+    previous.disabled = adjacent(-1) < 0
+    next.disabled = adjacent(1) < 0
+    player.style.setProperty('--playhead', '"'+time(at)+'"')
+    if (scroll && row && active !== row && !rows.contains(document.activeElement)) {
+      const bounds = row.getBoundingClientRect()
+      const top = player.getBoundingClientRect().bottom + 12
+      if (bounds.top < top || bounds.bottom > window.innerHeight) {
+        row.style.scrollMarginTop = player.offsetHeight + 12 + 'px'
+        row.scrollIntoView({block:'start'})
+      }
+    }
+  }
+  const playLocal = async at => {
+    local.currentTime = at
+    followPlayback(true)
+    try {
+      await local.play()
+    } catch (e) {
+      if (e.name !== 'AbortError') status.textContent = e.message
+    }
+  }
+  const stepChapter = direction => {
+    const index = adjacent(direction)
+    if (index >= 0) playLocal(seconds(marks[index].time))
   }
   const comparison = document.createElement('details')
   comparison.className = 'chapterComparison'
@@ -187,6 +268,9 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
     const changed = serialize(marks) !== serialize(proposal)
     const edited = serialize(marks) !== serialize(sources[selected].marks)
     reset.hidden = !edited
+    undo.hidden = edits[selected].length === 0
+    const last = edits[selected].at(-1)
+    if (last) undo.textContent = 'Undo last edit: Chapter '+(last.index+1)
     approve.textContent = changed ? 'Preview changes' : 'Accept all '+marks.length+' chapters'
     element('chapterOutcome').textContent = changed
       ? 'Preview the differences first. Applying them approves the entire list and starts the checks before import.'
@@ -197,7 +281,13 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
       const start = seconds(marks[i].time)
       const end = marks[i+1] ? seconds(marks[i+1].time) : duration
       row.querySelector('output').textContent = end > start ? time(end-start) : '—'
-      row.querySelectorAll('.play').forEach(button => button.disabled = !(start >= 0 && start < duration))
+      row.querySelectorAll('.play').forEach(button => button.disabled = !playable(marks[i]))
+      row.querySelector('.before').disabled = !playable(marks[i]) || start === 0
+      row.querySelector('.setHere').disabled = i === 0
+      row.querySelectorAll('.nudge').forEach(button => {
+        const shifted = start + Number(button.dataset.shift)
+        button.disabled = i === 0 || !(shifted >= 0 && shifted < duration)
+      })
       const group = groups.find(g => g[selected]?.number === i+1)
       const nearby = row.querySelector('.nearby')
       if (nearby) {
@@ -209,10 +299,55 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
       }
     })
   }
+  const editMark = (index, field, value, remember = true) => {
+    if (marks[index][field] === value) return
+    if (remember) edits[selected].push({index,field,value:marks[index][field]})
+    marks[index][field] = value
+    update()
+    followPlayback()
+  }
+  undo.onclick = () => {
+    const last = edits[selected].pop()
+    if (!last) return
+    const row = rows.querySelectorAll('tbody tr')[last.index]
+    row.querySelectorAll('input')[last.field === 'time' ? 0 : 1].value = last.value
+    editMark(last.index,last.field,last.value,false)
+    if (!local.hidden && last.field === 'time' && playable(marks[last.index])) {
+      local.currentTime = seconds(last.value)
+      followPlayback(true)
+    }
+  }
   const render = () => {
     stop()
-    rows.innerHTML = '<table class="dataTable chapterTable"><thead><tr><th>#</th><th>Start</th><th>Duration</th><th>Title</th><th>Audio</th></tr></thead><tbody>'+marks.map((m,i) =>
-      '<tr id="chapter-'+(i+1)+'"><td data-label="Chapter">'+(i+1)+'</td><td data-label="Start"><input aria-label="Start of chapter '+(i+1)+'" value="'+text(m.time)+'"></td><td data-label="Duration"><output></output></td><td data-label="Title"><input aria-label="Title of chapter '+(i+1)+'" value="'+text(m.title)+'">'+(m.doubt ? '<div class="chapterNote">'+text(m.doubt)+'</div>' : '')+(m.heard && !m.doubt?.includes(m.heard) ? '<small>Heard “'+text(m.heard)+'”</small>' : '')+'</td><td data-label="Audio"><button class="link play">Listen</button><button class="link play before">−3 s</button><div class="localTools" '+(local.hidden?'hidden':'')+'><button class="link setHere">Set start here</button><button class="link nudge" data-shift="-0.1">−100 ms</button> <button class="link nudge" data-shift="0.1">+100 ms</button></div><div class="clip"></div></td></tr>').join('')+'</tbody></table>'
+    rows.innerHTML = `<table class="dataTable chapterTable">
+      <thead><tr><th>#</th><th>Start</th><th>Duration</th><th>Title</th><th>Audio</th></tr></thead>
+      <tbody>${marks.map((m,i) => `
+        <tr id="chapter-${i+1}">
+          <td data-label="Chapter">${i+1}</td>
+          <td data-label="Start"><input aria-label="Start of chapter ${i+1}" value="${text(m.time)}"></td>
+          <td data-label="Duration"><output></output></td>
+          <td data-label="Title">
+            <input aria-label="Title of chapter ${i+1}" value="${text(m.title)}">
+            ${m.doubt ? '<div class="chapterNote">'+text(m.doubt)+'</div>' : ''}
+            ${m.heard && !m.doubt?.includes(m.heard) ? '<small>Heard “'+text(m.heard)+'”</small>' : ''}
+          </td>
+          <td data-label="Audio">
+            <div class="chapterControls">
+              <div class="playbackButtons">
+                <button class="btn play">${icon('play')} Listen</button>
+                <button class="btn play before" aria-label="Listen from 3 seconds before the mark">${icon('rewind')} 3 s</button>
+              </div>
+              <div class="localTools" ${local.hidden?'hidden':''}>
+                <button class="link setHere">${icon('locate-fixed')} Set start to playhead</button>
+                <div class="nudgeButtons">
+                  <button class="btn nudge" data-shift="-0.1" aria-label="Move start 100 milliseconds earlier">${icon('minus')} 100 ms</button>
+                  <button class="btn nudge" data-shift="0.1" aria-label="Move start 100 milliseconds later">${icon('plus')} 100 ms</button>
+                </div>
+              </div>
+            </div>
+            <div class="clip"></div>
+          </td>
+        </tr>`).join('')}</tbody></table>`
     rows.querySelectorAll('tbody tr').forEach((row,i) => {
       const [start,title] = row.querySelectorAll('input')
       const titleCell = title.parentElement
@@ -225,17 +360,25 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
         note.oninput = () => {feedbackByList[selected][i+1] = note.value}
         titleCell.append(note)
       }
-      start.oninput = () => {stop(); marks[i].time = start.value; update()}
-      title.oninput = () => {marks[i].title = title.value; update()}
-      row.querySelector('.setHere').onclick = () => {
-        start.value = time(local.currentTime)
-        start.oninput()
+      for (const [input,field] of [[start,'time'],[title,'title']]) {
+        let first = true
+        input.onfocus = () => {first = true}
+        input.oninput = () => {
+          if (field === 'time') stop()
+          editMark(i,field,input.value,first)
+          first = false
+        }
       }
+      const setStart = at => {
+        if (!(at >= 0 && at < duration)) return
+        start.value = time(at)
+        editMark(i,'time',start.value)
+      }
+      row.querySelector('.setHere').onclick = () => setStart(local.currentTime)
       row.querySelectorAll('.nudge').forEach(button => button.onclick = () => {
         const at = seconds(start.value) + Number(button.dataset.shift)
         if (!(at>=0 && at<duration)) return
-        start.value = time(at)
-        start.oninput()
+        setStart(at)
         local.currentTime = at
       })
       row.querySelectorAll('.play').forEach(button => button.onclick = async () => {
@@ -245,8 +388,7 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
         const at = seconds(marks[i].time)
         const from = button.classList.contains('before') ? Math.max(0,at-3) : at
         if (!local.hidden) {
-          local.currentTime = from
-          try {await local.play()} catch (e) {status.textContent = e.message}
+          await playLocal(from)
           return
         }
         target.textContent = 'Fetching audio…'
@@ -267,16 +409,18 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
       })
     })
     update()
+    followPlayback()
   }
   const select = index => {
     selected = index
     marks = drafts[index]
-    element('chapterHint').textContent = (index ? 'Check these times against the audio before using them. ' : '')+'Edit a start time or title directly. Listen starts at the mark. −3 s plays the lead-in.'
+    element('chapterHint').textContent = (index ? 'Check these times against the audio before using them. ' : '')+'Edit a start time or title directly. Listen starts at the mark. Rewind plays the three seconds before it.'
     panel.querySelector('.chapterSummary').hidden = index !== 0
     render()
   }
   panel.querySelectorAll('[name=chapterSource]').forEach(input => input.onchange = () => select(Number(input.value)))
   reset.onclick = () => {
+    edits[selected] = []
     drafts[selected] = sources[selected].marks.map(m => ({...m}))
     select(selected)
   }
@@ -324,6 +468,7 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
           sources.push({name:'Model suggestion',marks:suggested})
           drafts.push(suggested.map(m=>({...m})))
           feedbackByList.push({})
+          edits.push([])
           const label = document.createElement('label')
           label.innerHTML = '<input type="radio" name="chapterSource" value="'+index+'">Model suggestion · '+suggested.length
           const radio = label.querySelector('input')
