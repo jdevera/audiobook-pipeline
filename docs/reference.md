@@ -147,6 +147,8 @@ If the speech program or the model isn't available, the book stops at Chapters w
 
 `ABP_SPEECH=off` turns listening off, and nothing is downloaded. `abp` then uses the chapters already in the files, or Audible's list if its length matches the recording to within two seconds. Otherwise the book gets a single chapter. The book always stops for approval. To listen to it later, turn listening on and run `abp run BOOK --from chapters`.
 
+With `--from STAGE`, the worker uses the saved results of earlier stages and runs from the selected stage onward. The existing approval and pause settings apply. To rerun Chapters without converting the audio again, send `POST /api/v1/run` with `{"ID":"BOOK","Stage":50}` using the full book ID. If the book is running, wait for it to stop first.
+
 ## Server
 
 `abp serve` takes each item in `inbox/` as one book, once nothing in it has changed for `ABP_INBOX_QUIET`. It moves the files, as `abp add --move` does.

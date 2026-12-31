@@ -216,18 +216,25 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 	if err != nil {
 		return err
 	}
-	var approved book.Stage
+	var approved, from book.Stage
 	for _, e := range events {
 		switch e.Kind {
+		case "rerun":
+			from = e.Stage
+			approved = 0
 		case "note":
 			if e.Message == "queued to run again" {
+				from = 0
 				approved = 0
 			}
 		case "corrected":
+			from = 0
 			approved = 0
 		case "approved":
+			from = 0
 			approved = e.Stage
 		case "done", "NEEDS YOU", "failed", "resumed":
+			from = 0
 			if e.Stage == approved {
 				approved = 0
 			}
@@ -270,6 +277,9 @@ func (r *Runner) runStages(ctx context.Context, b book.Book) error {
 	}()
 	for i := 0; i < len(r.Stages); i++ {
 		stage := r.Stages[i]
+		if stage.Number() < from {
+			continue
+		}
 		if stage.Number() == book.Publish && libraryLocked {
 			r.library.Unlock()
 			libraryLocked = false

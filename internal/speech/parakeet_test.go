@@ -13,6 +13,18 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/media/mediatest"
 )
 
+func TestTimedWords(t *testing.T) {
+	words := parseWords(`  [ 0] t0=  24 t1=  48 word_start=true "▁P"
+  [ 1] t0=  48 t1=  80 word_start=false "art"
+  [ 2] t0=  80 t1=  96 word_start=true "▁"
+  [ 3] t0=  96 t1= 128 word_start=false "2"
+  [ 4] t0= 128 t1= 128 word_start=false "."
+  [ 5] t0= 616 t1= 632 word_start=true "▁Chapter"`, 10, 8)
+	if len(words) != 3 || words[0].Text != "Part" || words[1].Text != "2." || words[2].Start != 16.16 || words[0].End != 10.8 {
+		t.Fatal(words)
+	}
+}
+
 func TestListen(t *testing.T) {
 	dir := t.TempDir()
 	model := dir + "/model"

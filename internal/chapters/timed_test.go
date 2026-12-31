@@ -1,0 +1,45 @@
+package chapters
+
+import (
+	"context"
+	"testing"
+
+	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/media"
+	"github.com/jdevera/audiobook-pipeline/internal/speech"
+)
+
+type timedFixture map[float64][]speech.Word
+
+func (f timedFixture) Listen(context.Context, string, float64, float64) (string, error) {
+	return "", nil
+}
+func (f timedFixture) ListenTimed(_ context.Context, _ string, start, _ float64) ([]speech.Word, error) {
+	return f[start], nil
+}
+
+func TestTimedHeadings(t *testing.T) {
+	d := doc()
+	d.Chapters.Origin = "file_joins"
+	d.Chapters.List = []book.Chapter{{Title: "001"}, {Title: "002", Start: 30}, {Title: "003", Start: 60}}
+	s := stage()
+	s.Listener = timedFixture{
+		0:  {{Start: 1, Text: "Presented"}, {Start: 15, Text: "Part"}, {Start: 16, Text: "one"}, {Start: 17, Text: "Arrival."}},
+		30: {{Start: 31, Text: "Chapter"}, {Start: 32, Text: "1."}, {Start: 33, Text: "A"}, {Start: 34, Text: "journey."}, {Start: 37, Text: "Once"}},
+		60: {{Start: 61, Text: "The"}, {Start: 62, Text: "End."}},
+	}
+	s.Pauses = func(_ context.Context, _ string, from, _ float64) ([]media.Pause, error) {
+		if from == 0 {
+			return []media.Pause{{Start: 11, End: 15.2}}, nil
+		}
+		return []media.Pause{{Start: from, End: from + 1.2}, {Start: from + 4, End: from + 7}}, nil
+	}
+	_, err := s.Run(t.Context(), fixture(t), d, false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := d.FinalChapters.List
+	if len(got) != 4 || got[0].Title != "Opening Credits" || got[1].Title != "Part 1 · Arrival" || got[2].Title != "Chapter 1 · A Journey" || got[2].Start != 30.75 || got[3].Title != "Closing Credits" {
+		t.Fatal(got)
+	}
+}

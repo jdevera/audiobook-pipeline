@@ -66,6 +66,35 @@ func TestWorkerStatus(t *testing.T) {
 		t.Fatal(active, err)
 	}
 }
+func TestRunFromChapters(t *testing.T) {
+	r, factory := setup(t)
+	s := client(t, NewServer(factory))
+	ctx := t.Context()
+	b, err := s.Add(ctx, service.AddRequest{Path: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.Stage = book.Ready
+	b.Status = book.Running
+	if err = r.Store.UpdateBook(ctx, b); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.RunFrom(ctx, b.ID, book.ChaptersStage); err == nil {
+		t.Fatal("accepted a running book")
+	}
+	b.Status = book.NeedsApproval
+	if err = r.Store.UpdateBook(ctx, b); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.RunFrom(ctx, b.ID, book.ChaptersStage); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Resolve(ctx, b.ID)
+	if err != nil || got.Status != book.Queued || got.Stage != book.ChaptersStage {
+		t.Fatal(got, err)
+	}
+}
+
 func TestSameBehaviour(t *testing.T) {
 	for _, remote := range []bool{false, true} {
 		r, makeService := setup(t)

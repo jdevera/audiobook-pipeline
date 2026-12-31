@@ -232,6 +232,27 @@ func TestPauseAfter(t *testing.T) {
 		t.Fatal(a, b)
 	}
 }
+func TestRunFromChapters(t *testing.T) {
+	r, a, b := setup(t)
+	c := &fake{n: book.ChaptersStage}
+	next := &fake{n: book.Ready, needs: true}
+	r.Stages = append(r.Stages, c, next)
+	item := add(t, r, 0)
+	work(t, r)
+	state(t, r, item, book.NeedsApproval)
+	if err := r.Store.ForgetStage(t.Context(), item.ID, book.Transform); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.RunFrom(t.Context(), item.ID, book.ChaptersStage, "me"); err != nil {
+		t.Fatal(err)
+	}
+	work(t, r)
+	state(t, r, item, book.NeedsApproval)
+	if a.calls != 1 || b.calls != 1 || c.calls != 2 || next.calls != 2 {
+		t.Fatal(a, b, c, next)
+	}
+}
+
 func TestNeedsYouThenApprove(t *testing.T) {
 	r, a, b := setup(t)
 	a.needs = true

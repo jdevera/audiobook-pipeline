@@ -126,6 +126,7 @@ func (r *Runner) Resume(ctx context.Context, id, actor string) error {
 	b.Status = book.Queued
 	return r.record(ctx, b, book.Paused, actor, "resumed", "")
 }
+
 func (r *Runner) RunFrom(ctx context.Context, id string, s book.Stage, actor string) error {
 	b, err := r.editable(ctx, id)
 	if err != nil {
@@ -136,10 +137,17 @@ func (r *Runner) RunFrom(ctx context.Context, id string, s book.Stage, actor str
 	}
 	expected := b.Status
 	if s != 0 {
+		if s > b.Stage {
+			return errors.New("cannot start beyond the current stage")
+		}
 		b.Stage = s
 	}
 	b.Status = book.Queued
 	e := journal.Event{At: time.Now(), Stage: b.Stage, Kind: "note", Message: "queued to run again", Actor: actor}
+	if s != 0 {
+		e.Kind = "rerun"
+		e.Message = "queued to run again from " + s.Label()
+	}
 	if err = r.Store.Transition(ctx, b, expected, e, s); err != nil {
 		return err
 	}

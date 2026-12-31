@@ -13,6 +13,7 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/files"
 	"github.com/jdevera/audiobook-pipeline/internal/media"
+	"github.com/jdevera/audiobook-pipeline/internal/speech"
 )
 
 type found struct {
@@ -40,6 +41,7 @@ type transcripts struct {
 	Duration       float64
 	Pieces         map[string]string
 	Retried        map[string]bool
+	Timed          map[string][]speech.Word `json:",omitempty"`
 }
 
 type locator struct {
@@ -93,6 +95,21 @@ func (l *locator) saveTranscripts() error {
 	return book.WriteFile(l.cache, data)
 }
 
+func (l *locator) open() error {
+	var err error
+	if l.Open != nil {
+		l.Listener, err = l.Open(l.ctx, l.note, l.live)
+		if err != nil {
+			return listeningError{err}
+		}
+		l.Open = nil
+		if l.live != nil && l.phase != "" {
+			l.live(l.phase)
+		}
+	}
+	return nil
+}
+
 func (l *locator) listen(start float64, h Heading) (found, error) {
 	f := found{Start: start}
 	if !l.listening() || h.Silent {
@@ -103,15 +120,8 @@ func (l *locator) listen(start float64, h Heading) (found, error) {
 	text, ok := l.heard.Pieces[key]
 	if !ok || text == "" && !l.heard.Retried[key] {
 		var err error
-		if l.Open != nil {
-			l.Listener, err = l.Open(l.ctx, l.note, l.live)
-			if err != nil {
-				return f, listeningError{err}
-			}
-			l.Open = nil
-			if l.live != nil && l.phase != "" {
-				l.live(l.phase)
-			}
+		if err = l.open(); err != nil {
+			return f, err
 		}
 		text, err = l.Listener.Listen(l.ctx, l.path, start, seconds)
 		if err == nil && text == "" {

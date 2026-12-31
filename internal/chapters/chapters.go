@@ -60,7 +60,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Names        []string
 		Correction   string
 		Listen, Auto bool
-	}{17, d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
+	}{18, d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
 	return string(data)
 }
 func doubt(c *book.FinalChapter, reason string) {
@@ -104,7 +104,16 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 	if err := l.load(); err != nil {
 		return book.Result{}, err
 	}
-	moved := 0
+	timed, moved, err := l.timedJoins(d)
+	if err != nil {
+		return book.Result{}, err
+	}
+	if timed != nil {
+		if note != nil {
+			note(timed.Reason)
+		}
+		return l.finish(d, timed, moved, started, "")
+	}
 	chosen, err := l.choose(d)
 	if err != nil {
 		return book.Result{}, err
@@ -264,27 +273,32 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 			return book.Result{}, err
 		}
 	}
+	extra := ""
+	if e := edition(d); e != nil && len(e.Chapters.List) >= len(list)*2 && !genericNames(e.Chapters.List, d.Source.Files, bookTitle(d)) && (chosen.generic || origin == "whole_book") {
+		extra = fmt.Sprintf(", the edition lists %d", len(e.Chapters.List))
+	}
+	return l.finish(d, result, moved, started, extra)
+}
+
+func (l *locator) finish(d *book.Document, result *book.FinalChapters, moved int, started time.Time, extra string) (book.Result, error) {
 	d.FinalChapters = result
 	l.checking(result, len(result.List), moved)
 	outcome := book.NeedsYou
-	if s.AutoApprove && !slices.ContainsFunc(result.List, func(c book.FinalChapter) bool { return c.Doubt != "" }) {
+	if l.AutoApprove && !slices.ContainsFunc(result.List, func(c book.FinalChapter) bool { return c.Doubt != "" }) {
 		outcome = book.Done
 	}
 	msg := summary(result, moved)
 	if outcome == book.NeedsYou {
 		msg = "Are the chapters right? " + msg
 	}
-	if note != nil {
+	if l.note != nil {
 		for i, mark := range result.List {
 			if mark.Doubt != "" {
-				note(fmt.Sprintf("Chapter %d, %s — %s", i+1, strings.TrimSpace(Format([]book.Chapter{mark.Chapter})), mark.Doubt))
+				l.note(fmt.Sprintf("Chapter %d, %s — %s", i+1, strings.TrimSpace(Format([]book.Chapter{mark.Chapter})), mark.Doubt))
 			}
 		}
 	}
-	if e := edition(d); e != nil && len(e.Chapters.List) >= len(list)*2 && !genericNames(e.Chapters.List, d.Source.Files, bookTitle(d)) && (chosen.generic || origin == "whole_book") {
-		msg += fmt.Sprintf(", the edition lists %d", len(e.Chapters.List))
-	}
-	return book.Result{Outcome: outcome, Message: msg + ", took " + time.Since(started).Round(time.Millisecond).String()}, nil
+	return book.Result{Outcome: outcome, Message: msg + extra + ", took " + time.Since(started).Round(time.Millisecond).String()}, nil
 }
 
 // A final edition mark can fall inside the file but leave too little
