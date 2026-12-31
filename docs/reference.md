@@ -137,6 +137,10 @@ In the web review, compare the lists by time or drop the working `book.m4b` onto
 
 For optional suggestions, set `ABP_CHAPTER_MODEL_URL` to a chat completions endpoint accepting JSON output, `ABP_CHAPTER_MODEL` to its model name and, if needed, `ABP_CHAPTER_MODEL_KEY_FILE` to a file containing its bearer key. Only an explicit request sends chapter titles, times, transcripts and feedback to the provider. The CLI feedback file accepts a `notes` string, a `mark_notes` object keyed by chapter number and an optional `draft` in chapter list format. The model returns a proposal for review.
 
+Run `abp models check` in the same environment as `abp serve` to check the settings and look for the model in the provider’s catalog. This sends no book data and runs no inference. When the catalog is unavailable, the model remains unverified. Add `--live` to request a suggestion for an invented book. Your provider may charge for that request.
+
+At startup, `abp serve` runs the check without inference. If it fails, the server logs the reason and disables AI chapter suggestions until restart. Listening, playback and manual editing remain available.
+
 The speech model is about 670 MB. It is downloaded the first time a book needs it and saved in `ABP_MODELS`, which is `/state/models` in Docker. To download it in advance, run `abp models download`. To use a model file you already have, set `ABP_SPEECH_MODEL` to its path.
 
 If the speech program or the model isn't available, the book stops at Chapters with the reason. `abp run BOOK` tries again.

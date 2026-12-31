@@ -63,25 +63,9 @@ func (a Advisor) Suggest(ctx context.Context, d *book.Document, feedback Feedbac
 	if err != nil {
 		return result, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.URL, bytes.NewReader(payload)) // #nosec G704 -- The server operator sets the model endpoint.
+	res, err := a.request(ctx, http.MethodPost, a.URL, bytes.NewReader(payload))
 	if err != nil {
 		return result, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	if a.KeyFile != "" {
-		key, err := os.ReadFile(a.KeyFile) // #nosec G304 -- The server operator sets the key file.
-		if err != nil {
-			return result, errors.New("cannot read the chapter model key")
-		}
-		req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(string(key)))
-	}
-	client := a.client
-	if client == nil {
-		client = &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	}
-	res, err := client.Do(req) // #nosec G704 -- The endpoint comes from server configuration.
-	if err != nil {
-		return result, errors.New("could not reach the chapter model")
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
@@ -99,4 +83,48 @@ func (a Advisor) Suggest(ctx context.Context, d *book.Document, feedback Feedbac
 	}
 	result.List = Format(marks)
 	return result, nil
+}
+
+func (a Advisor) request(ctx context.Context, method, endpoint string, body io.Reader) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, method, endpoint, body) // #nosec G704 -- The server operator sets the model endpoint.
+	if err != nil {
+		return nil, errors.New("invalid chapter model URL")
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	key, err := a.key()
+	if err != nil {
+		return nil, err
+	}
+	if key != "" {
+		req.Header.Set("Authorization", "Bearer "+key)
+	}
+	client := a.client
+	if client == nil {
+		client = &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	}
+	res, err := client.Do(req) // #nosec G704 -- The endpoint comes from server configuration.
+	if err != nil {
+		return nil, errors.New("could not reach the chapter model provider")
+	}
+	return res, nil
+}
+
+func (a Advisor) key() (string, error) {
+	if a.KeyFile == "" {
+		return "", nil
+	}
+	key, err := os.ReadFile(a.KeyFile) // #nosec G304 -- The server operator sets the key file.
+	if err != nil {
+		return "", errors.New("cannot read the chapter model key")
+	}
+	value := strings.TrimSpace(string(key))
+	if value == "" {
+		return "", errors.New("the chapter model key is empty")
+	}
+	if strings.ContainsAny(value, "\r\n") {
+		return "", errors.New("the chapter model key must be one line")
+	}
+	return value, nil
 }

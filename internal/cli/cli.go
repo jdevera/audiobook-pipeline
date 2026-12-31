@@ -101,7 +101,8 @@ func execute() error {
 		stores = "us,uk,es"
 	}
 	flags.StringVar(&stores, "stores", stores, "Audible stores in order. Empty stops after Transform")
-	modelCommands := &cobra.Command{Use: "models", Short: "Manage speech models"}
+	modelCommands := &cobra.Command{Use: "models", Short: "Manage speech and chapter models"}
+	modelCommands.AddCommand(modelCheck())
 	modelCommands.AddCommand(&cobra.Command{Use: "download", Short: "Download the speech model for offline use", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		if stores == "" {
 			return errors.New("ABP_STORES is empty, so speech recognition is disabled")
@@ -218,7 +219,7 @@ func execute() error {
 				}
 			}
 			chapterStage := chapters.Stage{Tools: tools, AutoApprove: autoChapters}
-			chapterStage.Advisor = chapters.Advisor{URL: setting("CHAPTER_MODEL_URL", ""), Model: setting("CHAPTER_MODEL", ""), KeyFile: setting("CHAPTER_MODEL_KEY_FILE", "")}
+			chapterStage.Advisor = chapterAdvisor()
 			if program != "off" {
 				chapterStage.Open = func(ctx context.Context, note, progress func(string)) (speech.Listener, error) {
 					m := model

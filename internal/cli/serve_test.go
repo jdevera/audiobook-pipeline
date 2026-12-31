@@ -1,9 +1,24 @@
 package cli
 
 import (
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/jdevera/audiobook-pipeline/internal/chapters"
+	"github.com/jdevera/audiobook-pipeline/internal/pipeline"
 )
+
+func TestServeDisablesInvalidChapterModel(t *testing.T) {
+	r := &pipeline.Runner{Stages: []pipeline.Stage{chapters.Stage{Advisor: chapters.Advisor{
+		URL: "https://example.test/v1/chat/completions", Model: "test", KeyFile: t.TempDir() + "/missing",
+	}}}}
+	var output strings.Builder
+	checkChapterModel(t.Context(), r, &output)
+	if r.Stages[0].(chapters.Stage).Advisor.Enabled() || !strings.Contains(output.String(), "disabled") || !strings.Contains(output.String(), "key") {
+		t.Fatal(output.String())
+	}
+}
 
 func TestInboxDefaults(t *testing.T) {
 	t.Setenv("ABP_INBOX_QUIET", "")

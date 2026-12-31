@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/jdevera/audiobook-pipeline/internal/api"
 	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/chapters"
 	"github.com/jdevera/audiobook-pipeline/internal/inbox"
 	"github.com/jdevera/audiobook-pipeline/internal/intake"
 	"github.com/jdevera/audiobook-pipeline/internal/pipeline"
@@ -50,6 +52,7 @@ func serve(s service.Service, r *pipeline.Runner, source *intake.Stage) *cobra.C
 		if err != nil {
 			return err
 		}
+		checkChapterModel(cmd.Context(), r, cmd.ErrOrStderr())
 		return cfg.run(cmd.Context(), s, r, source.Unfinished)
 	}}
 	workerLimit(cmd, r)
@@ -121,4 +124,54 @@ func (c settings) run(ctx context.Context, s service.Service, r *pipeline.Runner
 		return shutdown
 	}
 	return errors.Join(fmt.Errorf("serve: %w", err), shutdown)
+}
+
+func chapterAdvisor() chapters.Advisor {
+	return chapters.Advisor{URL: setting("CHAPTER_MODEL_URL", ""), Model: setting("CHAPTER_MODEL", ""), KeyFile: setting("CHAPTER_MODEL_KEY_FILE", "")}
+}
+
+func modelCheck() *cobra.Command {
+	var live bool
+	cmd := &cobra.Command{Use: "check", Short: "Check the local chapter model settings without inference", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
+		a := chapterAdvisor()
+		message, err := a.Check(cmd.Context())
+		if err != nil {
+			return err
+		}
+		if _, err = fmt.Fprintln(cmd.OutOrStdout(), message); err != nil {
+			return err
+		}
+		if !live {
+			return nil
+		}
+		if err = a.TestSuggestion(cmd.Context()); err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(cmd.OutOrStdout(), "The model returned a valid chapter list for a sample book.")
+		return err
+	}}
+	cmd.Flags().BoolVar(&live, "live", false, "request a sample suggestion, which may incur a charge")
+	return cmd
+}
+
+func checkChapterModel(ctx context.Context, r *pipeline.Runner, out io.Writer) {
+	for i, stage := range r.Stages {
+		s, ok := stage.(chapters.Stage)
+		if !ok {
+			continue
+		}
+		if s.Advisor == (chapters.Advisor{}) {
+			_, _ = fmt.Fprintln(out, "AI chapter suggestions disabled: no model configured.")
+			return
+		}
+		message, err := s.Advisor.Check(ctx)
+		if err != nil {
+			_, _ = fmt.Fprintf(out, "AI chapter suggestions disabled: %v. Restart abp serve after correcting the settings.\n", err)
+			s.Advisor = chapters.Advisor{}
+			r.Stages[i] = s
+			return
+		}
+		_, _ = fmt.Fprintf(out, "AI chapter suggestions enabled: %s.\n", message)
+		return
+	}
 }
