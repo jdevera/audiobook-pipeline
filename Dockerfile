@@ -94,9 +94,12 @@ WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download && go mod verify
 COPY . .
-RUN go build -tags timetzdata -mod=readonly -trimpath -ldflags="-s -w" -o /usr/local/bin/abp ./cmd/abp
+USER 10001:10001
+RUN --mount=type=cache,target=/tmp/go-cache,uid=10001,gid=10001 \
+    GOCACHE=/tmp/go-cache go build -tags timetzdata -mod=readonly -trimpath -ldflags="-s -w" -o /tmp/abp ./cmd/abp
 
-RUN bash tools/go-notices.sh
+USER root
+RUN install -m 0755 /tmp/abp /usr/local/bin/abp && rm /tmp/abp && bash tools/go-notices.sh
 
 # Plex runs legacy agents under Python 2.7.
 FROM python:2.7.18-slim AS agent-test
@@ -134,10 +137,12 @@ ENTRYPOINT ["abp"]
 CMD ["serve"]
 
 FROM build AS smoke-binary
-RUN go test -tags timetzdata -c -o /smoke ./test/image
+USER 10001:10001
+RUN --mount=type=cache,target=/tmp/go-cache,uid=10001,gid=10001 \
+    GOCACHE=/tmp/go-cache go test -tags timetzdata -trimpath -c -o /tmp/smoke ./test/image
 
 FROM runtime AS smoke
-COPY --from=smoke-binary /smoke /smoke
+COPY --from=smoke-binary /tmp/smoke /smoke
 USER 15555:15555
 RUN ["sh", "-ec", "ABP_IMAGE_TEST=1 TZ=Atlantic/Canary /smoke -test.v && touch /tmp/smoke-passed"]
 
@@ -148,7 +153,8 @@ COPY --from=runtime / /runtime/
 ENV HOME=/tmp GOCACHE=/tmp/go-cache PATH=/runtime/usr/local/bin:/runtime/usr/bin:/usr/local/go/bin:/usr/bin:/bin \
     LD_LIBRARY_PATH=/runtime/usr/local/lib LANG=C.UTF-8
 USER 10001:10001
-RUN ABP_REQUIRE_TOOLS=1 ABP_EXPECT_ENCODER=aac go test -mod=readonly ./... -count=1
+RUN --mount=type=cache,target=/tmp/go-cache,uid=10001,gid=10001 \
+    ABP_REQUIRE_TOOLS=1 ABP_EXPECT_ENCODER=aac go test -trimpath -mod=readonly ./... -count=1
 
 FROM debian AS debian-sources
 WORKDIR /sources
