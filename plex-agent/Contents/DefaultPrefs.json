@@ -26,7 +26,7 @@
     },
     {
         "id": "simplify_title",
-        "label": "Simplify book titles (remove subtitle, series part, (un)abridged, etc.)",
+        "label": "Simplify titles from Audnexus lookups only",
         "type": "bool",
         "default": "false"
     },

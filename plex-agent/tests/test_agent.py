@@ -83,6 +83,19 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(self.meta.posters['abp-cover'], b'cover')
         self.assertNotIn('https://images.example/old', self.meta.posters)
 
+    def test_local_title_ignores_simplify_title(self):
+        with io.open(self.book, 'r', encoding='utf-8') as f:
+            book = json.load(f)
+        book['details']['subtitle'] = 'A guide to the city'
+        book['details']['sort_title'] = 'Short Walk, A'
+        with io.open(self.book, 'w', encoding='utf-8') as f:
+            f.write(json.dumps(book, ensure_ascii=False))
+        for simplify in (False, True):
+            self.prefs['simplify_title'] = simplify
+            self.update('AudiobookAlbum')
+            self.assertEqual(self.meta.title, book['details']['title'])
+            self.assertEqual(self.meta.title_sort, book['details']['sort_title'])
+
     def test_artist(self):
         with io.open(self.author, 'w', encoding='utf-8') as f:
             f.write(json.dumps(dict(version=1, name='Alex Stone', bio='Biografía', other_names=[], asin=''), ensure_ascii=False))

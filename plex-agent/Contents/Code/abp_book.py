@@ -120,7 +120,7 @@ def album_fields(book):
         date = datetime.datetime.strptime(date, '%Y-%m-%d').date()
     else:
         date = None
-    return dict(title=title, subtitle=details.get('subtitle') or '', title_sort=sort or title,
+    return dict(title=title, title_sort=sort or title,
                 studio=details.get('publisher') or '', summary=details.get('description') or '',
                 originally_available_at=date, genres=details.get('genres') or [], styles=narrators,
                 authors=authors, moods=moods, year=details.get('original_year') or (date.year if date else 0))
@@ -203,10 +203,7 @@ def update(media, metadata, artist, prefs, proxy, log):
     else:
         path = os.path.join(folder, 'cover.jpg')
         fields = album_fields(value)
-        title = fields['title']
-        if fields['subtitle'] and not prefs['simplify_title']:
-            title += ': ' + fields['subtitle']
-        metadata.title = title
+        metadata.title = fields['title']
         metadata.title_sort = fields['title_sort']
         metadata.studio = fields['studio']
         metadata.summary = fields['summary']
