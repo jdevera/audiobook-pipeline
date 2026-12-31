@@ -143,7 +143,7 @@ At startup, `abp serve` runs the check without inference. If it fails, the serve
 
 The speech model is about 670 MB. It is downloaded the first time a book needs it and saved in `ABP_MODELS`, which is `/state/models` in Docker. To download it in advance, run `abp models download`. To use a model file you already have, set `ABP_SPEECH_MODEL` to its path.
 
-Set `ABP_CHAPTER_CLIP_SECONDS` (5–45, default 22) and `ABP_CHAPTER_TITLE_PAUSE_SECONDS` (0.25–5, default 1.8) to tune how ABP reads headings at file boundaries. The pause separates the title from what follows. These settings apply to the timed check for generic titles.
+Set `ABP_CHAPTER_CLIP_SECONDS` (5–45, default 15) and `ABP_CHAPTER_TITLE_PAUSE_SECONDS` (0.25–5, default 1.8) to tune how ABP reads headings at file boundaries. If a shorter clip yields no heading, ABP tries up to 22 seconds. The pause separates the title from what follows. These settings apply to the timed check for generic titles.
 
 In Chapters review, open the cog to change these settings for one book. Rerunning replaces the proposal and discards unsaved edits. The worker reuses the audio and follows your usual approval settings. Use `abp set BOOK chapter_settings '{"clip_seconds":15,"title_pause_seconds":1.8}'` or `abp set BOOK chapter_settings --reset` to restore the instance defaults. Both commands rerun Chapters.
 

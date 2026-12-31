@@ -8,7 +8,7 @@ function chapterSettings(id, doc, defaults) {
   const dialog = document.createElement('dialog')
   dialog.setAttribute('aria-labelledby','settingsHeading')
   dialog.innerHTML = `<h2 id="settingsHeading">Chapter listening settings</h2>
-    <p>These settings apply to this book only. ABP will reuse the audio and replace the current proposal. Unsaved edits will be lost.</p>
+    <p>These settings apply to this book only. ABP will reuse the audio and replace the current proposal. If a shorter clip misses a heading, ABP tries up to 22 seconds. Unsaved edits will be lost.</p>
     <form>
       <label>Clip length at each file boundary (seconds)
         <input name="clip" type="number" required min="5" max="45" step="any">

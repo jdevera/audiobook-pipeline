@@ -17,7 +17,7 @@ import (
 )
 
 func DefaultSettings() book.ChapterSettings {
-	return book.ChapterSettings{ClipSeconds: 22, TitlePauseSeconds: 1.8}
+	return book.ChapterSettings{ClipSeconds: 15, TitlePauseSeconds: 1.8}
 }
 
 type Stage struct {
@@ -60,10 +60,14 @@ func (s Stage) Defaults() book.ChapterSettings {
 }
 
 func (s Stage) settings(d *book.Document) book.ChapterSettings {
+	settings := s.Defaults()
 	if d.ChapterOverride != nil {
-		return *d.ChapterOverride
+		settings = *d.ChapterOverride
 	}
-	return s.Defaults()
+	if settings.ClipSeconds < retrySeconds {
+		settings.RetrySeconds = retrySeconds
+	}
+	return settings
 }
 
 func (s Stage) Inputs(d *book.Document) string {
@@ -80,7 +84,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Names        []string
 		Correction   string
 		Listen, Auto bool
-	}{19, s.settings(d), d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
+	}{20, s.settings(d), d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
 	return string(data)
 }
 func doubt(c *book.FinalChapter, reason string) {
@@ -111,6 +115,7 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 		return book.Result{Outcome: book.Done, Message: summary(d.FinalChapters, 0)}, nil
 	}
 	s.Settings = s.settings(d)
+
 	if err := s.Settings.Validate(); err != nil {
 		return book.Result{}, err
 	}

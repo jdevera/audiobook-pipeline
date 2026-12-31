@@ -24,7 +24,7 @@ Hooks on Transform or Gather run the two stages in order so the hooks can safely
 
 A stage that needs an answer sets the book to `NEEDS YOU` and gives the reason. With `ABP_AUTO_APPROVE`, Match and Chapters continue without approval when they have no doubts.
 
-When file names and edition titles are generic, Chapters can use word timings to find separate part and chapter announcements in the first 22 seconds by default of each file. It uses pauses to place the marks and separate titles from narration. If the headings fail to account for every file or the numbering breaks, it falls back to comparing the available lists.
+When file names and edition titles are generic, Chapters can use word timings to find separate part and chapter announcements at the start of each file. By default it listens for 15 seconds and retries with 22 seconds if it finds no heading. It uses pauses to place the marks and separate titles from narration. If the headings fail to account for every file or the numbering breaks, it falls back to comparing the available lists.
 
 When you change something, `abp` runs the affected stages again. It asks for approval again only if the result you approved has changed.
 

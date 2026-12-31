@@ -130,6 +130,7 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 			if err = settings.Validate(); err != nil {
 				return err
 			}
+			settings.RetrySeconds = 0
 			d.ChapterOverride = &settings
 		}
 	} else {

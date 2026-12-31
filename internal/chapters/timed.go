@@ -13,6 +13,8 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/speech"
 )
 
+const retrySeconds = 22
+
 func (l *locator) timedWords(start, seconds float64) ([]speech.Word, error) {
 	key := fmt.Sprintf("%g/%g", start, seconds)
 	if words, ok := l.heard.Timed[key]; ok {
@@ -61,17 +63,19 @@ func (l *locator) timedJoins(d *book.Document) (*book.FinalChapters, int, error)
 		if seconds <= 0 {
 			return nil, 0, nil
 		}
-		words, err := l.timedWords(ch.Start, seconds)
-		if err != nil || len(words) < 2 {
-			return nil, 0, err
-		}
-		pauses, err := l.Pauses(l.ctx, l.path, ch.Start, ch.Start+seconds)
+		marks, err := l.headingsAt(ch.Start, seconds)
 		if err != nil {
 			return nil, 0, err
 		}
-		marks := spokenHeadings(words, pauses, l.Settings.TitlePauseSeconds)
-		if i == 0 && len(marks) > 0 && strings.HasPrefix(marks[0].Title, "Part 1 ·") && marks[0].Start > 5 {
-			marks = append([]book.FinalChapter{{Chapter: book.Chapter{Title: "Opening Credits"}, Heard: words[0].Text}}, marks...)
+		if len(marks) == 0 && seconds < l.Settings.RetrySeconds && ch.Start+seconds < l.upper {
+			longer := min(l.Settings.RetrySeconds, l.upper-ch.Start)
+			if l.note != nil {
+				l.note(fmt.Sprintf("No heading in the first %g s of file %d. Listening for %g s.", seconds, i+1, longer))
+			}
+			marks, err = l.headingsAt(ch.Start, longer)
+			if err != nil {
+				return nil, 0, err
+			}
 		}
 		if len(marks) == 0 {
 			return nil, 0, nil
@@ -108,6 +112,22 @@ func (l *locator) timedJoins(d *book.Document) (*book.FinalChapters, int, error)
 	}
 	result.Reason = fmt.Sprintf("The recording announces %d chapters and %d parts in order. Each file boundary has a spoken heading or credits. Pauses separate the headings from the narration.", chapters, parts)
 	return result, moved, nil
+}
+
+func (l *locator) headingsAt(start, seconds float64) ([]book.FinalChapter, error) {
+	words, err := l.timedWords(start, seconds)
+	if err != nil || len(words) < 2 {
+		return nil, err
+	}
+	pauses, err := l.Pauses(l.ctx, l.path, start, start+seconds)
+	if err != nil {
+		return nil, err
+	}
+	marks := spokenHeadings(words, pauses, l.Settings.TitlePauseSeconds)
+	if start == 0 && len(marks) > 0 && strings.HasPrefix(marks[0].Title, "Part 1 ·") && marks[0].Start > 5 {
+		marks = append([]book.FinalChapter{{Chapter: book.Chapter{Title: "Opening Credits"}, Heard: words[0].Text}}, marks...)
+	}
+	return marks, nil
 }
 
 func spokenHeadings(words []speech.Word, pauses []media.Pause, titlePause float64) []book.FinalChapter {

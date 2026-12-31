@@ -60,6 +60,7 @@ type Audio struct {
 	Reencoded  bool    `json:"reencoded"`
 }
 type ChapterSettings struct {
+	RetrySeconds      float64 `json:"retry_seconds,omitempty"`
 	ClipSeconds       float64 `json:"clip_seconds"`
 	TitlePauseSeconds float64 `json:"title_pause_seconds"`
 }
