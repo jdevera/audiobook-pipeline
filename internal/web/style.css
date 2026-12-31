@@ -361,7 +361,6 @@ main{padding:18px 0 calc(94px + env(safe-area-inset-bottom))}
 .reviewbox .keyvalue{padding:8px 0}
 .reviewbox .actions{margin-top:18px}
 .reviewbox .btn{min-height:46px}
-.reviewbox .actions .link{min-height:44px;display:flex;align-items:center}
 
 .reviewbox .progress{font-size:12px}
 
@@ -654,7 +653,6 @@ h1{font-weight:500}
 .reviewbox .hero h2{font-size:19px}
 .reviewbox .panel .columns>div{padding:21px 24px}
 .reviewbox .panel p{margin:0 0 8px}
-.reviewbox .actions .link{margin:0}
 .reviewbox .actions{gap:12px}
 .reviewbox .actions button,.reviewbox .actions a{min-height:44px}
 .reviewbox .actionForm{padding:20px 0}
@@ -705,8 +703,6 @@ audio{max-width:100%;width:100%}
 .reviewbox .hero{margin:14px 0}
 .reviewbox .panel .columns>div{padding:17px}
 .reviewbox .paneltop{flex-direction:column}
-.reviewbox .actions .link{margin:auto}
-.reviewbox .actions a{justify-content:center;display:flex;align-items:center}
 .reviewbox .btn{white-space:normal}
 .saving{width:100%;justify-content:space-between}
 .saving .btn{padding:10px 14px}
@@ -767,7 +763,7 @@ audio{max-width:100%;width:100%}
 .chapterTable .clip audio{width:100%}
 .chapterSources label{width:100%}
 }
-.reviewbox .actions>.link{align-self:center;justify-content:center;line-height:1.4;padding:0 4px;margin:0}
+.reviewbox .actions>.link{display:inline-flex;align-items:center;justify-content:center;line-height:1.4;padding:0 4px;margin:0}
 .chapterTable td:last-child{width:85px}
 .chapterTable tr:has(audio) td:last-child{width:225px}
 .chapterTable input:focus{outline:2px solid var(--blue);outline-offset:1px}
