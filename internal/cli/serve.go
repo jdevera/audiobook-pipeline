@@ -46,14 +46,14 @@ func (c settings) validate() error {
 	}
 	return nil
 }
-func serve(s service.Service, r *pipeline.Runner, source *intake.Stage) *cobra.Command {
+func serve(r *pipeline.Runner, source *intake.Stage) *cobra.Command {
 	cfg, err := serveSettings()
 	cmd := &cobra.Command{Use: "serve", Short: "Watch the inbox and serve book status", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return err
 		}
 		checkChapterModel(cmd.Context(), r, cmd.ErrOrStderr())
-		return cfg.run(cmd.Context(), s, r, source.Unfinished)
+		return cfg.run(cmd.Context(), r, source.Unfinished)
 	}}
 	workerLimit(cmd, r)
 	flags := cmd.Flags()
@@ -63,7 +63,7 @@ func serve(s service.Service, r *pipeline.Runner, source *intake.Stage) *cobra.C
 	flags.StringVar(&cfg.pause, "pause-after", cfg.pause, "pause inbox books after this stage")
 	return cmd
 }
-func (c settings) run(ctx context.Context, s service.Service, r *pipeline.Runner, unfinished intake.Endings) error {
+func (c settings) run(ctx context.Context, r *pipeline.Runner, unfinished intake.Endings) error {
 	if err := c.validate(); err != nil {
 		return err
 	}
@@ -84,7 +84,7 @@ func (c settings) run(ctx context.Context, s service.Service, r *pipeline.Runner
 		return err
 	}}
 	handler := api.NewServer(func(actor string) service.Service { return service.NewLocal(r, actor) })
-	server := &http.Server{Addr: c.listen, Handler: web.WithAPI(s, handler), ReadHeaderTimeout: 5 * time.Second}
+	server := &http.Server{Addr: c.listen, Handler: web.WithAPI(service.NewLocal(r, r.Actor), handler), ReadHeaderTimeout: 5 * time.Second}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	r.Wake = make(chan struct{}, 1)

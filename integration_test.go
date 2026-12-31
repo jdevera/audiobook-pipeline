@@ -216,7 +216,34 @@ func TestServeEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	mediatest.Tone(t, dir, "a.mp3", mediatest.ToneOpts{})
+	var art bytes.Buffer
+	if err := png.Encode(&art, image.NewRGBA(image.Rect(0, 0, 20, 20))); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dir+"/cover.png", art.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
 	waitFor(t, url+"/api/v1/books", "020 TRANSFORM  done")
+	var books []service.Summary
+	response, err := http.Get(url + "/api/v1/books")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if err := json.NewDecoder(response.Body).Decode(&books); err != nil || len(books) != 1 {
+		t.Fatal(books, err)
+	}
+	path := url + "/books/" + books[0].Book.ID
+	waitFor(t, path+"?phase=gather", `"covers":["1.png"]`)
+	waitFor(t, path+"?tab=files", `"covers":["1.png"]`)
+	res, err := http.Get(path + "/covers/0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/png" {
+		t.Fatal(res.StatusCode)
+	}
 	out, err := command(bin, root, "ls", "--log").Output()
 	if err != nil || !strings.Contains(string(out), "020 TRANSFORM  done") {
 		t.Fatal(err, string(out))

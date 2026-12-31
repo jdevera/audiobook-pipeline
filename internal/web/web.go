@@ -56,6 +56,25 @@ type data struct {
 }
 
 func (d data) Waiting() string { return review.Waiting(d.Books) }
+
+func (d data) DetailsLabel() string {
+	doc := d.Detail.Document
+	if doc == nil {
+		return ""
+	}
+	hasChapters := doc.FinalChapters != nil && len(doc.FinalChapters.List) > 0
+	switch {
+	case doc.Details != nil && hasChapters:
+		return "Book details and chapters"
+	case doc.Details != nil:
+		return "Book details"
+	case hasChapters:
+		return "Chapters"
+	default:
+		return ""
+	}
+}
+
 func (d data) Payload() any {
 	return struct {
 		Detail        *service.Detail

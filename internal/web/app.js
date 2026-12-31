@@ -7,7 +7,7 @@ const time = seconds => {
   const ms = Math.round(seconds * 1000)
   return [Math.floor(ms / 3600000), Math.floor(ms / 60000) % 60, Math.floor(ms / 1000) % 60].map(x => String(x).padStart(2, '0')).join(':') + '.' + String(ms % 1000).padStart(3, '0')
 }
-const table = (labels, rows) => '<table class="dataTable"><thead><tr>' + labels.map(x => '<th scope="col">' + text(x) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map((x, i) => '<td data-label="' + text(labels[i]) + '">' + (labels[i] === 'Result' ? comparisonResult(x) : list(x)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
+const table = (labels, rows, render = {}) => '<table class="dataTable"><thead><tr>' + labels.map(x => '<th scope="col">' + text(x) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map((x, i) => '<td data-label="' + text(labels[i]) + '">' + (render[labels[i]] ? render[labels[i]](x) : labels[i] === 'Result' ? comparisonResult(x) : list(x)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
 
 const effects = diffs => table(['Server','Field','Library value','Server value'], (diffs || []).map(d => [d.source === 'abs' ? 'Audiobookshelf' : d.source === 'plex' ? 'Plex' : d.source, d.field.replaceAll('_',' '), d.expected, d.actual]))
 
@@ -77,14 +77,21 @@ function start() {
   const run = files.Run ? '&run=' + encodeURIComponent(files.Run) : ''
   const phase = record.stages?.[selected]
   const cover = index => '/books/' + encodeURIComponent(book.ID) + '/covers/' + index + '?run=' + encodeURIComponent(files.Run)
-  const covers = () => '<div class="coverstrip">' + (record.covers || []).map((name, i) => '<a href="' + cover(i) + '"><img class="cover" src="' + cover(i) + '" alt="' + text(name) + '"><small>' + (i + 1) + '</small></a>').join('') + '</div>'
+  const covers = () => '<div class="coverstrip">' + (record.covers || []).map((name, i) => '<a data-cover href="' + cover(i) + '"><img class="cover" src="' + cover(i) + '" alt="' + text(name) + '"><small>' + (i + 1) + '</small></a>').join('') + '</div>'
   const phaseSummary = key => {
     const info = record.stages?.[key]
     if (!info) return ''
     const result = info.result || {}
     if (key === 'gather') {
       const editions = result.editions || []
-      return covers() + table(['Store','Edition','Length','Cover'], editions.map(e => [e.store.toUpperCase(), e.asin, e.minutes ? e.minutes + ' min' : '—', e.cover ? e.cover.width + ' px' : '—']))
+      const artwork = image => {
+        if (!image) return '—'
+        const index = record.covers?.indexOf(image.file.split('/').pop())
+        const size = text(image.width) + ' px'
+        return index >= 0 ? '<a data-cover class="link" href="' + cover(index) + '">' + icon('image') + ' ' + size + '</a>' : size
+      }
+      const rows = editions.map(e => [e.store.toUpperCase(), e.asin, e.minutes ? e.minutes + ' min' : '—', e.cover])
+      return covers() + table(['Store','Edition','Length','Cover'], rows, {Cover:artwork})
     }
     if (key === 'publish' && result.differences?.length) return effects(result.differences)
     if (key === 'chapters') {

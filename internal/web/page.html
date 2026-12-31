@@ -43,7 +43,7 @@
 {{else if .Review}}
 <section class="reviewbox full"><h2>{{.Question.Question}}</h2><div id="review"></div></section>
 {{else if eq .Tab "details"}}<section id="details" class="section"><h2>Book details</h2></section>{{end}}
-{{if eq .Tab "pipeline"}}<details class="full"><summary class="link">Book details and chapters</summary>{{template "details" .}}</details>{{else if eq .Tab "details"}}{{template "details" .}}{{end}}
+{{if eq .Tab "pipeline"}}{{if .DetailsLabel}}<details class="full"><summary class="link">{{.DetailsLabel}}</summary>{{template "details" .}}</details>{{end}}{{else if eq .Tab "details"}}{{if .DetailsLabel}}{{template "details" .}}{{else}}<p>Book details will appear after Match.</p>{{end}}{{end}}
 <dialog id="coverDialog" aria-label="Book cover"><form method="dialog"><button aria-label="Close cover" autofocus><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form><img alt="Book cover"></dialog>
 <script type="application/json" id="data">{{.Payload}}</script>
 {{else}}
@@ -68,4 +68,4 @@
 {{define "details"}}{{with .Detail.Document}}{{with .Details}}<div class="full">{{range .Doubts}}<p class="warn">{{.}}</p>{{end}}<h3>{{.Subtitle}}</h3>
 {{range .Credits}}<div class="keyvalue"><span>{{.Role}}</span><strong>{{.Name}}</strong></div>{{end}}
 {{range .Series}}<p>{{.Name}} {{.Position}}</p>{{end}}<p>{{.Language}} {{.Publisher}} {{.ReleaseDate}}</p>{{with .Cover}}<p>Cover {{.Width}}×{{.Height}}</p>{{end}}<p>{{.Description}}</p></div>{{end}}
-{{with .FinalChapters}}<section class="section"><h2>Chapters</h2><ol>{{range .List}}<li>{{.Start}} {{.Title}} {{.Doubt}}</li>{{end}}</ol></section>{{end}}{{end}}{{end}}
+{{with .FinalChapters}}{{if .List}}<section class="section"><h2>Chapters</h2><ol>{{range .List}}<li>{{.Start}} {{.Title}} {{.Doubt}}</li>{{end}}</ol></section>{{end}}{{end}}{{end}}{{end}}

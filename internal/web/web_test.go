@@ -108,6 +108,27 @@ func TestTransformProgress(t *testing.T) {
 		t.Fatal(w.Code)
 	}
 }
+func TestPipelineDetailsAvailability(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		doc     *book.Document
+		summary string
+	}{
+		{"gather", &book.Document{Editions: []book.Edition{{Title: "Spin"}}}, ""},
+		{"match", &book.Document{Details: &book.Details{Title: "Spin", Publisher: "Press"}}, "Book details"},
+		{"chapters", &book.Document{Details: &book.Details{Title: "Spin"}, FinalChapters: &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "Opening"}}}}}, "Book details and chapters"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			render(w, data{Tab: "pipeline", Selected: "gather", Detail: &service.Detail{Book: book.Book{ID: "test", Status: book.Running, Stage: book.Transform}, Document: tc.doc}})
+			body := w.Body.String()
+			if w.Code != 200 || strings.Contains(body, `<details class="full">`) != (tc.summary != "") || tc.summary != "" && !strings.Contains(body, `<summary class="link">`+tc.summary+`</summary>`) {
+				t.Fatal("unexpected pipeline details", w.Code)
+			}
+		})
+	}
+}
+
 func TestActivePage(t *testing.T) {
 	root := t.TempDir()
 	db, err := store.Open(root + "/db")
