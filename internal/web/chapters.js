@@ -86,7 +86,6 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
       <div class="dropHint" aria-hidden="true">Drop to play this file</div>
       <div class="playerActions">
         <p role="status"></p>
-        <button type="button" class="btn undo" hidden>Undo last edit</button>
         <button type="button" class="closeLocal" aria-label="Close local file and use server clips" hidden>${icon('x')}</button>
       </div>
       <div class="chapterNav" hidden>
@@ -102,7 +101,6 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
   const previous = nav.querySelector('.previous')
   const next = nav.querySelector('.next')
   const currentTitle = nav.querySelector('strong')
-  const undo = player.querySelector('.undo')
   const showLocal = enabled => {
     local.hidden = nav.hidden = closeLocal.hidden = !enabled
     rows.querySelectorAll('.localTools').forEach(button => button.hidden = !enabled)
@@ -268,9 +266,6 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
     const changed = serialize(marks) !== serialize(proposal)
     const edited = serialize(marks) !== serialize(sources[selected].marks)
     reset.hidden = !edited
-    undo.hidden = edits[selected].length === 0
-    const last = edits[selected].at(-1)
-    if (last) undo.textContent = 'Undo last edit: Chapter '+(last.index+1)
     approve.textContent = changed ? 'Preview changes' : 'Accept all '+marks.length+' chapters'
     element('chapterOutcome').textContent = changed
       ? 'Preview the differences first. Applying them approves the entire list and starts the checks before import.'
@@ -283,6 +278,10 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
       row.querySelector('output').textContent = end > start ? time(end-start) : '—'
       row.querySelectorAll('.play').forEach(button => button.disabled = !playable(marks[i]))
       row.querySelector('.before').disabled = !playable(marks[i]) || start === 0
+      const undo = row.querySelector('.undo')
+      const last = edits[selected][i]?.at(-1)
+      undo.hidden = !last
+      if (last) undo.setAttribute('aria-label','Undo last edit: restore '+(last.field === 'time' ? 'start' : 'title')+' to '+last.value)
       row.querySelector('.setHere').disabled = i === 0
       row.querySelectorAll('.nudge').forEach(button => {
         const shifted = start + Number(button.dataset.shift)
@@ -301,21 +300,13 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
   }
   const editMark = (index, field, value, remember = true) => {
     if (marks[index][field] === value) return
-    if (remember) edits[selected].push({index,field,value:marks[index][field]})
+    if (remember) {
+      edits[selected][index] ??= []
+      edits[selected][index].push({field,value:marks[index][field]})
+    }
     marks[index][field] = value
     update()
     followPlayback()
-  }
-  undo.onclick = () => {
-    const last = edits[selected].pop()
-    if (!last) return
-    const row = rows.querySelectorAll('tbody tr')[last.index]
-    row.querySelectorAll('input')[last.field === 'time' ? 0 : 1].value = last.value
-    editMark(last.index,last.field,last.value,false)
-    if (!local.hidden && last.field === 'time' && playable(marks[last.index])) {
-      local.currentTime = seconds(last.value)
-      followPlayback(true)
-    }
   }
   const render = () => {
     stop()
@@ -333,17 +324,15 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
           </td>
           <td data-label="Audio">
             <div class="chapterControls">
-              <div class="playbackButtons">
-                <button class="btn play">${icon('play')} Listen</button>
-                <button class="btn play before" aria-label="Listen from 3 seconds before the mark">${icon('rewind')} 3 s</button>
-              </div>
+              <button class="play" aria-label="Listen from the chapter mark">${icon('play')}</button>
+              <button class="play before" aria-label="Listen from 3 seconds before the mark">${icon('rewind')}</button>
               <div class="localTools" ${local.hidden?'hidden':''}>
-                <button class="link setHere">${icon('locate-fixed')} Set start to playhead</button>
-                <div class="nudgeButtons">
-                  <button class="btn nudge" data-shift="-0.1" aria-label="Move start 100 milliseconds earlier">${icon('minus')} 100 ms</button>
-                  <button class="btn nudge" data-shift="0.1" aria-label="Move start 100 milliseconds later">${icon('plus')} 100 ms</button>
-                </div>
+                <button class="setHere" aria-label="Set start to playhead">${icon('locate-fixed')}</button>
+                <button class="nudge" data-shift="-0.1" aria-label="Move start 100 ms earlier">${icon('minus')}</button>
+                <button class="nudge" data-shift="0.1" aria-label="Move start 100 ms later">${icon('plus')}</button>
               </div>
+              ${canSuggest ? '<button class="markFeedback" aria-expanded="false" aria-label="Feedback for chapter '+(i+1)+'">'+icon('message-square')+'</button>' : ''}
+              <button class="undo" aria-label="Undo last edit" hidden>${icon('undo-2')}</button>
             </div>
             <div class="clip"></div>
           </td>
@@ -354,10 +343,22 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
       if (selected < originalCount) titleCell.insertAdjacentHTML('beforeend','<small class="nearby"></small>')
       if (canSuggest) {
         const note = document.createElement('input')
-        note.placeholder = 'Feedback for this mark'
+        const toggle = row.querySelector('.markFeedback')
+        note.hidden = true
+        note.placeholder = 'What should the model change?'
         note.setAttribute('aria-label','Feedback for chapter '+(i+1))
         note.value = feedbackByList[selected][i+1] || ''
-        note.oninput = () => {feedbackByList[selected][i+1] = note.value}
+        const indicate = () => toggle.classList.toggle('hasNote',Boolean(note.value.trim()))
+        indicate()
+        note.oninput = () => {
+          feedbackByList[selected][i+1] = note.value
+          indicate()
+        }
+        toggle.onclick = () => {
+          note.hidden = !note.hidden
+          toggle.setAttribute('aria-expanded',String(!note.hidden))
+          if (!note.hidden) note.focus()
+        }
         titleCell.append(note)
       }
       for (const [input,field] of [[start,'time'],[title,'title']]) {
@@ -369,12 +370,25 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
           first = false
         }
       }
+      row.querySelector('.undo').onclick = () => {
+        const last = edits[selected][i]?.pop()
+        if (!last) return
+        const input = last.field === 'time' ? start : title
+        input.value = last.value
+        editMark(i,last.field,last.value,false)
+        if (!local.hidden && last.field === 'time' && playable(marks[i])) {
+          local.currentTime = seconds(last.value)
+          followPlayback()
+        }
+      }
       const setStart = at => {
         if (!(at >= 0 && at < duration)) return
         start.value = time(at)
         editMark(i,'time',start.value)
       }
-      row.querySelector('.setHere').onclick = () => setStart(local.currentTime)
+      const setHere = row.querySelector('.setHere')
+      setHere.onmouseenter = setHere.onfocus = () => setHere.setAttribute('aria-label','Set start to playhead: '+time(local.currentTime))
+      setHere.onclick = () => setStart(local.currentTime)
       row.querySelectorAll('.nudge').forEach(button => button.onclick = () => {
         const at = seconds(start.value) + Number(button.dataset.shift)
         if (!(at>=0 && at<duration)) return
@@ -414,7 +428,7 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
   const select = index => {
     selected = index
     marks = drafts[index]
-    element('chapterHint').textContent = (index ? 'Check these times against the audio before using them. ' : '')+'Edit a start time or title directly. Listen starts at the mark. Rewind plays the three seconds before it.'
+    element('chapterHint').textContent = (index ? 'Check these times against the audio before using them. ' : '')+'Edit a start time or title directly. Play starts at the mark. Rewind starts 3 seconds earlier.'
     panel.querySelector('.chapterSummary').hidden = index !== 0
     render()
   }

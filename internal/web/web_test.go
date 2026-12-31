@@ -70,13 +70,22 @@ func TestChapterPlaybackSource(t *testing.T) {
 }
 
 func TestChapterNavigation(t *testing.T) {
-	for _, control := range []string{"Previous chapter", "Next chapter", "Undo last edit", "Set start to playhead", "aria-current", "local.ontimeupdate", "scrollIntoView"} {
+	for _, control := range []string{"Previous chapter", "Next chapter", "Undo last edit", "Set start to playhead", "Feedback for chapter", "Listen from 3 seconds before the mark", "aria-current", "local.ontimeupdate", "scrollIntoView"} {
 		if !strings.Contains(chapterScript, control) {
 			t.Errorf("missing chapter navigation %s", control)
 		}
 	}
 	if !strings.Contains(style, "tr[aria-current") {
 		t.Fatal("missing active chapter highlight")
+	}
+}
+
+func TestChapterRowControls(t *testing.T) {
+	if strings.Contains(chapterScript, "player.querySelector('.undo')") || !strings.Contains(chapterScript, "row.querySelector('.undo')") {
+		t.Fatal("undo belongs to the edited row")
+	}
+	if !strings.Contains(chapterScript, "note.hidden = true") || !strings.Contains(chapterScript, "aria-expanded") {
+		t.Fatal("feedback should open on demand")
 	}
 }
 
