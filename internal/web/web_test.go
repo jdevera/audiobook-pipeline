@@ -81,6 +81,9 @@ func TestChapterNavigation(t *testing.T) {
 }
 
 func TestChapterRowControls(t *testing.T) {
+	if !strings.Contains(chapterScript, `class="heard">'+icon('ear')`) || !strings.Contains(ui, "ear: '<path") {
+		t.Fatal("use the ear icon for the transcript")
+	}
 	if strings.Contains(chapterScript, "player.querySelector('.undo')") || !strings.Contains(chapterScript, "row.querySelector('.undo')") {
 		t.Fatal("undo belongs to the edited row")
 	}

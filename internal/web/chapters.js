@@ -327,7 +327,7 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
           <td data-label="Title">
             <input aria-label="Title of chapter ${i+1}" value="${text(m.title)}">
             ${m.doubt ? '<div class="chapterNote">'+text(m.doubt)+'</div>' : ''}
-            ${m.heard && !m.doubt?.includes(m.heard) ? '<small class="heard">'+icon('message-square')+'Heard “'+text(m.heard)+'”</small>' : ''}
+            ${m.heard && !m.doubt?.includes(m.heard) ? '<small class="heard">'+icon('ear')+'Heard “'+text(m.heard)+'”</small>' : ''}
           </td>
           <td data-label="Audio">
             <div class="chapterControls">
