@@ -15,14 +15,19 @@ if [[ -n ${3:-} ]]; then
   esac
 fi
 
+test_options=(--target test --output type=cacheonly --no-cache-filter "agent-test,smoke,test")
+if [[ -n ${ABP_BUILD_CACHE:-} ]]; then
+  # A separate cache-only build doesn't make registry layers available to this build.
+  test_options+=(--cache-from "type=registry,ref=$ABP_BUILD_CACHE")
+fi
+docker buildx build "${test_options[@]}" .
+
 if [[ -n ${ABP_BUILD_CACHE:-} ]]; then
   # speech includes tools. Keep application code and test results out of the registry.
   docker buildx build --target speech --output type=cacheonly \
     --cache-from "type=registry,ref=$ABP_BUILD_CACHE" \
     --cache-to "type=registry,ref=$ABP_BUILD_CACHE,mode=max,ignore-error=true" .
 fi
-
-docker buildx build --target test --output type=cacheonly --no-cache-filter agent-test,smoke,test .
 
 build_image() {
   local kind=$1
