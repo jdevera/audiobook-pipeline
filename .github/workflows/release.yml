@@ -79,7 +79,7 @@ jobs:
       - name: Install the registry client
         env:
           GOBIN: ${{ runner.temp }}/bin
-        run: go install github.com/google/go-containerregistry/cmd/crane@v0.22.1
+        run: tools/ci-install-crane.sh
       - name: Publish and verify both platforms
         env:
           GH_TOKEN: ${{ github.token }}
