@@ -9,11 +9,13 @@ jobs:
   checks:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - &mise
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
       - name: Check commit messages
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -23,6 +25,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           tools/check-commits.sh "$BASE" "$HEAD_SHA"
       - run: prek run --all-files
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  race:
+    runs-on: ubuntu-26.04
+    steps:
+      - *checkout
+      - *mise
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg atomicparsley
       - run: go test -race -count=1 ./...
-      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
