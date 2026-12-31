@@ -17,4 +17,4 @@ export BUILDX_BUILDER=abp-release
 docker buildx create --name "$BUILDX_BUILDER" --driver docker-container
 trap 'docker buildx rm "$BUILDX_BUILDER"; rm -rf "$DOCKER_CONFIG"' EXIT
 export ABP_BUILD_CACHE="ghcr.io/jdevera/abp-buildcache:$ARCH"
-tools/build-image.sh "$GITHUB_REF_NAME" "$GITHUB_SHA" "$ARCH"
+tools/build-image.sh "$GITHUB_REF_NAME" "$GITHUB_SHA" "$ARCH" "$RUNNER_TEMP/images"

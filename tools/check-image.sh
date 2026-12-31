@@ -25,10 +25,8 @@ docker run --rm --network none --entrypoint sh abp-runtime -ec '
 if [[ -n ${1:-} ]]; then
   arch=$1
   output=${2:?Expected an output directory}
-  mkdir -p "$output"
   for kind in runtime sources; do
     [[ $(docker image inspect --format '{{.Os}}/{{.Architecture}}' "abp-$kind") == "linux/$arch" ]]
-    docker image save --platform "linux/$arch" -o "$output/$kind.tar" "abp-$kind"
     tools/check-archive.sh "$output/$kind.tar" "$arch"
   done
 fi

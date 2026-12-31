@@ -2,8 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-version=${1:?Usage: tools/build-image.sh vX.Y.Z [commit] [architecture]}
+version=${1:?Usage: tools/build-image.sh vX.Y.Z [commit] [architecture] [archive directory]}
 commit=${2:-$(git rev-parse HEAD)}
+archives=${4:-}
 [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected vX.Y.Z" >&2; exit 1; }
 [[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo "Expected a full commit ID" >&2; exit 1; }
 
@@ -22,6 +23,22 @@ if [[ -n ${ABP_BUILD_CACHE:-} ]]; then
 fi
 
 docker buildx build --target test --output type=cacheonly --no-cache-filter agent-test,smoke,test .
-docker buildx build --load --build-arg "VERSION=$version" --target sources -t abp-sources .
-docker buildx build --load --build-arg "VERSION=$version" -t abp-runtime \
-  --label "org.opencontainers.image.revision=$commit" .
+
+build_image() {
+  local kind=$1
+  shift
+  local outputs=(--load)
+  if [[ -n $archives ]]; then
+    # Docker save can omit platform metadata after loading a single image.
+    mkdir -p "$archives"
+    outputs=(--provenance=false --output "type=oci,dest=$archives/$kind.tar.partial")
+  fi
+  docker buildx build "${outputs[@]}" --build-arg "VERSION=$version" -t "abp-$kind" "$@" .
+  if [[ -n $archives ]]; then
+    mv "$archives/$kind.tar.partial" "$archives/$kind.tar"
+    docker load -i "$archives/$kind.tar"
+  fi
+}
+
+build_image sources --target sources
+build_image runtime --label "org.opencontainers.image.revision=$commit"

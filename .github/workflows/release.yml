@@ -27,7 +27,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
           GH_TOKEN: ${{ github.token }}
         run: tools/ci-build-image.sh
-      - name: Check and save the tested images
+      - name: Check the tested images and OCI archives
         env:
           ARCH: ${{ matrix.arch }}
         run: tools/check-image.sh "$ARCH" "$RUNNER_TEMP/images"
