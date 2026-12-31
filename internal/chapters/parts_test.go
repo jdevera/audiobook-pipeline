@@ -50,7 +50,7 @@ func TestPartAndChapter(t *testing.T) {
 				}
 				return
 			}
-			if len(got) != 4 || got[1].Title != "Part 2 · Self Expression" || got[2].Title != "Chapter 3" || got[2].Start <= 30 || got[2].Start >= 60 {
+			if len(got) != 4 || got[1].Title != "Part 2: Self Expression" || got[2].Title != "Chapter 3" || got[2].Start <= 30 || got[2].Start >= 60 {
 				t.Fatal(got)
 			}
 			if tc.pause && got[2].Start != 33.25 || !tc.pause && got[2].Doubt == "" {

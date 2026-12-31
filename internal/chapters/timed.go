@@ -124,7 +124,7 @@ func (l *locator) headingsAt(start, seconds float64) ([]book.FinalChapter, error
 		return nil, err
 	}
 	marks := spokenHeadings(words, pauses, l.Settings.TitlePauseSeconds)
-	if start == 0 && len(marks) > 0 && strings.HasPrefix(marks[0].Title, "Part 1 ·") && marks[0].Start > 5 {
+	if start == 0 && len(marks) > 0 && strings.HasPrefix(marks[0].Title, "Part 1:") && marks[0].Start > 5 {
 		marks = append([]book.FinalChapter{{Chapter: book.Chapter{Title: "Opening Credits"}, Heard: words[0].Text}}, marks...)
 	}
 	return marks, nil
@@ -188,7 +188,7 @@ func spokenHeadings(words []speech.Word, pauses []media.Pause, titlePause float6
 			}
 			text[j+2] = title.String(word)
 		}
-		mark.Title = fmt.Sprintf("%s %d · %s", title.String(kind), n, strings.TrimRight(strings.Join(text[2:], " "), ".:;,"))
+		mark.Title = fmt.Sprintf("%s %d: %s", title.String(kind), n, strings.TrimRight(strings.Join(text[2:], " "), ".:;,"))
 		marks = append(marks, mark)
 	}
 	return marks

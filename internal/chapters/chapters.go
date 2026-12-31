@@ -84,7 +84,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Names        []string
 		Correction   string
 		Listen, Auto bool
-	}{20, s.settings(d), d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
+	}{21, s.settings(d), d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
 	return string(data)
 }
 func doubt(c *book.FinalChapter, reason string) {

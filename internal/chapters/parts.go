@@ -39,7 +39,7 @@ func (l *locator) splitParts(result *book.FinalChapters) error {
 		if n < len(words) {
 			title := strings.Trim(strings.Join(words[n:], " "), " :,.–—-")
 			if title != "" {
-				part += " · " + title
+				part += ": " + title
 			}
 		}
 		mark.Title = part

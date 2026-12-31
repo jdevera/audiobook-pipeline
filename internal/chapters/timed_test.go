@@ -54,7 +54,7 @@ func TestTimedHeadings(t *testing.T) {
 		t.Fatal(d.ChapterSettings)
 	}
 	got := d.FinalChapters.List
-	if len(got) != 4 || got[0].Title != "Opening Credits" || got[1].Title != "Part 1 · Arrival" || got[2].Title != "Chapter 1 · A Journey" || got[2].Start != 30.75 || got[3].Title != "Closing Credits" {
+	if len(got) != 4 || got[0].Title != "Opening Credits" || got[1].Title != "Part 1: Arrival" || got[2].Title != "Chapter 1: A Journey" || got[2].Start != 30.75 || got[3].Title != "Closing Credits" {
 		t.Fatal(got)
 	}
 }
@@ -83,7 +83,7 @@ func TestChapterSettings(t *testing.T) {
 	if _, err := s.Run(t.Context(), fixture(t), d, false, nil); err != nil {
 		t.Fatal(err)
 	}
-	if d.FinalChapters.List[2].Title != "Chapter 1 · Journey" || d.ChapterSettings.ClipSeconds != d.ChapterOverride.ClipSeconds || d.ChapterSettings.TitlePauseSeconds != d.ChapterOverride.TitlePauseSeconds {
+	if d.FinalChapters.List[2].Title != "Chapter 1: Journey" || d.ChapterSettings.ClipSeconds != d.ChapterOverride.ClipSeconds || d.ChapterSettings.TitlePauseSeconds != d.ChapterOverride.TitlePauseSeconds {
 		t.Fatal(d.FinalChapters, d.ChapterSettings)
 	}
 	d.ChapterOverride = nil
