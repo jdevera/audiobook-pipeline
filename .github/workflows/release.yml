@@ -16,6 +16,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
+      packages: write
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,7 +25,8 @@ jobs:
       - name: Test and build on the native runner
         env:
           ARCH: ${{ matrix.arch }}
-        run: tools/build-image.sh "$GITHUB_REF_NAME" "$GITHUB_SHA" "$ARCH"
+          GH_TOKEN: ${{ github.token }}
+        run: tools/ci-build-image.sh
       - name: Check and save the tested images
         env:
           ARCH: ${{ matrix.arch }}

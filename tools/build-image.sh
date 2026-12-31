@@ -14,7 +14,14 @@ if [[ -n ${3:-} ]]; then
   esac
 fi
 
-docker build --target test .
-docker build --build-arg "VERSION=$version" --target sources -t abp-sources .
-docker build --build-arg "VERSION=$version" -t abp-runtime \
+if [[ -n ${ABP_BUILD_CACHE:-} ]]; then
+  # speech includes tools. Keep application code and test results out of the registry.
+  docker buildx build --target speech --output type=cacheonly \
+    --cache-from "type=registry,ref=$ABP_BUILD_CACHE" \
+    --cache-to "type=registry,ref=$ABP_BUILD_CACHE,mode=max,ignore-error=true" .
+fi
+
+docker buildx build --target test --output type=cacheonly --no-cache-filter agent-test,smoke,test .
+docker buildx build --load --build-arg "VERSION=$version" --target sources -t abp-sources .
+docker buildx build --load --build-arg "VERSION=$version" -t abp-runtime \
   --label "org.opencontainers.image.revision=$commit" .
