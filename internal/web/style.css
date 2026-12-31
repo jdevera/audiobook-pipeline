@@ -60,6 +60,9 @@ small{display:block;margin-top:4px}
 .hero h1{font-size:40px}
 .hero p{margin:7px 0 9px;color:var(--muted)}
 .hero .meta{font-size:13px}
+.bookFacts{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px}
+.bookFacts span+span{font-size:14px;font-variant-numeric:tabular-nums}
+.state span,.tag span{margin-left:8px;font-size:13px;font-weight:400}
 .pipeline{margin:42px 0 32px}
 .pipeline>h2{margin-bottom:20px}
 .pipeline .flex{margin-bottom:20px}
@@ -566,6 +569,8 @@ h1{font-weight:500}
 .notice strong{font-weight:600}
 .notice span{min-width:0}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0;color:var(--muted);font-size:14px}
+.savedRuns{justify-content:flex-start;flex-wrap:wrap}
+.savedRuns .link{border:1px solid var(--line);border-radius:7px;padding:6px 10px}
 .saving{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .coverstrip{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0 20px}
 .coverstrip a{display:block;text-align:center}
@@ -600,7 +605,7 @@ h1{font-weight:500}
 .actionCard:has(:checked){background:var(--selected);color:var(--blue)}
 .actionCard:has(:checked) span{color:#284b76}
 .matchDecision+.actions{margin-top:16px}
-#candidateIssues{margin-top:10px;font-size:14px}
+#candidateIssues{margin-top:10px;font-size:14px;white-space:pre-line}
 @media(max-width:760px){.actionCard{grid-template-columns:18px 20px 1fr;gap:4px 12px;padding:12px 8px}.actionCard span{grid-column:3}}
 .markPreview{margin:0 0 12px;font-size:14px}
 .selectionReason{margin:6px 0 16px}
@@ -739,6 +744,9 @@ audio{max-width:100%;width:100%}
 .chapterSources label{display:flex;gap:8px;align-items:center;border:1px solid #bdc9ce;border-radius:8px;padding:10px 14px;cursor:pointer;font-size:14px}
 .chapterSources label:has(:checked){background:#eaf2ff;border-color:var(--blue);color:var(--blue)}
 .chapterSources input{accent-color:var(--blue);margin:0}
+.markCount{display:inline-flex;align-items:center;justify-content:center;min-width:24px;padding:2px 7px;border-radius:6px;background:#e6edf1;color:#40576c;font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chapterSources label:has(:checked) .markCount,.chapterNav .markCount{background:#dce9fc;color:var(--blue)}
+.chapterSources .markCount{margin-left:auto}
 #chapterHint,.chapterDecision p{font-size:15px;line-height:1.5;color:var(--muted)}
 .chapterTable td,.chapterTable th{padding:12px 10px;vertical-align:top}
 .chapterTable td{scroll-margin:20px}
@@ -804,10 +812,14 @@ audio{max-width:100%;width:100%}
 .localPlayer input{max-width:100%;font:inherit}
 .localPlayer span,.localPlayer p{color:var(--muted);display:block;margin:6px 0}
 .localPlayer:has(audio:not([hidden])){position:sticky;top:0;z-index:2;border-style:solid;box-shadow:0 2px 8px #13273a1a}
-.localPlayer:has(audio:not([hidden])) label,.localPlayer:has(audio:not([hidden])) span{display:none}
+.localPlayer:has(audio:not([hidden])) label,.localPlayer:has(audio:not([hidden]))>span{display:none}
 .localPlayer audio{width:100%;height:40px}
 .chapterNav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:8px}
-.chapterNav strong{text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.chapterNav strong{display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;min-width:0}
+.playingTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.localPlayer .chapterNav span{margin:0;color:inherit}
+.localPlayer .chapterNav .markCount{color:var(--blue);flex:none}
+.localPlayer .playerActions p{font-variant-numeric:tabular-nums}
 .chapterNav .btn{padding:8px 12px;gap:8px;min-height:40px}
 .playerActions{display:flex;align-items:center;gap:8px}
 .playerActions p{flex:1}
@@ -827,6 +839,14 @@ audio{max-width:100%;width:100%}
 .chapterComparison p{color:var(--muted);font-size:14px;margin:8px 0}
 .chapterComparison td{vertical-align:top}
 .chapterTable .nearby:empty{display:none}
+.chapterTable .heard,.chapterTable .nearby>span{display:flex;align-items:flex-start;gap:7px;overflow-wrap:anywhere}
+.chapterTable .nearby{display:grid;gap:4px}
+.chapterTable .nearby>span{flex-wrap:wrap}
+.chapterTable .nearby b{font-weight:550;color:#40576c}
+.chapterTable .nearby>span>span:not(.offset){flex:1;min-width:90px}
+.chapterTable .offset{padding:1px 5px;background:#e6edf1;border-radius:4px;color:#40576c;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12px}
+.chapterTable .heard{color:#40576c}
+.chapterTable small .uiIcon{width:16px;height:16px;margin-top:2px}
 .chapterTable input+input,.chapterTable small+input{margin-top:8px}
 .chapterTable td[data-label="Audio"] .clip{min-width:0}
 #choices .actionForm textarea{min-height:90px}
@@ -837,7 +857,6 @@ audio{max-width:100%;width:100%}
 
 .chapterSummaryHeader{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .chapterSettings{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-8px -8px -8px 0;color:var(--muted);border-radius:8px}
-.chapterSettings .uiIcon{width:26px;height:26px}
 .chapterSettings:is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;right:0;bottom:100%;z-index:3;white-space:nowrap;padding:6px 10px;background:var(--ink);color:white;font-size:14px;border-radius:6px;pointer-events:none}
 .chapterSettings:hover,.chapterSettings:focus-visible{color:var(--blue);background:var(--surface)}
 #settingsHeading ~ form label{display:block;margin-bottom:16px}

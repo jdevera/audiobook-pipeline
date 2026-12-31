@@ -27,15 +27,15 @@ func (p *progress) update(now time.Time, v media.Progress) {
 	}
 	elapsed := now.Sub(p.start)
 	if v.Finalizing {
-		p.report(fmt.Sprintf("finalizing M4B · %s of audio · %s elapsed", clock(v.Seconds), elapsed.Round(time.Second)))
+		p.report(fmt.Sprintf("finalizing M4B with %s of audio, %s elapsed", clock(v.Seconds), elapsed.Round(time.Second)))
 		return
 	}
-	msg := fmt.Sprintf("track %d/%d · %s", v.Track, p.tracks, clock(v.Seconds))
+	msg := fmt.Sprintf("track %d/%d at %s", v.Track, p.tracks, clock(v.Seconds))
 	if p.total > 0 {
 		percent := min(99, int(100*v.Seconds/p.total))
 		msg += fmt.Sprintf(" / %s (%d%%)", clock(p.total), percent)
 	}
-	msg += fmt.Sprintf(" · %s elapsed", elapsed.Round(time.Second))
+	msg += fmt.Sprintf(", %s elapsed", elapsed.Round(time.Second))
 	if !p.last.IsZero() && v.Seconds > 0 && elapsed > 0 {
 		rate := (v.Seconds - p.previous) / now.Sub(p.last).Seconds()
 		average := v.Seconds / elapsed.Seconds()
@@ -47,7 +47,7 @@ func (p *progress) update(now time.Time, v media.Progress) {
 		if elapsed >= 30*time.Second && p.stable >= 3 && p.total > v.Seconds {
 			left := time.Duration((p.total - v.Seconds) / average * float64(time.Second)).Round(5 * time.Second)
 			if left > 0 {
-				msg += " · about " + left.String() + " left"
+				msg += ", about " + left.String() + " left"
 			}
 		}
 	}

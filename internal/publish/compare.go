@@ -44,7 +44,7 @@ func compareValues(want *book.LibraryDocument, got Shown, server string) ([]book
 		if approved == "" {
 			approved = "(empty)"
 		}
-		problems = append(problems, server+": "+fmt.Sprintf("%s — shows %q · approved %q", field, shown, approved))
+		problems = append(problems, server+": "+fmt.Sprintf("%s: shows %q and approved %q", field, shown, approved))
 	}
 	details := want.Details
 	var authors, narrators []string

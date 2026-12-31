@@ -283,7 +283,7 @@ func updated(ctx context.Context, s service.Service, r *pipeline.Runner, id stri
 		if b.Status != book.Queued && b.Status != book.Running && b.Status != book.Changing {
 			return s.Show(ctx, id)
 		}
-		status := string(b.Status) + " · " + b.Stage.Label()
+		status := string(b.Status) + "  " + b.Stage.Label()
 		if status != last {
 			if _, err = fmt.Fprintln(out, status); err != nil {
 				return service.Detail{}, err

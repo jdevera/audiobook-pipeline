@@ -153,7 +153,7 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 	duration := total
 	if plan.Kind != "keep" {
 		if live != nil {
-			live(fmt.Sprintf("validating %s of audio · %s elapsed", clock(total), time.Since(started).Round(time.Second)))
+			live(fmt.Sprintf("validating %s of audio, %s elapsed", clock(total), time.Since(started).Round(time.Second)))
 		}
 		duration, err = s.Tools.DecodedSeconds(ctx, tmp)
 		if err != nil {

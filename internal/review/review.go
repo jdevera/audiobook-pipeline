@@ -65,10 +65,10 @@ func (q Question) Body() string {
 		fmt.Fprintln(&out, q.Recommendation)
 	}
 	for _, art := range q.Artwork {
-		fmt.Fprintf(&out, "Cover %s · %s · %d × %d\n", art.Value, art.Label, art.Cover.Width, art.Cover.Height)
+		fmt.Fprintf(&out, "Cover %s  %s  %d × %d\n", art.Value, art.Label, art.Cover.Width, art.Cover.Height)
 	}
 	if len(q.Editions) > 0 {
-		fmt.Fprintln(&out, "\nAudible editions · Press an edition key to accept it and check chapters")
+		fmt.Fprintln(&out, "\nAudible editions\nPress an edition key to accept it and check chapters")
 		if q.Selection != "" {
 			fmt.Fprintln(&out, q.Selection)
 		}
@@ -256,7 +256,7 @@ func (q *Question) chapters(d *book.Document) {
 	if v.Origin == "file_joins" {
 		source = "the boundaries between files"
 	}
-	q.Notes = []string{fmt.Sprintf("%d chapters from %s · %d to check", len(v.List), source, len(q.Marks))}
+	q.Notes = []string{fmt.Sprintf("%d chapters from %s, %d to check", len(v.List), source, len(q.Marks))}
 	if v.Reason != "" {
 		q.Notes = append(q.Notes, v.Reason)
 	}

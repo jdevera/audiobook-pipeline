@@ -135,7 +135,7 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 		}
 		editionTitle := e.Title
 		if e.Subtitle != "" {
-			editionTitle += " — " + e.Subtitle
+			editionTitle += ": " + e.Subtitle
 		}
 		record("Title", fileTitle, editionTitle, sameTitle)
 	}

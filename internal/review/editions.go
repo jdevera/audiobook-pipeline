@@ -129,19 +129,19 @@ func editionSummary(e book.Edition, selected *book.Edition, full bool) string {
 	if len(summary) == 0 {
 		return "Same recording details as selected"
 	}
-	return strings.Join(summary, " · ")
+	return strings.Join(summary, "\n")
 }
 
 func (c Candidate) write(out *strings.Builder, all bool) {
 	e := c.Edition
 	label := c.Strength
 	if c.Selected {
-		label += " · Selected"
+		label += "  Selected"
 	}
 	if c.Points >= 0 {
-		label = fmt.Sprintf("%d/%d points · %s", c.Points, c.MaxPoints, label)
+		label = fmt.Sprintf("%d/%d points  %s", c.Points, c.MaxPoints, label)
 	}
-	fmt.Fprintf(out, "\n[%s] %s %s · %s\n", c.Key, strings.ToUpper(e.Store), e.ASIN, label)
+	fmt.Fprintf(out, "\n[%s] %s %s  %s\n", c.Key, strings.ToUpper(e.Store), e.ASIN, label)
 	if c.Proposal != nil {
 		e.Title = c.Proposal.Title
 		for _, doubt := range c.Proposal.Doubts {
@@ -164,12 +164,12 @@ func (c Candidate) write(out *strings.Builder, all bool) {
 		if edition == "" {
 			edition = "unknown"
 		}
-		fmt.Fprintf(out, "    %s · %s   Files: %s  |  Edition: %s\n", clue.Field, clue.Result, files, edition)
+		fmt.Fprintf(out, "    %s  %s   Files: %s   Edition: %s\n", clue.Field, clue.Result, files, edition)
 	}
 	if len(agrees) > 0 && (c.Selected || !strings.HasPrefix(c.Summary, "Same recording details")) {
 		fmt.Fprintf(out, "    Agrees on %s\n", strings.Join(agrees, ", "))
 	}
-	fmt.Fprintf(out, "    %s\n", c.Summary)
+	fmt.Fprintf(out, "    %s\n", strings.ReplaceAll(c.Summary, "\n", "\n    "))
 	if !all {
 		return
 	}

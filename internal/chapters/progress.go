@@ -22,7 +22,7 @@ func (l *locator) comparing() {
 	for _, c := range l.candidates {
 		counts = append(counts, fmt.Sprintf("%s %d/%d", SourceName(c.origin), c.checked, c.samples))
 	}
-	l.progress("comparing headings · " + strings.Join(counts, " · "))
+	l.progress("comparing headings: " + strings.Join(counts, ", "))
 }
 
 func (l *locator) checking(result *book.FinalChapters, total, moved int) {
@@ -35,5 +35,5 @@ func (l *locator) checking(result *book.FinalChapters, total, moved int) {
 			doubts++
 		}
 	}
-	l.progress(fmt.Sprintf("checking %s · %d/%d marks · %d moved · %d doubts", SourceName(result.Origin), len(result.List), total, moved, doubts))
+	l.progress(fmt.Sprintf("checking %s: %d/%d marks, %d moved, %d doubts", SourceName(result.Origin), len(result.List), total, moved, doubts))
 }

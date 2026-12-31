@@ -100,7 +100,7 @@ function start() {
       const rows = marks.map((m,i) => [i+1, m.title, proposals[i] ? time(proposals[i].start) : '—', time(m.start)])
       for (let i = marks.length; i < proposals.length; i++) rows.push([i+1, proposals[i].title,time(proposals[i].start),'Removed'])
       const settings = info.input?.settings
-      const tuning = settings ? '<p>File boundary clips · '+text(settings.clip_seconds)+' s / Minimum title pause · '+text(settings.title_pause_seconds)+' s</p>' : ''
+      const tuning = settings ? '<p>File boundary clips '+text(settings.clip_seconds)+' s<br>Minimum title pause '+text(settings.title_pause_seconds)+' s</p>' : ''
       return tuning + table(['Mark','Title','Proposed','Final'], rows)
     }
     if (key === 'intake') return table(['Track','File','Codec','Length'], (result.files || []).map(f => [f.track,f.path,f.codec,time(f.duration)]))
@@ -118,9 +118,9 @@ function start() {
     const target = element('files')
     const requested = params.get('file')
     const documents = [
-      ['pipeline','pipeline.json',record,files.Run ? 'Run history · saved after Publish' : 'Pipeline · working folder'],
-      ['heard','gathered/heard.json',files.Heard,'Speech recognition · Chapters'],
-      ['library','audiobook.json',files.Library,'Final metadata · library folder']
+      ['pipeline','pipeline.json',record,files.Run ? 'Run history saved after Publish' : 'Pipeline in the working folder'],
+      ['heard','gathered/heard.json',files.Heard,'Speech recognition during Chapters'],
+      ['library','audiobook.json',files.Library,'Final metadata in the library folder']
     ].filter(([, , data]) => data?.version)
     const document = documents.find(([key]) => requested === key)
     if (document) {
@@ -140,14 +140,14 @@ function start() {
         summary = table(['Start','Window','Recognised speech'],Object.entries(data.Pieces || {}).sort((a,b) => parseFloat(a[0])-parseFloat(b[0])).map(([k,v]) => [time(parseFloat(k)),k.split('/')[1]+'s',v||'No speech detected']))
       } else {
         const d = data.details
-        summary = table(['Field','Library value'],[['Title',d.title],['Subtitle',d.subtitle],['Credits',d.credits?.map(c => c.name + ' · ' + c.role)],['Publisher',d.publisher],['Year',d.original_year],['Audio',data.audio.file],['Duration',time(data.audio.duration)],['Chapters',data.final_chapters.list?.length],['Cover',d.cover?.file]])
+        summary = table(['Field','Library value'],[['Title',d.title],['Subtitle',d.subtitle],['Credits',d.credits?.map(c => c.name + ' (' + c.role + ')')],['Publisher',d.publisher],['Year',d.original_year],['Audio',data.audio.file],['Duration',time(data.audio.duration)],['Chapters',data.final_chapters.list?.length],['Cover',d.cover?.file]])
       }
       documentView(target,name,data,summary)
     } else {
       const saved = (files.Runs || []).find(r => r.ID === files.Run)
       const date = value => new Date(value).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
-      const options = (files.Runs || []).map(r => '<a class="link" href="?tab=files&run=' + encodeURIComponent(r.ID) + '">' + text(new Date(r.Saved).toLocaleString('en-GB')) + '</a>').join(' · ')
-      target.innerHTML = '<div class="panel"><div class="paneltop"><h2>Saved files</h2>' + (saved ? '<div class="saving"><span>' + (saved.Keep ? 'Kept indefinitely' : 'Expires ' + date(saved.Expires)) + '</span><button class="btn primary" id="keep">' + (saved.Keep ? 'Restore expiry' : 'Keep this run') + '</button></div>' : '') + '</div><div class="columns"><div><h3>Cover images</h3>' + (record.covers?.length ? covers() : '<p>No saved covers.</p>') + '</div><div><h3>Documents</h3>' + documents.map(([key,name,data,origin]) => '<a class="artifact" href="?tab=files&file=' + key + run + '"><span class="sourceRef"><strong>' + text(name) + '</strong><span>Version ' + text(data.version) + ' · ' + origin + '</span></span><span class="link">View table</span></a>').join('') + '</div></div></div><p id="feedback" class="feedback" role="status"></p>' + (options ? '<div class="foot">' + options + '</div>' : '') + '<p class="info">The library book and log stay after temporary files expire.</p>'
+      const options = (files.Runs || []).map(r => '<a class="link" href="?tab=files&run=' + encodeURIComponent(r.ID) + '">' + text(new Date(r.Saved).toLocaleString('en-GB')) + '</a>').join('')
+      target.innerHTML = '<div class="panel"><div class="paneltop"><h2>Saved files</h2>' + (saved ? '<div class="saving"><span>' + (saved.Keep ? 'Kept indefinitely' : 'Expires ' + date(saved.Expires)) + '</span><button class="btn primary" id="keep">' + (saved.Keep ? 'Restore expiry' : 'Keep this run') + '</button></div>' : '') + '</div><div class="columns"><div><h3>Cover images</h3>' + (record.covers?.length ? covers() : '<p>No saved covers.</p>') + '</div><div><h3>Documents</h3>' + documents.map(([key,name,data,origin]) => '<a class="artifact" href="?tab=files&file=' + key + run + '"><span class="sourceRef"><strong>' + text(name) + '</strong><span>Version ' + text(data.version) + '<br>' + origin + '</span></span><span class="link">View table</span></a>').join('') + '</div></div></div><p id="feedback" class="feedback" role="status"></p>' + (options ? '<div class="foot savedRuns">' + options + '</div>' : '') + '<p class="info">The library book and log stay after temporary files expire.</p>'
       if (saved) element('keep').onclick = async () => {
         try {
           await request('history/keep',{ID:book.ID,Run:files.Run,Keep:!saved.Keep})
@@ -175,7 +175,7 @@ function descriptionComparison(file,proposal) {
     parts.push(text(words.slice(words.length-end).join(' ')))
     return parts.filter(Boolean).join(' ')
   }
-  return '<h3>Description · ' + result + '</h3><div class="descriptions"><p><b>Files</b>' + (highlight(first) || '—') + '</p><p><b>Proposal</b>' + (highlight(second) || '—') + '</p></div>'
+  return '<h3>Description <span class="tag">' + text(result) + '</span>' + '</h3><div class="descriptions"><p><b>Files</b>' + (highlight(first) || '—') + '</p><p><b>Proposal</b>' + (highlight(second) || '—') + '</p></div>'
 }
 
 function editionComparison(candidate, book, source, artwork) {
@@ -197,18 +197,18 @@ function editionComparison(candidate, book, source, artwork) {
   const edits = changes.length ? '<h3>Changes to the edition</h3>' + table(['Field','Proposal'],changes) : ''
   const explanation = candidate.points < 0 ? '<p class="scoreGuide">Title and length both differ, so abp excluded this edition from automatic selection.</p>' : '<p class="scoreGuide">Match score: ' + candidate.points + ' of ' + candidate.max_points + ' points. Missing information earns no points.</p>'
   const tags = source.files?.filter(f => !f.ignored).map(f => f.tags || {}) || []
-  const original = (...keys) => [...new Set(tags.map(t => keys.map(k => t[k]).find(Boolean)).filter(Boolean))].join(' · ')
+  const original = (...keys) => [...new Set(tags.map(t => keys.map(k => t[k]).find(Boolean)).filter(Boolean))].join(', ')
   const extra = [
     ['Publisher',original('publisher'),e.publisher],
     ['Release date',original('date','year'),e.release_date],
     ['Subtitle',original('subtitle'),e.subtitle],
     ['Original year',original('originaldate'),e.original_year || ''],
     ['Sort title',original('album-sort','sort_album','sort_title'),e.sort_title],
-    ['Series',original('series'),e.series?.map(s => s.name + ' ' + s.position).join(' · ')],
-    ['Genres',original('genre'),e.genres?.join(' · ')],
+    ['Series',original('series'),e.series?.map(s => s.name + ' ' + s.position).join(', ')],
+    ['Genres',original('genre'),e.genres?.join(', ')],
     ['Audible ID',source.tags.asin,edition.asin],
     ['Store',source.tags.store,edition.store],
-    ['Translator',original('translator'),e.credits?.filter(c => c.role === 'translator').map(c => c.name).join(' · ')]
+    ['Translator',original('translator'),e.credits?.filter(c => c.role === 'translator').map(c => c.name).join(', ')]
   ].filter(([,file,other]) => file || other)
   const rowsExtra = extra.map(([label,file,other]) => [label,file || '—',other || '—',!other ? 'Remove' : !file ? 'Add' : file === other ? 'Unchanged' : 'Replace'])
   const metadata = '<h3>Other metadata</h3>' + table(['Field','Files','Proposal','After approval'],rowsExtra)
@@ -216,7 +216,7 @@ function editionComparison(candidate, book, source, artwork) {
   const description = e.description || ''
   const descriptions = descriptionComparison(fileDescription,description)
   const images = artwork.filter(a => a.value.startsWith('file:') || a.value === 'edition:' + number || a.cover.file === e.cover?.file)
-  const image = images.map(a => '<a data-cover href="' + a.url + '"><img class="cover" src="' + a.url + '" alt=""><span>' + text(a.label) + ' · ' + a.cover.width + ' × ' + a.cover.height + (a.cover.file === e.cover?.file ? ' · Proposed' : '') + '</span></a>').join('')
+  const image = images.map(a => '<a data-cover href="' + a.url + '"><img class="cover" src="' + a.url + '" alt=""><span>' + text(a.label) + '<br>' + a.cover.width + ' × ' + a.cover.height + (a.cover.file === e.cover?.file ? '<br>Proposed' : '') + '</span></a>').join('')
   const covers = '<div class="artwork">' + image + '</div>' + (e.cover ? '<a data-cover href="' + cover + '" class="link">' + icon('image') + ' View cover</a>' : '<p>Add a cover to continue.</p>')
   const marks = edition.chapters.list || []
   const embedded = []
@@ -226,9 +226,9 @@ function editionComparison(candidate, book, source, artwork) {
     for (const mark of file.chapters || []) embedded.push({...mark,start:mark.start + offset})
     offset += file.duration
   }
-  const markText = mark => mark ? time(mark.start) + ' · ' + mark.title : '—'
+  const markText = mark => mark ? [time(mark.start),mark.title] : '—'
   const pairs = Array.from({length:Math.max(embedded.length,marks.length)},(_,i) => [i+1,markText(embedded[i]),markText(marks[i])])
-  const details = '<h3>Chapters</h3><p>' + embedded.length + ' embedded marks · ' + marks.length + ' Audible marks</p>' +
+  const details = '<h3>Chapters</h3><p>' + embedded.length + ' embedded marks and ' + marks.length + ' Audible marks</p>' +
     (pairs.length ? '<details><summary class="link">Compare chapter marks</summary>' + table(['#','Files','Audible'],pairs) + '</details>' : '')
   return {
     summary: '<div class="comparisonHead"><h3>' + text(e.title) + '</h3></div>' + covers + edits + comparison + explanation + metadata + descriptions,
@@ -255,8 +255,8 @@ function showEditions(q, book, submit, formFor, doc, artwork) {
     const label = points < 0 ? 'Title and length differ' : points + '/' + max_points + ' points'
     const tone = points === max_points ? 'green' : points < 0 || candidate.evidence.some(row => row.result === 'Differs') ? 'warn' : 'blue'
     card.innerHTML = '<input type="radio" name="edition">' + cover + '<span class="editionBody"><span class="editionHead"><strong>' + storeFlag(e.store) + ' Audible ' + text(e.store.toUpperCase()) + '</strong><span class="' + tone + '">' + text(label) + '</span></span>' +
-      '<b>' + text(e.publisher || e.title) + '</b><small>' + text(e.asin) + (e.companion_pdf ? ' · Companion PDF' : '') + '</small>' +
-      (selected || candidate.summary === 'Publisher ' + e.publisher ? '' : '<small>' + text(candidate.summary.replace('Publisher ' + e.publisher + ' · ','')) + '</small>') +
+      '<b>' + text(e.publisher || e.title) + '</b><small>' + text(e.asin) + (e.companion_pdf ? '<br>Companion PDF' : '') + '</small>' +
+      (selected || candidate.summary === 'Publisher ' + e.publisher ? '' : '<small>' + text(candidate.summary.replace('Publisher ' + e.publisher + '\n','')).replaceAll('\n','<br>') + '</small>') +
       '<span class="selection"></span></span>'
     card.querySelector('input').onchange = () => select(candidate)
     picker.append(card)
@@ -277,7 +277,7 @@ function showEditions(q, book, submit, formFor, doc, artwork) {
     if (expanded && details.querySelector('details')) details.querySelector('details').open = true
     const store = e.store.toUpperCase()
     const issue = candidate.proposal?.doubts?.filter(d => !d.startsWith('these fit equally well:') && !d.startsWith('found only by search')) || []
-    element('candidateIssues').textContent = issue.join(' · ')
+    element('candidateIssues').textContent = issue.join('\n')
     const accept = element('acceptChoice')
     accept.querySelector('strong').textContent = 'Accept ' + store + ' edition'
     const radio = accept.querySelector('input')

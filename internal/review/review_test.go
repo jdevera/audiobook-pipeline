@@ -57,15 +57,21 @@ func TestDecisionLabels(t *testing.T) {
 	}
 }
 func TestPublishReview(t *testing.T) {
-	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.Publish, Status: book.NeedsApproval}, Events: []journal.Event{{Stage: book.Publish, Kind: "NEEDS YOU", Message: `Plex: Title — shows "Other" · approved "Spin"; Audiobookshelf: Narrators — shows "Sam Brown" · approved "Sam Bell"`}}}
-	q := Ask(d, false)
-	for _, want := range []string{"Plex\n", "Audiobookshelf\n", "Shows     Sam Brown", "Approved  Sam Bell"} {
-		if !strings.Contains(q.Text(), want) {
-			t.Fatal(q.Text())
+	for _, format := range []struct{ field, separator string }{
+		{": shows ", " and "},
+		{" \u2014 shows ", " and "},
+		{" \u2014 shows ", " \u00b7 "},
+	} {
+		d := service.Detail{Book: book.Book{ID: "b1", Stage: book.Publish, Status: book.NeedsApproval}, Events: []journal.Event{{Stage: book.Publish, Kind: "NEEDS YOU", Message: `Plex: Title` + format.field + `"Other"` + format.separator + `approved "Spin"; Audiobookshelf: Narrators` + format.field + `"Sam Brown"` + format.separator + `approved "Sam Bell"`}}}
+		q := Ask(d, false)
+		for _, want := range []string{"Plex\n", "Audiobookshelf\n", "Shows     Other", "Approved  Spin", "Shows     Sam Brown", "Approved  Sam Bell"} {
+			if !strings.Contains(q.Text(), want) {
+				t.Fatal(q.Text())
+			}
 		}
-	}
-	if q.Choices[0].Label != "Accept differences and finish" || q.Choices[1].Label != "Check again" || q.Choices[2].Label != "Leave waiting" {
-		t.Fatal(q.Choices)
+		if q.Choices[0].Label != "Accept differences and finish" || q.Choices[1].Label != "Check again" || q.Choices[2].Label != "Leave waiting" {
+			t.Fatal(q.Choices)
+		}
 	}
 }
 func TestMatchPoints(t *testing.T) {

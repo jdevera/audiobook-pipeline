@@ -47,7 +47,7 @@ func (d display) bookRow(out io.Writer, row service.StatusItem, log bool) error 
 		label = d.success(label)
 	}
 	if row.Stage != "" {
-		label += " · " + row.Stage
+		label += "  " + row.Stage
 	}
 	if _, err := fmt.Fprintf(out, "%s  %s  %s\n", d.heading(row.ID), row.Title, label); err != nil {
 		return err

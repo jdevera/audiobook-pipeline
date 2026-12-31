@@ -51,7 +51,7 @@ func show(s service.Service) *cobra.Command {
 			}
 		}
 		for _, diff := range d.Differences {
-			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "%s · %s  Library: %v  Server: %v\n", diff.Source, diff.Field, diff.Expected, diff.Actual); err != nil {
+			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "%s  %s  Library: %v  Server: %v\n", diff.Source, diff.Field, diff.Expected, diff.Actual); err != nil {
 				return err
 			}
 		}

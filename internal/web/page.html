@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 {{if .Refresh}}<meta http-equiv="refresh" content="10">{{end}}
-<title>{{if .Detail}}{{.Detail.Title}} · {{end}}abp</title>
+<title>{{if .Detail}}{{.Detail.Title}}{{else}}abp{{end}}</title>
 <link rel="stylesheet" href="/style.css"><script src="/ui.js" defer></script><script src="/chapters.js" defer></script><script src="/app.js" defer></script></head>
 <body>
 <header><div><a class="brand" href="/"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>abp</a>
@@ -17,20 +17,20 @@
 <div class="hero">
 {{if and $d.Document $d.Document.Details $d.Document.Details.Cover}}<a data-cover href="/books/{{$id}}/cover"><img class="cover big" src="/books/{{$id}}/cover" alt="Cover"></a>{{else}}<div class="cover emptyCover" aria-hidden="true">abp</div>{{end}}
 <div class="title"><h1>{{$d.Title}}</h1>
-{{with $d.Document}}<p>{{with .Details}}{{range .Credits}}{{if eq .Role "author"}}{{.Name}} · {{end}}{{end}}{{end}}{{with .Audio}}{{duration .Duration}}{{end}}{{if .Source.Files}} · {{len .Source.Files}} audio file{{if gt (len .Source.Files) 1}}s{{end}}{{end}}</p>{{end}}
+{{with $d.Document}}<p class="bookFacts">{{with .Details}}{{range .Credits}}{{if eq .Role "author"}}<span>{{.Name}}</span>{{end}}{{end}}{{end}}{{with .Audio}}<span>{{duration .Duration}}</span>{{end}}{{if .Source.Files}}<span>{{len .Source.Files}} audio file{{if gt (len .Source.Files) 1}}s{{end}}</span>{{end}}</p>{{end}}
 <span class="meta">{{$id}}</span></div>
 {{if and .Question.Question (not .Review)}}<a class="btn primary" href="?tab=review">Review</a>{{end}}
 </div>
 <div class="tabs"><a href="?tab=pipeline" {{if eq .Tab "pipeline"}}class="active"{{end}}>Pipeline</a><a href="?tab=details" {{if eq .Tab "details"}}class="active"{{end}}>Details</a><a href="?tab=activity" {{if eq .Tab "activity"}}class="active"{{end}}>Activity</a><a href="?tab=files" {{if eq .Tab "files"}}class="active"{{end}}>Saved files</a></div>
 {{if eq .Tab "pipeline"}}
 <div class="pipeline"><div class="flex spread"><h2>Book pipeline</h2><details class="phaseMenu"><summary>All phases</summary><div class="menu">{{range .Phases}}<a href="?phase={{.Key}}" class="{{.Class}}">{{.Name}}<small>{{.State}} {{.Time}}</small></a>{{end}}</div></details><span class="steptext">{{.Passed}} of 9 phases passed</span></div>
-<div class="rail">{{range .Phases}}{{if eq .Key "transform"}}<div class="fork">{{end}}<a href="?phase={{.Key}}" class="phase {{.Class}} {{if .Selected}}selected{{end}}" aria-label="{{.Name}} · {{.State}} {{.Time}}"><span class="node">{{if eq .Class "passed"}}<i class="check"></i>{{else}}{{.Number}}{{end}}</span><span class="name">{{.Name}}</span><small>{{if and .Time (eq .State "Passed")}}{{.Time}}{{else}}{{.State}}{{end}}</small></a>{{if eq .Key "gather"}}</div>{{end}}{{end}}</div>
+<div class="rail">{{range .Phases}}{{if eq .Key "transform"}}<div class="fork">{{end}}<a href="?phase={{.Key}}" class="phase {{.Class}} {{if .Selected}}selected{{end}}" aria-label="{{.Name}} {{.State}} {{.Time}}"><span class="node">{{if eq .Class "passed"}}<i class="check"></i>{{else}}{{.Number}}{{end}}</span><span class="name">{{.Name}}</span><small>{{if and .Time (eq .State "Passed")}}{{.Time}}{{else}}{{.State}}{{end}}</small></a>{{if eq .Key "gather"}}</div>{{end}}{{end}}</div>
 {{if gt (len $d.Live) 1}}<div class="liveBranches">{{range .Phases}}{{if .Progress}}<a href="?phase={{.Key}}"><strong>{{.Name}}</strong><span>{{.Progress}}</span></a>{{end}}{{end}}</div>{{end}}</div>
 {{range .Phases}}{{if .Selected}}
-<section class="panel"><div class="paneltop"><h2>{{.Name}}</h2><span class="tag {{if eq .State "Passed"}}green{{else if eq .State "Needs you"}}warn{{else}}blue{{end}}">{{.State}}{{if .Time}} · {{.Time}}{{end}}</span></div>
-{{if and $.Question.Question (eq .Key $.Current)}}<div class="notice"><span><strong>{{$.Question.Question}}</strong>{{range $.Question.Marks}}{{if .Doubt}}<br>{{.Number}} · {{.Title}}<br>{{.Doubt}}{{end}}{{end}}</span><a class="btn primary" href="?tab=review">Review {{.Name}}</a></div>{{end}}
+<section class="panel"><div class="paneltop"><h2>{{.Name}}</h2><span class="tag {{if eq .State "Passed"}}green{{else if eq .State "Needs you"}}warn{{else}}blue{{end}}">{{.State}}{{if .Time}} <span>{{.Time}}</span>{{end}}</span></div>
+{{if and $.Question.Question (eq .Key $.Current)}}<div class="notice"><span><strong>{{$.Question.Question}}</strong>{{range $.Question.Marks}}{{if .Doubt}}<br>Chapter {{.Number}}<br>{{.Title}}<br>{{.Doubt}}{{end}}{{end}}</span><a class="btn primary" href="?tab=review">Review {{.Name}}</a></div>{{end}}
 <div class="columns"><div><h3>What changed</h3>
-{{if index $.Files.Record.Stages .Key}}<a class="link" href="?tab=files&amp;file=pipeline&amp;phase={{.Key}}{{with $.Files.Run}}&amp;run={{.}}{{end}}">pipeline.json · {{.Name}}</a>{{end}}
+{{if index $.Files.Record.Stages .Key}}<a class="link" href="?tab=files&amp;file=pipeline&amp;phase={{.Key}}{{with $.Files.Run}}&amp;run={{.}}{{end}}">{{.Name}} in pipeline.json</a>{{end}}
 {{if eq (len $d.Live) 1}}{{with .Progress}}<p class="blue">{{.}}</p>{{end}}{{end}}
 {{with index $.Files.Record.Stages .Key}}<p>{{.Summary}}</p>{{if .Decision}}<p>{{.Decision}}</p>{{end}}{{else}}<p>{{.State}}</p>{{end}}
 <div id="stageData"></div></div>
@@ -49,7 +49,7 @@
 {{else}}
 {{if .Library}}<div class="flex spread"><h1>Library</h1><a class="link" href="/check">Library check</a></div>{{else if .Review}}<h1>Review</h1>{{else}}<div class="flex spread"><h1>Pipeline</h1>{{if .All}}<a class="link" href="/">Active books</a>{{else}}<a class="link" href="/?all=true">All books</a>{{end}}</div>{{end}}
 {{if or .Library .All}}
-<section class="section">{{range .Books}}<div class="row"><div class="flex"><img loading="lazy" class="cover" src="/books/{{.Book.ID}}/cover" alt=""><div><h3><a href="/books/{{.Book.ID}}">{{.Title}}</a></h3><small>{{.Book.ID}}</small></div></div><div>{{.Book.Status}} · {{.Book.Stage.Label}}<small>{{.Progress}}</small></div><a class="link" href="/books/{{.Book.ID}}">View pipeline</a></div>{{else}}<p class="empty">No books here yet.</p>{{end}}</section>
+<section class="section">{{range .Books}}<div class="row"><div class="flex"><img loading="lazy" class="cover" src="/books/{{.Book.ID}}/cover" alt=""><div><h3><a href="/books/{{.Book.ID}}">{{.Title}}</a></h3><small>{{.Book.ID}}</small></div></div><div>{{.Book.Stage.Label}} <span class="tag">{{.Book.Status}}</span><small>{{.Progress}}</small></div><a class="link" href="/books/{{.Book.ID}}">View pipeline</a></div>{{else}}<p class="empty">No books here yet.</p>{{end}}</section>
 {{else}}
 {{with .Status.NeedsYou}}<section class="section"><h2>Needs your decision <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{else}}{{if .Review}}<p class="empty">No books need your decision.</p>{{end}}{{end}}
 {{if not .Review}}
@@ -63,7 +63,7 @@
 {{end}}
 </main></body></html>
 {{define "items"}}{{range .}}<div class="row"><div class="flex"><img loading="lazy" class="cover" src="/books/{{.ID}}/cover" alt=""><div class="title"><h3><a href="/books/{{.ID}}">{{.Title}}</a></h3><small>{{.ID}}</small></div></div>
-<div><div class="state {{if eq .State "needs_you"}}warn{{else if eq .State "running"}}blue{{end}}">{{.Stage}} · {{if eq .State "needs_you"}}Needs you{{else}}{{.State}}{{end}}</div><small>{{if .Progress}}{{.Progress}}{{else if or (eq .State "needs_you") (eq .State "failed")}}{{.LastLine}}{{else}}{{.Next}}{{end}}</small></div>
+<div><div class="state {{if eq .State "needs_you"}}warn{{else if eq .State "running"}}blue{{end}}">{{.Stage}} <span>{{if eq .State "needs_you"}}Needs you{{else}}{{.State}}{{end}}</span></div><small>{{if .Progress}}{{.Progress}}{{else if or (eq .State "needs_you") (eq .State "failed")}}{{.LastLine}}{{else}}{{.Next}}{{end}}</small></div>
 {{if eq .State "needs_you"}}<a class="btn primary" href="/books/{{.ID}}?tab=review">Review</a>{{else}}<a class="link" href="/books/{{.ID}}">View pipeline</a>{{end}}</div>{{end}}{{end}}
 {{define "details"}}{{with .Detail.Document}}{{with .Details}}<div class="full">{{range .Doubts}}<p class="warn">{{.}}</p>{{end}}<h3>{{.Subtitle}}</h3>
 {{range .Credits}}<div class="keyvalue"><span>{{.Role}}</span><strong>{{.Name}}</strong></div>{{end}}

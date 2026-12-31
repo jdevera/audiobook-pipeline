@@ -46,7 +46,7 @@ func ProposalText(d *book.Document) string {
 	if d.FinalChapters != nil {
 		for i, c := range d.FinalChapters.List {
 			if reason := chapterMark(d, i).Doubt; reason != "" {
-				line("Doubt", strings.TrimSpace(chapters.Format([]book.Chapter{c.Chapter}))+" — "+reason)
+				line("Doubt", strings.TrimSpace(chapters.Format([]book.Chapter{c.Chapter}))+"  "+reason)
 			}
 		}
 	}

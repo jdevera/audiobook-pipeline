@@ -173,7 +173,7 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 	for _, store := range ordered {
 		var items []book.Edition
 		if live != nil {
-			live(fmt.Sprintf("searching Audible %s · %d editions found", store, len(editions)))
+			live(fmt.Sprintf("searching Audible %s, %d editions found", store, len(editions)))
 		}
 		for _, by := range []string{author, ""} {
 			for _, name := range titles {
@@ -202,7 +202,7 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 			break
 		}
 		if live != nil {
-			live(fmt.Sprintf("checking edition %s · %d found", editions[i].ASIN, len(editions)))
+			live(fmt.Sprintf("checking edition %s, %d found", editions[i].ASIN, len(editions)))
 		}
 		err := client.Enrich(ctx, &editions[i])
 		if errors.Is(err, audible.ErrNotBook) {

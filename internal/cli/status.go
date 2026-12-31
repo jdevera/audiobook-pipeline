@@ -41,9 +41,9 @@ func statusCommand(s service.Service) *cobra.Command {
 			worker = "Worker running"
 		}
 		if v.Context != "" {
-			worker = v.Context + " · " + worker
+			worker = v.Context + "  " + worker
 		}
-		if _, err = fmt.Fprintf(out, "%s · %d automatic · %d waiting for you · %d stopped\n", worker, len(v.Automatic), len(v.NeedsYou), len(v.Stopped)); err != nil {
+		if _, err = fmt.Fprintf(out, "%s  %d automatic, %d waiting for you, %d stopped\n", worker, len(v.Automatic), len(v.NeedsYou), len(v.Stopped)); err != nil {
 			return err
 		}
 		for _, group := range []struct {

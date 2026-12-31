@@ -89,6 +89,17 @@ func TestChapterRowControls(t *testing.T) {
 	}
 }
 
+func TestChapterPlayer(t *testing.T) {
+	if !strings.Contains(chapterScript, "<audio controls hidden>") || !strings.Contains(chapterScript, "local.onpause") || !strings.Contains(chapterScript, "local.onplay") {
+		t.Fatal("native playback should show precise time when paused")
+	}
+	for _, asset := range []string{script, chapterScript, page} {
+		if strings.Contains(asset, "·") || strings.Contains(asset, " — ") {
+			t.Fatal("unexpected separator")
+		}
+	}
+}
+
 func TestWebReadOnly(t *testing.T) {
 	root := t.TempDir()
 	db, err := store.Open(root + "/db")

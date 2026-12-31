@@ -26,13 +26,19 @@ func publishNotes(d service.Detail, message string) []string {
 				"    Approved  "+names(d.Document.Details.Credits, "narrator"))
 			continue
 		}
-		field, values, ok := strings.Cut(rest, " — shows ")
-		shown, approved, compared := strings.Cut(values, " · approved ")
+		field, values, ok := strings.Cut(rest, ": shows ")
+		if !ok {
+			field, values, ok = strings.Cut(rest, " \u2014 shows ")
+		}
+		shown, approved, compared := strings.Cut(values, `" and approved `)
+		if !compared {
+			shown, approved, compared = strings.Cut(values, "\" \u00b7 approved ")
+		}
 		if !ok || !compared {
 			notes = append(notes, "  "+rest)
 			continue
 		}
-		notes = append(notes, "  "+field, "    Shows     "+unquote(shown), "    Approved  "+unquote(approved))
+		notes = append(notes, "  "+field, "    Shows     "+unquote(shown+`"`), "    Approved  "+unquote(approved))
 	}
 	return notes
 }

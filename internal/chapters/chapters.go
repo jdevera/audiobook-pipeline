@@ -126,7 +126,7 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 	path := filepath.Join(dir, d.Audio.File)
 	l := locator{Stage: s, ctx: ctx, path: path, duration: d.Audio.Duration, note: note}
 	if live != nil {
-		l.live = func(msg string) { live(fmt.Sprintf("%s · %s elapsed", msg, time.Since(started).Round(time.Second))) }
+		l.live = func(msg string) { live(fmt.Sprintf("%s, %s elapsed", msg, time.Since(started).Round(time.Second))) }
 	}
 	if l.Pauses == nil {
 		l.Pauses = s.Tools.Pauses
@@ -324,7 +324,7 @@ func (l *locator) finish(d *book.Document, result *book.FinalChapters, moved int
 	if l.note != nil {
 		for i, mark := range result.List {
 			if mark.Doubt != "" {
-				l.note(fmt.Sprintf("Chapter %d, %s — %s", i+1, strings.TrimSpace(Format([]book.Chapter{mark.Chapter})), mark.Doubt))
+				l.note(fmt.Sprintf("Chapter %d, %s: %s", i+1, strings.TrimSpace(Format([]book.Chapter{mark.Chapter})), mark.Doubt))
 			}
 		}
 	}

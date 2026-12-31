@@ -36,7 +36,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Chapters *book.FinalChapters
 		Audio    *book.Audio
 		Servers  []string
-	}{4, d.Details, d.FinalChapters, d.Audio, names})
+	}{5, d.Details, d.FinalChapters, d.Audio, names})
 	return string(data)
 }
 
@@ -209,7 +209,7 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 				mu.Lock()
 				defer mu.Unlock()
 				status[i] = names[i] + ": " + msg
-				live(fmt.Sprintf("%s · %s elapsed", strings.Join(status, " · "), time.Since(start).Round(time.Second)))
+				live(fmt.Sprintf("%s, %s elapsed", strings.Join(status, ", "), time.Since(start).Round(time.Second)))
 			}
 			milestone := func(msg string) {
 				if note == nil {
@@ -217,7 +217,7 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 				}
 				mu.Lock()
 				defer mu.Unlock()
-				note(fmt.Sprintf("%s: %s · %s elapsed", names[i], msg, time.Since(start).Round(time.Millisecond)))
+				note(fmt.Sprintf("%s: %s, %s elapsed", names[i], msg, time.Since(start).Round(time.Millisecond)))
 			}
 			diff, err := s.show(ctx, server, rec.Path, &want, report, milestone, &values[i])
 			switch {
@@ -260,7 +260,7 @@ func (s Stage) RunWithProgress(ctx context.Context, dir string, d *book.Document
 		return book.Result{Outcome: book.NeedsYou, Message: strings.Join(issues, "\n")}, nil
 	}
 	if len(differences) > 0 {
-		return book.Result{Outcome: book.Done, Message: fmt.Sprintf("import complete · %d differences recorded", len(differences))}, nil
+		return book.Result{Outcome: book.Done, Message: fmt.Sprintf("import complete with %d differences recorded", len(differences))}, nil
 	}
 	if err = s.Store.Accept(ctx, d.ID, nil); err != nil {
 		return book.Result{}, err

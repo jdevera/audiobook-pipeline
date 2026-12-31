@@ -60,7 +60,7 @@ func (q *Question) match(d *book.Document, all bool) {
 		edition = append(edition, "Audible "+strings.ToUpper(v.Audible.Store))
 	}
 	if len(edition) > 0 && len(q.Editions) == 0 {
-		q.Notes = append(q.Notes, strings.Join(edition, " · "))
+		q.Notes = append(q.Notes, strings.Join(edition, ", "))
 	}
 	if v.Cover != nil && len(q.Editions) == 0 {
 		q.Notes = append(q.Notes, fmt.Sprintf("Cover  %d × %d", v.Cover.Width, v.Cover.Height))
@@ -124,7 +124,7 @@ func (q *Question) match(d *book.Document, all bool) {
 	}
 	for i, e := range d.Editions {
 		if e.Cover != nil {
-			q.Artwork = append(q.Artwork, Artwork{fmt.Sprintf("edition:%d", i+1), "Audible " + strings.ToUpper(e.Store) + " · " + e.ASIN, *e.Cover})
+			q.Artwork = append(q.Artwork, Artwork{fmt.Sprintf("edition:%d", i+1), "Audible " + strings.ToUpper(e.Store) + " " + e.ASIN, *e.Cover})
 		}
 	}
 	if len(q.Artwork) > 0 {

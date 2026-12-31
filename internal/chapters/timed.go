@@ -52,12 +52,12 @@ func (l *locator) timedJoins(d *book.Document) (*book.FinalChapters, int, error)
 		return nil, 0, nil
 	}
 	if l.note != nil {
-		l.note(fmt.Sprintf("Listening settings · %g s clips at file boundaries · %g s minimum pause after a title", l.Settings.ClipSeconds, l.Settings.TitlePauseSeconds))
+		l.note(fmt.Sprintf("Listening settings: %g s clips at file boundaries and %g s minimum pause after a title", l.Settings.ClipSeconds, l.Settings.TitlePauseSeconds))
 	}
 	result := &book.FinalChapters{Origin: src.Origin}
 	chapters, parts, moved := 0, 0, 0
 	for i, ch := range src.List {
-		l.progress(fmt.Sprintf("listening for headings at file boundaries · %d/%d", i+1, len(src.List)))
+		l.progress(fmt.Sprintf("listening for headings at file boundaries %d/%d", i+1, len(src.List)))
 		l.bounds(src.List, i, 0)
 		seconds := min(l.Settings.ClipSeconds, l.upper-ch.Start)
 		if seconds <= 0 {
