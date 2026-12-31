@@ -43,6 +43,15 @@ func TestDesignAssets(t *testing.T) {
 	}
 }
 
+func TestChapterSettingsControl(t *testing.T) {
+	if !strings.Contains(ui, "settings: '<path") || !strings.Contains(chapterScript, "icon('settings')") || !strings.Contains(chapterScript, "Chapter listening settings") {
+		t.Fatal("missing chapter settings icon or accessible label")
+	}
+	if !strings.Contains(style, ".chapterSettings:hover") || !strings.Contains(style, ".chapterSettings:focus-visible") {
+		t.Fatal("missing hover or keyboard tooltip")
+	}
+}
+
 func TestWebReadOnly(t *testing.T) {
 	root := t.TempDir()
 	db, err := store.Open(root + "/db")

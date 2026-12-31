@@ -4,7 +4,7 @@ function chapterSettings(id, doc, defaults) {
   const button = document.createElement('button')
   button.className = 'chapterSettings'
   button.setAttribute('aria-label','Chapter listening settings')
-  button.textContent = '⚙︎'
+  button.innerHTML = icon('settings')
   const dialog = document.createElement('dialog')
   dialog.setAttribute('aria-labelledby','settingsHeading')
   dialog.innerHTML = `<h2 id="settingsHeading">Chapter listening settings</h2>
@@ -56,7 +56,7 @@ function chapterSettings(id, doc, defaults) {
       save.disabled = false
     }
   }
-  document.querySelector('.chapterSummary').prepend(button)
+  document.querySelector('.chapterSummaryHeader').append(button)
   document.body.append(dialog)
 }
 
@@ -74,7 +74,7 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
   addSource('Audible ' + (edition?.store || '').toUpperCase(),edition?.chapters?.list)
   const flagged = proposal.filter(m => m.doubt)
   const issues = flagged.map(m => '<a class="link" href="#chapter-'+m.number+'">Chapter '+m.number+'</a>').join(' · ')
-  const summary = '<div class="chapterSummary"><strong>'+text(q.recommendation)+'</strong>'+(issues ? '<p>Check '+issues+'</p>' : '')+'</div>'
+  const summary = '<div class="chapterSummary"><div class="chapterSummaryHeader"><strong>'+text(q.recommendation)+'</strong></div>'+(issues ? '<p>Check '+issues+'</p>' : '')+'</div>'
   const options = sources.map((s,i) => '<label><input type="radio" name="chapterSource" value="'+i+'" '+(i===0?'checked':'')+'>'+text(s.name)+' · '+s.marks.length+'</label>').join('')
   panel.insertAdjacentHTML('beforeend',summary+'<fieldset class="chapterSources"><legend>Chapter list</legend>'+options+'</fieldset><p id="chapterHint"></p><div id="chapterRows"></div><div class="chapterDecision"><p id="chapterOutcome"></p><div class="actions"><button class="btn primary" id="approveList"></button><button class="link" id="editList">Edit full list</button><button class="link" id="resetList">Discard edits</button><a class="link" href="/review">Leave waiting</a></div></div>')
   const rows = element('chapterRows')
