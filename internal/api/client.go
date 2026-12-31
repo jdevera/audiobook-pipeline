@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/chapters"
 	"github.com/jdevera/audiobook-pipeline/internal/check"
 	"github.com/jdevera/audiobook-pipeline/internal/service"
 )
@@ -27,6 +28,15 @@ type clipRequest struct {
 	ID   string
 	Mark int
 	At   *float64
+}
+
+func (c *clientService) SuggestChapters(ctx context.Context, id string, feedback chapters.Feedback) (chapters.Advice, error) {
+	var advice chapters.Advice
+	err := c.call(ctx, "chapters/suggest", struct {
+		ID       string
+		Feedback chapters.Feedback
+	}{id, feedback}, &advice)
+	return advice, err
 }
 
 func (c *clientService) Clip(ctx context.Context, id string, mark int) ([]byte, error) {
@@ -57,7 +67,16 @@ func (c *clientService) noAnswer(change bool) error {
 }
 
 func (c *clientService) call(ctx context.Context, path string, input, out any) error {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	timeout := 10 * time.Second
+	if path == "chapters/suggest" {
+		timeout = 65 * time.Second
+		copyClient := *c.http
+		copyClient.Timeout = timeout
+		copyService := *c
+		copyService.http = &copyClient
+		c = &copyService
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	method := http.MethodGet
 	var data []byte

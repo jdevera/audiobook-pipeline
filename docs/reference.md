@@ -58,6 +58,7 @@ abp review BOOK --action move --mark 3 --value 00:01:04.387
 abp review BOOK --action rename --mark 3 --value Introduction
 abp review BOOK --action edit --value chapters.txt
 abp review BOOK --action edit --value chapters.txt --preview --json
+abp review BOOK --action suggest --preview --json --value feedback.json
 abp review BOOK --action edit --value chapters.txt --wait
 abp review BOOK --action order --value order.txt
 ```
@@ -130,7 +131,11 @@ Set `ABP_WORKERS=2` to let a second book progress while the first is running. Tr
 
 ## Listening
 
-In Chapters, `abp` transcribes a few seconds around each mark and moves the mark to the spoken heading. A book takes a few minutes.
+In Chapters, `abp` transcribes a few seconds around each mark and moves the mark to the spoken heading. A book takes a few minutes. When a part and chapter are announced together, ABP checks the intervening pause and proposes a separate mark. Estimated times need review.
+
+In the web review, compare the lists by time or drop the working `book.m4b` onto the player. Local playback uses the browser's file access. Listen starts at the mark and −3 s includes the lead-in. Set start here uses the current playback position. Edits stay in the browser until you approve them.
+
+For optional suggestions, set `ABP_CHAPTER_MODEL_URL` to a chat completions endpoint accepting JSON output, `ABP_CHAPTER_MODEL` to its model name and, if needed, `ABP_CHAPTER_MODEL_KEY_FILE` to a file containing its bearer key. Only an explicit request sends chapter titles, times, transcripts and feedback to the provider. The CLI feedback file accepts a `notes` string, a `mark_notes` object keyed by chapter number and an optional `draft` in chapter list format. The model returns a proposal for review.
 
 The speech model is about 670 MB. It is downloaded the first time a book needs it and saved in `ABP_MODELS`, which is `/state/models` in Docker. To download it in advance, run `abp models download`. To use a model file you already have, set `ABP_SPEECH_MODEL` to its path.
 

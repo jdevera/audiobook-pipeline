@@ -17,6 +17,7 @@ import (
 )
 
 type Stage struct {
+	Advisor     Advisor
 	Tools       media.Tools
 	Listener    speech.Listener
 	Open        func(context.Context, func(string), func(string)) (speech.Listener, error)
@@ -59,7 +60,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Names        []string
 		Correction   string
 		Listen, Auto bool
-	}{16, d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
+	}{17, d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
 	return string(data)
 }
 func doubt(c *book.FinalChapter, reason string) {
@@ -258,8 +259,13 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 			doubt(&result.List[i], "chapter name is a placeholder")
 		}
 	}
+	if origin != "imported" && s.listening() {
+		if err := l.splitParts(result); err != nil {
+			return book.Result{}, err
+		}
+	}
 	d.FinalChapters = result
-	l.checking(result, len(list), moved)
+	l.checking(result, len(result.List), moved)
 	outcome := book.NeedsYou
 	if s.AutoApprove && !slices.ContainsFunc(result.List, func(c book.FinalChapter) bool { return c.Doubt != "" }) {
 		outcome = book.Done

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/chapters"
 	"github.com/jdevera/audiobook-pipeline/internal/check"
 	"github.com/jdevera/audiobook-pipeline/internal/journal"
 )
@@ -21,6 +22,7 @@ type Summary struct {
 	Live     map[book.Stage]string `json:",omitempty"`
 }
 type Detail struct {
+	CanSuggest  bool `json:"can_suggest,omitempty"`
 	Book        book.Book
 	Document    *book.Document
 	Events      []journal.Event
@@ -65,6 +67,7 @@ type Service interface {
 	EditionCover(context.Context, string, int) ([]byte, error)
 	Clip(context.Context, string, int) ([]byte, error)
 	ClipAt(context.Context, string, float64) ([]byte, error)
+	SuggestChapters(context.Context, string, chapters.Feedback) (chapters.Advice, error)
 }
 type Error struct{ Code, Message string }
 

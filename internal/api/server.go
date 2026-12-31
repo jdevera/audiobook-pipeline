@@ -11,6 +11,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/chapters"
 	"github.com/jdevera/audiobook-pipeline/internal/service"
 )
 
@@ -25,6 +26,17 @@ type action struct {
 
 func NewServer(newService func(string) service.Service) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST "+prefix+"chapters/suggest", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ID       string
+			Feedback chapters.Feedback
+		}
+		if !read(w, r, &req) {
+			return
+		}
+		result, err := newService("").SuggestChapters(r.Context(), req.ID, req.Feedback)
+		reply(w, result, err)
+	})
 	mux.HandleFunc("GET "+prefix+"worker", func(w http.ResponseWriter, r *http.Request) {
 		active, err := newService("").WorkerActive(r.Context())
 		reply(w, active, err)

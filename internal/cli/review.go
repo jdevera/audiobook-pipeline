@@ -16,6 +16,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/chapters"
 	"github.com/jdevera/audiobook-pipeline/internal/pipeline"
 	"github.com/jdevera/audiobook-pipeline/internal/review"
 	"github.com/jdevera/audiobook-pipeline/internal/service"
@@ -45,8 +46,8 @@ func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
 		if answer.Action != "" && (ref == "" || asJSON && !previewOnly) {
 			return errors.New("give a book for --action and use --json only with --preview")
 		}
-		if previewOnly && answer.Action != "edit" && answer.Action != "move" && answer.Action != "rename" && answer.Action != "generate" {
-			return errors.New("--preview requires --action edit, move, rename or generate")
+		if previewOnly && answer.Action != "edit" && answer.Action != "move" && answer.Action != "rename" && answer.Action != "generate" && answer.Action != "suggest" {
+			return errors.New("--preview requires --action edit, move, rename, generate or suggest")
 		}
 		if wait && (answer.Action == "" || previewOnly || answer.Action == "skip" || answer.Action == "play" || answer.Action == "cover") {
 			return errors.New("--wait requires an action that queues the book")
@@ -94,6 +95,38 @@ func reviewCommand(s service.Service, r *pipeline.Runner) *cobra.Command {
 				continue
 			}
 			q := review.Ask(d, all)
+			if answer.Action == "suggest" {
+				if !d.CanSuggest || d.Document == nil || d.Document.FinalChapters == nil {
+					return errors.New("chapter suggestions are unavailable for this book")
+				}
+				if !previewOnly {
+					return errors.New("use --preview to request a chapter suggestion")
+				}
+				var feedback chapters.Feedback
+				if answer.Value != "" {
+					data, err := os.ReadFile(answer.Value) // #nosec G703 -- The local user supplies the feedback file.
+					if err != nil {
+						return err
+					}
+					if err = json.Unmarshal(data, &feedback); err != nil {
+						return err
+					}
+				}
+				if feedback.Draft == "" {
+					for _, m := range d.Document.FinalChapters.List {
+						feedback.Draft += chapters.Format([]book.Chapter{m.Chapter})
+					}
+				}
+				advice, err := s.SuggestChapters(ctx, d.Book.ID, feedback)
+				if err != nil {
+					return err
+				}
+				if asJSON {
+					return json.NewEncoder(cmd.OutOrStdout()).Encode(advice)
+				}
+				_, err = fmt.Fprintln(cmd.OutOrStdout(), advice.Explanation+"\n\n"+advice.List)
+				return err
+			}
 			if answer.Action == "edit" || answer.Action == "order" {
 				data, err := os.ReadFile(answer.Value) // #nosec G703 -- The local user supplies the import file.
 				if err != nil {

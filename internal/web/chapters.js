@@ -1,6 +1,6 @@
 'use strict'
 
-function chapterReview(panel, doc, q, submit, feedback) {
+function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
   const proposal = [...q.marks].sort((a,b) => a.number-b.number)
   const edition = doc.editions?.find(e => e.store === doc.details?.audible?.store && e.asin === doc.details?.audible?.asin)
   const sources = [{name:'ABP recommendation', marks:proposal}]
@@ -18,6 +18,49 @@ function chapterReview(panel, doc, q, submit, feedback) {
   const options = sources.map((s,i) => '<label><input type="radio" name="chapterSource" value="'+i+'" '+(i===0?'checked':'')+'>'+text(s.name)+' · '+s.marks.length+'</label>').join('')
   panel.insertAdjacentHTML('beforeend',summary+'<fieldset class="chapterSources"><legend>Chapter list</legend>'+options+'</fieldset><p id="chapterHint"></p><div id="chapterRows"></div><div class="chapterDecision"><p id="chapterOutcome"></p><div class="actions"><button class="btn primary" id="approveList"></button><button class="link" id="editList">Edit full list</button><button class="link" id="resetList">Discard edits</button><a class="link" href="/review">Leave waiting</a></div></div>')
   const rows = element('chapterRows')
+  if (!doc.final_chapters?.reason) element('reasons').insertAdjacentHTML('beforeend','<p>ABP did not save comparison scores for this run.</p>')
+  panel.querySelector('.chapterSources').insertAdjacentHTML('beforebegin','<div class="localPlayer"><label>Play a local M4B <input type="file" accept=".m4b,.m4a,audio/mp4"></label><span>Drop the working book.m4b here or choose it from disk. Audio stays in this browser.</span><p role="status"></p><audio controls hidden></audio><button class="link" hidden>Use server clips</button></div>')
+  const player = panel.querySelector('.localPlayer')
+  const showLocal = enabled => {
+    local.hidden = player.querySelector('button').hidden = !enabled
+    rows.querySelectorAll('.localTools').forEach(button => button.hidden = !enabled)
+  }
+  const audioFile = player.querySelector('input')
+  const local = player.querySelector('audio')
+  const status = player.querySelector('p')
+  let fileURL = ''
+  const detach = () => {
+    local.pause()
+    local.removeAttribute('src')
+    local.load()
+    if (fileURL) URL.revokeObjectURL(fileURL)
+    fileURL = ''
+    audioFile.value = ''
+    showLocal(false)
+    status.textContent = ''
+  }
+  const openFile = file => {
+    if (!file) return
+    stop()
+    detach()
+    fileURL = URL.createObjectURL(file)
+    local.onloadedmetadata = () => {
+      if (Math.abs(local.duration-duration)>2 || !Number.isFinite(local.duration)) {
+        detach()
+        status.textContent = 'This file has a different duration. Choose the working book.m4b.'
+        return
+      }
+      status.textContent = file.name+' · '+time(local.duration)
+      showLocal(true)
+    }
+    local.onerror = () => {detach(); status.textContent = 'This browser could not play the file.'}
+    local.src = fileURL
+  }
+  audioFile.onchange = () => openFile(audioFile.files[0])
+  player.ondragover = event => event.preventDefault()
+  player.ondrop = event => {event.preventDefault(); openFile(event.dataTransfer.files[0])}
+  player.querySelector('button').onclick = detach
+  local.ontimeupdate = () => {if (!local.hidden) status.textContent = time(local.currentTime)+' / '+time(local.duration)}
   const approve = element('approveList')
   const reset = element('resetList')
   const edit = element('editList')
@@ -25,6 +68,7 @@ function chapterReview(panel, doc, q, submit, feedback) {
   let selected = 0
   let marks = []
   const drafts = sources.map(s => s.marks.map(m => ({...m})))
+  const feedbackByList = sources.map(() => ({}))
   let playing = null
   let clipURL = ''
   const stop = () => {
@@ -40,6 +84,24 @@ function chapterReview(panel, doc, q, submit, feedback) {
     const parts = /^(\d{2,}):([0-5]\d):([0-5]\d\.\d{3})$/.exec(stamp)
     return parts ? Number(parts[1])*3600 + Number(parts[2])*60 + Number(parts[3]) : NaN
   }
+  const comparison = document.createElement('details')
+  comparison.className = 'chapterComparison'
+  comparison.innerHTML = '<summary class="link">Compare all lists by time</summary><p>Marks within 10 seconds are grouped. A dash means there is no nearby mark.</p>'
+  const groups = []
+  const originalCount = sources.length
+  const events = sources.flatMap((source,index) => source.marks.map(m => ({...m,index}))).sort((a,b) => seconds(a.time)-seconds(b.time))
+  for (const mark of events) {
+    let group = groups.at(-1)
+    if (!group || group[mark.index] || seconds(mark.time)-group.start>10) {
+      group = Array(sources.length).fill(null)
+      group.start = seconds(mark.time)
+      groups.push(group)
+    }
+    group[mark.index] = mark
+  }
+  comparison.insertAdjacentHTML('beforeend',table(sources.map(s=>s.name),groups.map(group=>group.map(m=>m ? m.time+' · '+m.title : '—'))))
+  panel.querySelector('.chapterSources').before(comparison)
+
   const serialize = list => list.map(m => m.time+' '+m.title).join('\n')
   const update = () => {
     const changed = serialize(marks) !== serialize(proposal)
@@ -55,22 +117,58 @@ function chapterReview(panel, doc, q, submit, feedback) {
       const start = seconds(marks[i].time)
       const end = marks[i+1] ? seconds(marks[i+1].time) : duration
       row.querySelector('output').textContent = end > start ? time(end-start) : '—'
-      row.querySelector('.play').disabled = !(start >= 0 && start < duration)
+      row.querySelectorAll('.play').forEach(button => button.disabled = !(start >= 0 && start < duration))
+      const group = groups.find(g => g[selected]?.number === i+1)
+      const nearby = row.querySelector('.nearby')
+      if (nearby) {
+        nearby.innerHTML = group.flatMap((m,j) => {
+          if (j === selected || !m || !Number.isFinite(start)) return []
+          const delta = seconds(m.time)-start
+          return [text(sources[j].name+' · '+m.title+' · '+(delta>0?'+':'')+delta.toFixed(3)+' s')]
+        }).join('<br>')
+      }
     })
   }
   const render = () => {
     stop()
     rows.innerHTML = '<table class="dataTable chapterTable"><thead><tr><th>#</th><th>Start</th><th>Duration</th><th>Title</th><th>Audio</th></tr></thead><tbody>'+marks.map((m,i) =>
-      '<tr id="chapter-'+(i+1)+'"><td data-label="Chapter">'+(i+1)+'</td><td data-label="Start"><input aria-label="Start of chapter '+(i+1)+'" value="'+text(m.time)+'"></td><td data-label="Duration"><output></output></td><td data-label="Title"><input aria-label="Title of chapter '+(i+1)+'" value="'+text(m.title)+'">'+(m.doubt ? '<div class="chapterNote">'+text(m.doubt)+'</div>' : '')+(m.heard && !m.doubt?.includes(m.heard) ? '<small>Heard “'+text(m.heard)+'”</small>' : '')+'</td><td data-label="Audio"><button class="link play">Listen</button><div class="clip"></div></td></tr>').join('')+'</tbody></table>'
+      '<tr id="chapter-'+(i+1)+'"><td data-label="Chapter">'+(i+1)+'</td><td data-label="Start"><input aria-label="Start of chapter '+(i+1)+'" value="'+text(m.time)+'"></td><td data-label="Duration"><output></output></td><td data-label="Title"><input aria-label="Title of chapter '+(i+1)+'" value="'+text(m.title)+'">'+(m.doubt ? '<div class="chapterNote">'+text(m.doubt)+'</div>' : '')+(m.heard && !m.doubt?.includes(m.heard) ? '<small>Heard “'+text(m.heard)+'”</small>' : '')+'</td><td data-label="Audio"><button class="link play">Listen</button><button class="link play before">−3 s</button><div class="localTools" '+(local.hidden?'hidden':'')+'><button class="link setHere">Set start here</button><button class="link nudge" data-shift="-0.1">−100 ms</button> <button class="link nudge" data-shift="0.1">+100 ms</button></div><div class="clip"></div></td></tr>').join('')+'</tbody></table>'
     rows.querySelectorAll('tbody tr').forEach((row,i) => {
       const [start,title] = row.querySelectorAll('input')
+      const titleCell = title.parentElement
+      if (selected < originalCount) titleCell.insertAdjacentHTML('beforeend','<small class="nearby"></small>')
+      if (canSuggest) {
+        const note = document.createElement('input')
+        note.placeholder = 'Feedback for this mark'
+        note.setAttribute('aria-label','Feedback for chapter '+(i+1))
+        note.value = feedbackByList[selected][i+1] || ''
+        note.oninput = () => {feedbackByList[selected][i+1] = note.value}
+        titleCell.append(note)
+      }
       start.oninput = () => {stop(); marks[i].time = start.value; update()}
       title.oninput = () => {marks[i].title = title.value; update()}
-      row.querySelector('.play').onclick = async () => {
+      row.querySelector('.setHere').onclick = () => {
+        start.value = time(local.currentTime)
+        start.oninput()
+      }
+      row.querySelectorAll('.nudge').forEach(button => button.onclick = () => {
+        const at = seconds(start.value) + Number(button.dataset.shift)
+        if (!(at>=0 && at<duration)) return
+        start.value = time(at)
+        start.oninput()
+        local.currentTime = at
+      })
+      row.querySelectorAll('.play').forEach(button => button.onclick = async () => {
         stop()
         const target = row.querySelector('.clip')
         playing = target
         const at = seconds(marks[i].time)
+        const from = button.classList.contains('before') ? Math.max(0,at-3) : at
+        if (!local.hidden) {
+          local.currentTime = from
+          try {await local.play()} catch (e) {status.textContent = e.message}
+          return
+        }
         target.textContent = 'Fetching audio…'
         try {
           const encoded = await request('clip',{ID:q.id,At:at})
@@ -78,6 +176,7 @@ function chapterReview(panel, doc, q, submit, feedback) {
           const bytes = Uint8Array.from(atob(encoded),ch => ch.charCodeAt(0))
           const audio = document.createElement('audio')
           audio.controls = true
+          audio.currentTime = from-Math.max(0,at-3)
           clipURL = URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}))
           audio.src = clipURL
           const position = document.createElement('small')
@@ -85,14 +184,14 @@ function chapterReview(panel, doc, q, submit, feedback) {
           target.replaceChildren(position,audio)
           await audio.play()
         } catch (e) {if (playing === target) target.textContent = e.message}
-      }
+      })
     })
     update()
   }
   const select = index => {
     selected = index
     marks = drafts[index]
-    element('chapterHint').textContent = (index ? 'Original marks before alignment. Listen before using these times. ' : '')+'Edit a start time or title directly. Listen plays up to eight seconds around the mark.'
+    element('chapterHint').textContent = (index ? 'Check these times against the audio before using them. ' : '')+'Edit a start time or title directly. Listen starts at the mark. −3 s plays the lead-in.'
     panel.querySelector('.chapterSummary').hidden = index !== 0
     render()
   }
@@ -116,6 +215,48 @@ function chapterReview(panel, doc, q, submit, feedback) {
       submit({Action:'edit',Value:form.querySelector('textarea').value},true)
     }
     action.scrollIntoView({block:'nearest'})
+  }
+  if (canSuggest) {
+    const model = document.createElement('section')
+    model.className = 'actionForm'
+    model.innerHTML = '<h3>Revise with a model</h3><label>Feedback on the whole list<textarea></textarea></label><p>Send the chapter lists, transcripts, times and your feedback to the configured model. Audio stays here.</p><button class="btn">Suggest a new list</button><div role="status"></div>'
+    panel.querySelector('.chapterDecision').before(model)
+    const button = model.querySelector('button')
+    const result = model.querySelector('[role=status]')
+    button.onclick = async () => {
+      button.disabled = true
+      result.textContent = 'Preparing a suggestion…'
+      const input = {draft:serialize(marks),notes:model.querySelector('textarea').value,mark_notes:feedbackByList[selected]}
+      try {
+        const advice = await request('chapters/suggest',{ID:q.id,Feedback:input})
+        result.replaceChildren()
+        const explanation = document.createElement('p')
+        explanation.textContent = advice.explanation
+        const review = document.createElement('button')
+        review.className = 'btn'
+        review.textContent = 'Review suggested list'
+        review.onclick = () => {
+          const suggested = advice.list.trim().split('\n').map((line,i) => {
+            const offset = line.indexOf(' ')
+            return {number:i+1,time:line.slice(0,offset),title:line.slice(offset+1)}
+          })
+          const index = sources.length
+          sources.push({name:'Model suggestion',marks:suggested})
+          drafts.push(suggested.map(m=>({...m})))
+          feedbackByList.push({})
+          const label = document.createElement('label')
+          label.innerHTML = '<input type="radio" name="chapterSource" value="'+index+'">Model suggestion · '+suggested.length
+          const radio = label.querySelector('input')
+          radio.onchange = () => select(index)
+          panel.querySelector('.chapterSources').append(label)
+          radio.click()
+          label.scrollIntoView({block:'nearest'})
+          review.remove()
+        }
+        result.append(explanation,review)
+      } catch (e) {result.textContent = e.message}
+      finally {button.disabled = false}
+    }
   }
   select(0)
 }

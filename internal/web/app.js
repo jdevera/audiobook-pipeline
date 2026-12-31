@@ -343,7 +343,7 @@ function renderReview(detail, q, covers) {
   }
 
   if (choices.some(c => c.action === 'play')) {
-    chapterReview(element('choices'),doc,q,submit,feedback)
+    chapterReview(element('choices'),doc,q,submit,feedback,detail.can_suggest)
     return
   }
   const formFor = choice => {

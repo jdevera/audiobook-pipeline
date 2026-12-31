@@ -218,6 +218,7 @@ func execute() error {
 				}
 			}
 			chapterStage := chapters.Stage{Tools: tools, AutoApprove: autoChapters}
+			chapterStage.Advisor = chapters.Advisor{URL: setting("CHAPTER_MODEL_URL", ""), Model: setting("CHAPTER_MODEL", ""), KeyFile: setting("CHAPTER_MODEL_KEY_FILE", "")}
 			if program != "off" {
 				chapterStage.Open = func(ctx context.Context, note, progress func(string)) (speech.Listener, error) {
 					m := model

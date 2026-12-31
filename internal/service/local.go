@@ -97,6 +97,7 @@ func (l *local) Show(ctx context.Context, ref string) (Detail, error) {
 		return Detail{}, translate(err, "internal")
 	}
 	d := Detail{Book: b, Events: events}
+	d.CanSuggest = b.Stage == book.ChaptersStage && b.Status == book.NeedsApproval && l.advisor().Enabled()
 	if b.Stage == book.Publish || b.Status == book.Imported {
 		d.Differences, err = l.r.Store.Differences(ctx, b.ID)
 		if err != nil {
@@ -145,6 +146,27 @@ func (l *local) name() string {
 func (l *local) Set(ctx context.Context, id, field, value string) error {
 	return translate(l.r.Set(ctx, id, field, value, l.name()), "refused")
 }
+func (l *local) advisor() chapters.Advisor {
+	for _, stage := range l.r.Stages {
+		if s, ok := stage.(chapters.Stage); ok {
+			return s.Advisor
+		}
+	}
+	return chapters.Advisor{}
+}
+
+func (l *local) SuggestChapters(ctx context.Context, id string, feedback chapters.Feedback) (chapters.Advice, error) {
+	d, err := l.Show(ctx, id)
+	if err != nil {
+		return chapters.Advice{}, err
+	}
+	if d.Book.ID != id || !d.CanSuggest || d.Document == nil {
+		return chapters.Advice{}, &Error{"refused", "chapter suggestions are unavailable for this book"}
+	}
+	result, err := l.advisor().Suggest(ctx, d.Document, feedback)
+	return result, translate(err, "refused")
+}
+
 func (l *local) Clip(ctx context.Context, id string, mark int) ([]byte, error) {
 	return l.clip(ctx, id, mark, nil)
 }
