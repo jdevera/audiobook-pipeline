@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -27,6 +28,9 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 	pending, err := r.Store.Pending(ctx, id)
 	if err != nil {
 		return err
+	}
+	if field == "chapter_settings" && (b.Stage != book.ChaptersStage || b.Status != book.NeedsApproval || pending.Target == id) {
+		return errors.New("the book must be waiting for chapter review")
 	}
 	if b.Status == book.Imported || pending.Target == id {
 		return r.change(ctx, b, field, value, actor)
@@ -114,9 +118,25 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 	if _, ok := d.Corrections[field]; !ok && field == "title" && d.Details != nil {
 		old = d.Details.Title
 	}
-	owner, err := correct.Set(d, field, value, actor)
-	if err != nil {
-		return err
+	var owner book.Stage
+	if field == "chapter_settings" {
+		owner = book.ChaptersStage
+		d.ChapterOverride = nil
+		if value != correct.Reset {
+			var settings book.ChapterSettings
+			if err = json.Unmarshal([]byte(value), &settings); err != nil {
+				return err
+			}
+			if err = settings.Validate(); err != nil {
+				return err
+			}
+			d.ChapterOverride = &settings
+		}
+	} else {
+		owner, err = correct.Set(d, field, value, actor)
+		if err != nil {
+			return err
+		}
 	}
 	msg := fmt.Sprintf("%s: %q → %q", field, old, value)
 	if value == correct.Reset {
@@ -126,6 +146,13 @@ func (r *Runner) Set(ctx context.Context, id, field, value, actor string) error 
 	b.Status = book.Queued
 	b.Stage = owner
 	e := journal.Event{At: time.Now(), Stage: owner, Kind: "corrected", Message: msg, Actor: actor}
+	if field == "chapter_settings" {
+		e.Kind = "rerun"
+		e.Message = "rerunning Chapters with the instance defaults"
+		if v := d.ChapterOverride; v != nil {
+			e.Message = fmt.Sprintf("rerunning Chapters with %g s clips and a %g s title pause", v.ClipSeconds, v.TitlePauseSeconds)
+		}
+	}
 	if confirmed {
 		e.Kind = "approved"
 		e.Message = fmt.Sprintf("%s applied and accepted the edited list of %d chapters", actor, len(d.FinalChapters.List))

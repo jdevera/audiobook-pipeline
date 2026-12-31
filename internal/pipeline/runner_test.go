@@ -16,6 +16,7 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/transform"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/correct"
 	"github.com/jdevera/audiobook-pipeline/internal/store"
 )
 
@@ -232,6 +233,37 @@ func TestPauseAfter(t *testing.T) {
 		t.Fatal(a, b)
 	}
 }
+func TestChapterOverride(t *testing.T) {
+	r, _, transform := setup(t)
+	c := &fake{n: book.ChaptersStage, needs: true}
+	r.Stages = append(r.Stages, c)
+	item := add(t, r, 0)
+	work(t, r)
+	ctx := t.Context()
+	if err := r.Set(ctx, item.ID, "chapter_settings", `{"clip_seconds":60,"title_pause_seconds":1.8}`, "me"); err == nil {
+		t.Fatal("accepted invalid length")
+	}
+	state(t, r, item, book.NeedsApproval)
+	if err := r.Store.ForgetStage(ctx, item.ID, book.Transform); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Set(ctx, item.ID, "chapter_settings", `{"clip_seconds":15,"title_pause_seconds":1.8}`, "me"); err != nil {
+		t.Fatal(err)
+	}
+	work(t, r)
+	d, err := book.Load(filepath.Join(item.WorkDir, "pipeline.json"))
+	if err != nil || d.ChapterOverride == nil || d.ChapterOverride.ClipSeconds != 15 || transform.calls != 1 || c.calls != 2 {
+		t.Fatal(d, err, transform, c)
+	}
+	if err := r.Set(ctx, item.ID, "chapter_settings", correct.Reset, "me"); err != nil {
+		t.Fatal(err)
+	}
+	d, err = book.Load(filepath.Join(item.WorkDir, "pipeline.json"))
+	if err != nil || d.ChapterOverride != nil {
+		t.Fatal(d, err)
+	}
+}
+
 func TestRunFromChapters(t *testing.T) {
 	r, a, b := setup(t)
 	c := &fake{n: book.ChaptersStage}

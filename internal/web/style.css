@@ -808,3 +808,7 @@ audio{max-width:100%;width:100%}
 .chapterComparison td{grid-column:1/-1}
 .chapterTable td[data-label="Audio"] .clip{flex-basis:100%}
 }
+
+.chapterSettings{float:right;display:grid;place-items:center;min-width:36px;min-height:36px;border:0;background:transparent;color:var(--muted);font-size:21px;cursor:pointer}
+.chapterSettings:hover,.chapterSettings:focus-visible{color:var(--blue)}
+#settingsHeading ~ form label{display:block;margin-bottom:16px}

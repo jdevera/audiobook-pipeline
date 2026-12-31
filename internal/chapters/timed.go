@@ -49,12 +49,15 @@ func (l *locator) timedJoins(d *book.Document) (*book.FinalChapters, int, error)
 	if e := edition(d); e != nil && !genericNames(e.Chapters.List, d.Source.Files, bookTitle(d)) {
 		return nil, 0, nil
 	}
+	if l.note != nil {
+		l.note(fmt.Sprintf("Listening settings · %g s clips at file boundaries · %g s minimum pause after a title", l.Settings.ClipSeconds, l.Settings.TitlePauseSeconds))
+	}
 	result := &book.FinalChapters{Origin: src.Origin}
 	chapters, parts, moved := 0, 0, 0
 	for i, ch := range src.List {
 		l.progress(fmt.Sprintf("listening for headings at file boundaries · %d/%d", i+1, len(src.List)))
 		l.bounds(src.List, i, 0)
-		seconds := min(22, l.upper-ch.Start)
+		seconds := min(l.Settings.ClipSeconds, l.upper-ch.Start)
 		if seconds <= 0 {
 			return nil, 0, nil
 		}
@@ -66,7 +69,7 @@ func (l *locator) timedJoins(d *book.Document) (*book.FinalChapters, int, error)
 		if err != nil {
 			return nil, 0, err
 		}
-		marks := spokenHeadings(words, pauses)
+		marks := spokenHeadings(words, pauses, l.Settings.TitlePauseSeconds)
 		if i == 0 && len(marks) > 0 && strings.HasPrefix(marks[0].Title, "Part 1 ·") && marks[0].Start > 5 {
 			marks = append([]book.FinalChapter{{Chapter: book.Chapter{Title: "Opening Credits"}, Heard: words[0].Text}}, marks...)
 		}
@@ -107,7 +110,7 @@ func (l *locator) timedJoins(d *book.Document) (*book.FinalChapters, int, error)
 	return result, moved, nil
 }
 
-func spokenHeadings(words []speech.Word, pauses []media.Pause) []book.FinalChapter {
+func spokenHeadings(words []speech.Word, pauses []media.Pause, titlePause float64) []book.FinalChapter {
 	var marks []book.FinalChapter
 	for i, w := range words[:len(words)-1] {
 		kind := clean(w.Text)
@@ -138,7 +141,7 @@ func spokenHeadings(words []speech.Word, pauses []media.Pause) []book.FinalChapt
 		}
 		end := len(words)
 		for _, p := range pauses {
-			if p.Start > words[i+1].Start && p.End-p.Start >= 1.8 {
+			if p.Start > words[i+1].Start && p.End-p.Start >= titlePause {
 				for end > i+2 && words[end-1].Start >= (p.Start+p.End)/2 {
 					end--
 				}

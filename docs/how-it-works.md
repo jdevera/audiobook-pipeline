@@ -24,7 +24,7 @@ Hooks on Transform or Gather run the two stages in order so the hooks can safely
 
 A stage that needs an answer sets the book to `NEEDS YOU` and gives the reason. With `ABP_AUTO_APPROVE`, Match and Chapters continue without approval when they have no doubts.
 
-When file names and edition titles are generic, Chapters can use word timings to find separate part and chapter announcements in the first 22 seconds of each file. It uses pauses to place the marks and separate titles from narration. If the headings fail to account for every file or the numbering breaks, it falls back to comparing the available lists.
+When file names and edition titles are generic, Chapters can use word timings to find separate part and chapter announcements in the first 22 seconds by default of each file. It uses pauses to place the marks and separate titles from narration. If the headings fail to account for every file or the numbering breaks, it falls back to comparing the available lists.
 
 When you change something, `abp` runs the affected stages again. It asks for approval again only if the result you approved has changed.
 
@@ -52,7 +52,7 @@ With no servers configured, Publish skips the scans and finishes after verifying
 
 The working document is `pipeline.json`. After import, SQLite holds the exact library `audiobook.json` bytes. Export them with `abp show BOOK --library-json`.
 
-The working `pipeline.json` contains the candidate editions in `editions`, the source marks in `chapters` and the chosen list in `final_chapters`. The library version keeps the final list. Chapters caches speech recognition results in `gathered/heard.json` in the working folder. These documents have a top-level `version` of 1.
+The working `pipeline.json` records the effective listening settings in `chapter_settings` and any per-book override in `chapter_override`. Saved runs include the settings under `stages.chapters.input.settings`. The working `pipeline.json` contains the candidate editions in `editions`, the source marks in `chapters` and the chosen list in `final_chapters`. The library version keeps the final list. Chapters caches speech recognition results in `gathered/heard.json` in the working folder. These documents have a top-level `version` of 1.
 
 After Publish, ABP saves a phase-by-phase `pipeline.json`, candidate covers and speech results under `history/BOOK/RUN/`. The worker removes these files after 90 days unless you choose Keep this run. The library and database retain the final metadata.
 

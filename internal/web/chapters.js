@@ -1,5 +1,65 @@
 'use strict'
 
+function chapterSettings(id, doc, defaults) {
+  const button = document.createElement('button')
+  button.className = 'chapterSettings'
+  button.setAttribute('aria-label','Chapter listening settings')
+  button.textContent = '⚙︎'
+  const dialog = document.createElement('dialog')
+  dialog.setAttribute('aria-labelledby','settingsHeading')
+  dialog.innerHTML = `<h2 id="settingsHeading">Chapter listening settings</h2>
+    <p>These settings apply to this book only. ABP will reuse the audio and replace the current proposal. Unsaved edits will be lost.</p>
+    <form>
+      <label>Clip length at each file boundary (seconds)
+        <input name="clip" type="number" required min="5" max="45" step="any">
+      </label>
+      <label>Minimum pause after a title (seconds)
+        <input name="pause" type="number" required min="0.25" max="5" step="any">
+      </label>
+      <p class="feedback" role="status"></p>
+      <div class="actions">
+        <button class="btn primary">Rerun Chapters</button>
+        <button type="button" class="link">Cancel</button>
+      </div>
+    </form>`
+  const form = dialog.querySelector('form')
+  const error = form.querySelector('.feedback')
+  const save = form.querySelector('.primary')
+  const current = doc.chapter_settings || doc.chapter_override || defaults
+  button.onclick = () => {
+    form.elements.clip.value = current.clip_seconds
+    form.elements.pause.value = current.title_pause_seconds
+    error.textContent = ''
+    dialog.showModal()
+  }
+  form.querySelector('.link').onclick = () => dialog.close()
+  const reset = document.createElement('button')
+  reset.type = 'button'
+  reset.className = 'link'
+  reset.textContent = 'Use instance defaults · '+defaults.clip_seconds+' s / '+defaults.title_pause_seconds+' s'
+  reset.onclick = () => {
+    form.elements.clip.value = defaults.clip_seconds
+    form.elements.pause.value = defaults.title_pause_seconds
+  }
+  error.before(reset)
+  form.onsubmit = async event => {
+    event.preventDefault()
+    const clip_seconds = form.elements.clip.valueAsNumber
+    const title_pause_seconds = form.elements.pause.valueAsNumber
+    const useDefaults = clip_seconds === defaults.clip_seconds && title_pause_seconds === defaults.title_pause_seconds
+    save.disabled = true
+    try {
+      await request('set',{ID:id,Field:'chapter_settings',Value:useDefaults?'\u0000':JSON.stringify({clip_seconds,title_pause_seconds})})
+      location.assign('/books/'+encodeURIComponent(id))
+    } catch (e) {
+      error.textContent = e.message
+      save.disabled = false
+    }
+  }
+  document.querySelector('.chapterSummary').prepend(button)
+  document.body.append(dialog)
+}
+
 function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
   const proposal = [...q.marks].sort((a,b) => a.number-b.number)
   const edition = doc.editions?.find(e => e.store === doc.details?.audible?.store && e.asin === doc.details?.audible?.asin)

@@ -83,7 +83,7 @@ func Build(d *book.Document, events []journal.Event, diffs []book.Difference) Re
 					}
 				}
 			}
-			p.Input = map[string]any{"file_marks": d.Chapters, "edition_marks": edition}
+			p.Input = map[string]any{"file_marks": d.Chapters, "edition_marks": edition, "settings": d.ChapterSettings}
 			p.Result = d.FinalChapters
 		case "ready":
 			p.Input = map[string]any{"duplicate": d.Corrections["duplicate"].Value}

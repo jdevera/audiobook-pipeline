@@ -218,7 +218,19 @@ func execute() error {
 					autoMatch = true
 				}
 			}
-			chapterStage := chapters.Stage{Tools: tools, AutoApprove: autoChapters}
+			tuning := chapters.DefaultSettings()
+			tuning.ClipSeconds, err = strconv.ParseFloat(setting("CHAPTER_CLIP_SECONDS", strconv.FormatFloat(tuning.ClipSeconds, 'f', -1, 64)), 64)
+			if err != nil {
+				return err
+			}
+			tuning.TitlePauseSeconds, err = strconv.ParseFloat(setting("CHAPTER_TITLE_PAUSE_SECONDS", strconv.FormatFloat(tuning.TitlePauseSeconds, 'f', -1, 64)), 64)
+			if err != nil {
+				return err
+			}
+			if err = tuning.Validate(); err != nil {
+				return err
+			}
+			chapterStage := chapters.Stage{Tools: tools, AutoApprove: autoChapters, Settings: tuning}
 			chapterStage.Advisor = chapterAdvisor()
 			if program != "off" {
 				chapterStage.Open = func(ctx context.Context, note, progress func(string)) (speech.Listener, error) {

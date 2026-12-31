@@ -178,6 +178,14 @@
         }
       }
     },
+    "ChapterSettings": {
+      "type":"object",
+      "required":["clip_seconds","title_pause_seconds"],
+      "properties":{
+        "clip_seconds":{"type":"number","minimum":5,"maximum":45},
+        "title_pause_seconds":{"type":"number","minimum":0.25,"maximum":5}
+      }
+    },
     "Chapter": {
       "type": "object",
       "properties": {
@@ -232,6 +240,8 @@
   "type": "object",
   "properties": {
     "details":{"$ref":"#/$defs/Details"},
+    "chapter_settings":{"$ref":"#/$defs/ChapterSettings"},
+    "chapter_override":{"$ref":"#/$defs/ChapterSettings"},
     "final_chapters":{"type":"object","properties":{"origin":{"type":"string"},"list":{"type":"array","items":{"allOf":[{"$ref":"#/$defs/Chapter"},{"type":"object","properties":{"lead":{"type":"number"},"heard":{"type":"string"},"doubt":{"type":"string"}}}]}}}},
     "editions":{"type":"array","items":{"$ref":"#/$defs/Edition"}},
     "corrections":{"type":"object","additionalProperties":{"type":"object","properties":{"value":{"type":"string"},"by":{"type":"string"}}}},

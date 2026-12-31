@@ -7,18 +7,20 @@ import (
 )
 
 type Document struct {
-	Version       int                   `json:"version"`
-	ID            string                `json:"id"`
-	TitleGuess    string                `json:"title_guess"`
-	Source        Source                `json:"source"`
-	Audio         *Audio                `json:"audio,omitempty"`
-	Chapters      *Chapters             `json:"chapters,omitempty"`
-	Editions      []Edition             `json:"editions,omitempty"`
-	Proposals     []*Details            `json:"proposals,omitempty"`
-	Details       *Details              `json:"details,omitempty"`
-	FinalChapters *FinalChapters        `json:"final_chapters,omitempty"`
-	Corrections   map[string]Correction `json:"corrections,omitempty"`
-	unknown       map[string]json.RawMessage
+	Version         int                   `json:"version"`
+	ID              string                `json:"id"`
+	TitleGuess      string                `json:"title_guess"`
+	Source          Source                `json:"source"`
+	Audio           *Audio                `json:"audio,omitempty"`
+	Chapters        *Chapters             `json:"chapters,omitempty"`
+	Editions        []Edition             `json:"editions,omitempty"`
+	Proposals       []*Details            `json:"proposals,omitempty"`
+	Details         *Details              `json:"details,omitempty"`
+	ChapterSettings *ChapterSettings      `json:"chapter_settings,omitempty"`
+	ChapterOverride *ChapterSettings      `json:"chapter_override,omitempty"`
+	FinalChapters   *FinalChapters        `json:"final_chapters,omitempty"`
+	Corrections     map[string]Correction `json:"corrections,omitempty"`
+	unknown         map[string]json.RawMessage
 }
 type Source struct {
 	EditNote string       `json:"edit_note,omitempty"`
@@ -57,6 +59,21 @@ type Audio struct {
 	Duration   float64 `json:"duration"`
 	Reencoded  bool    `json:"reencoded"`
 }
+type ChapterSettings struct {
+	ClipSeconds       float64 `json:"clip_seconds"`
+	TitlePauseSeconds float64 `json:"title_pause_seconds"`
+}
+
+func (s ChapterSettings) Validate() error {
+	if !(s.ClipSeconds >= 5 && s.ClipSeconds <= 45) {
+		return fmt.Errorf("use a clip length between 5 and 45 seconds")
+	}
+	if !(s.TitlePauseSeconds >= .25 && s.TitlePauseSeconds <= 5) {
+		return fmt.Errorf("use a title pause between 0.25 and 5 seconds")
+	}
+	return nil
+}
+
 type Chapters struct {
 	Origin  string    `json:"origin"`
 	Regular bool      `json:"regular"`
@@ -103,7 +120,7 @@ func Decode(data []byte) (*Document, error) {
 	if err = json.Unmarshal(data, &extra); err != nil {
 		return nil, err
 	}
-	for _, key := range []string{"version", "id", "title_guess", "source", "audio", "chapters", "editions", "proposals", "corrections", "details", "final_chapters"} {
+	for _, key := range []string{"version", "id", "title_guess", "source", "audio", "chapters", "editions", "proposals", "corrections", "details", "chapter_settings", "chapter_override", "final_chapters"} {
 		delete(extra, key)
 	}
 	if len(extra) > 0 {

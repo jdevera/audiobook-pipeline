@@ -98,6 +98,14 @@ func (l *local) Show(ctx context.Context, ref string) (Detail, error) {
 	}
 	d := Detail{Book: b, Events: events}
 	d.CanSuggest = b.Stage == book.ChaptersStage && b.Status == book.NeedsApproval && l.advisor().Enabled()
+	if b.Stage == book.ChaptersStage && b.Status == book.NeedsApproval {
+		for _, stage := range l.r.Stages {
+			if s, ok := stage.(chapters.Stage); ok && (s.Open != nil || s.Listener != nil) {
+				defaults := s.Defaults()
+				d.ChapterDefaults = &defaults
+			}
+		}
+	}
 	if b.Stage == book.Publish || b.Status == book.Imported {
 		d.Differences, err = l.r.Store.Differences(ctx, b.ID)
 		if err != nil {

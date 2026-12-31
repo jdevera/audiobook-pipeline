@@ -43,3 +43,39 @@ func TestTimedHeadings(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestChapterSettings(t *testing.T) {
+	d := doc()
+	d.Chapters.Origin = "file_joins"
+	d.Chapters.List = []book.Chapter{{Title: "001"}, {Title: "002", Start: 30}, {Title: "003", Start: 60}}
+	s := stage()
+	s.Settings = book.ChapterSettings{ClipSeconds: 18, TitlePauseSeconds: 1.8}
+	d.ChapterOverride = &book.ChapterSettings{ClipSeconds: 20, TitlePauseSeconds: 1.2}
+	s.Listener = timedFixture{
+		0:  {{Start: 1, Text: "Presented"}, {Start: 15, Text: "Part"}, {Start: 16, Text: "one"}, {Start: 17, Text: "Arrival."}},
+		30: {{Start: 31, Text: "Chapter"}, {Start: 32, Text: "1."}, {Start: 33, Text: "Journey"}, {Start: 36, Text: "Once"}},
+		60: {{Start: 61, Text: "The"}, {Start: 62, Text: "End."}},
+	}
+	s.Pauses = func(_ context.Context, _ string, from, to float64) ([]media.Pause, error) {
+		if to-from != 20 {
+			t.Fatalf("clip length %g", to-from)
+		}
+		if from == 0 {
+			return []media.Pause{{Start: 11, End: 15.2}}, nil
+		}
+		return []media.Pause{{Start: from, End: from + 1.2}, {Start: from + 4, End: from + 5.5}}, nil
+	}
+	if _, err := s.Run(t.Context(), fixture(t), d, false, nil); err != nil {
+		t.Fatal(err)
+	}
+	if d.FinalChapters.List[2].Title != "Chapter 1 · Journey" || *d.ChapterSettings != *d.ChapterOverride {
+		t.Fatal(d.FinalChapters, d.ChapterSettings)
+	}
+	d.ChapterOverride = nil
+	if _, err := s.Run(t.Context(), fixture(t), d, true, nil); err != nil {
+		t.Fatal(err)
+	}
+	if d.ChapterSettings.ClipSeconds != 20 {
+		t.Fatal(d.ChapterSettings)
+	}
+}

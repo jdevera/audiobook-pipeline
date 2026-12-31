@@ -99,7 +99,9 @@ function start() {
       const proposals = info.input?.edition_marks?.list || info.input?.file_marks?.list || []
       const rows = marks.map((m,i) => [i+1, m.title, proposals[i] ? time(proposals[i].start) : '—', time(m.start)])
       for (let i = marks.length; i < proposals.length; i++) rows.push([i+1, proposals[i].title,time(proposals[i].start),'Removed'])
-      return table(['Mark','Title','Proposed','Final'], rows)
+      const settings = info.input?.settings
+      const tuning = settings ? '<p>File boundary clips · '+text(settings.clip_seconds)+' s / Minimum title pause · '+text(settings.title_pause_seconds)+' s</p>' : ''
+      return tuning + table(['Mark','Title','Proposed','Final'], rows)
     }
     if (key === 'intake') return table(['Track','File','Codec','Length'], (result.files || []).map(f => [f.track,f.path,f.codec,time(f.duration)]))
     if (key === 'transform' && result.file) return table(['Setting','Value'], [['Encoding',result.encoder || result.codec],['Bitrate',result.bitrate_k + ' kbit/s'],['Channels',result.channels],['Duration',time(result.duration)]])
@@ -351,6 +353,7 @@ function renderReview(detail, q, covers) {
 
   if (choices.some(c => c.action === 'play')) {
     chapterReview(element('choices'),doc,q,submit,feedback,detail.can_suggest)
+    if (detail.chapter_defaults) chapterSettings(book.ID,doc,detail.chapter_defaults)
     return
   }
   const formFor = choice => {
