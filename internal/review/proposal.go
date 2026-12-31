@@ -12,7 +12,8 @@ import (
 func chapterMark(d *book.Document, i int) Mark {
 	v := d.FinalChapters
 	mark := v.List[i]
-	m := Mark{Number: i + 1, Time: chapters.Timestamp(mark.Start), Title: mark.Title, Doubt: mark.Doubt}
+	m := Mark{Number: i + 1, Time: chapters.Timestamp(mark.Start), Title: mark.Title, Doubt: mark.Doubt, Heard: mark.Heard}
+	m.Doubt = strings.NewReplacer("all chapter names are placeholders", "All titles look like track names. Rename them or choose another list", "chapter name is a placeholder", "This looks like a track name. Rename it or keep it as shown", `heard ""`, "No heading was recognized", "no nearby pause", "No pause was found near this start time").Replace(m.Doubt)
 	var end float64
 	if i+1 < len(v.List) {
 		end = v.List[i+1].Start

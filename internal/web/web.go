@@ -25,6 +25,9 @@ var style string
 //go:embed app.js
 var script string
 
+//go:embed chapters.js
+var chapterScript string
+
 //go:embed ui.js
 var ui string
 
@@ -132,7 +135,7 @@ func serveImage(w http.ResponseWriter, data []byte, err error) {
 
 func WithAPI(s service.Service, server http.Handler) http.Handler {
 	mux := http.NewServeMux()
-	for path, asset := range map[string]string{"/style.css": style, "/app.js": script, "/ui.js": ui} {
+	for path, asset := range map[string]string{"/style.css": style, "/app.js": script, "/chapters.js": chapterScript, "/ui.js": ui} {
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
 			mime := "text/css"
 			if strings.HasSuffix(path, ".js") {

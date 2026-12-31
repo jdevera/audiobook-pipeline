@@ -85,6 +85,9 @@ func TestChoose(t *testing.T) {
 			if name == "Catch-22" && d.FinalChapters.List[1].SourceTitle != "02 - Chapter 2" {
 				t.Fatal(d.FinalChapters)
 			}
+			if d.FinalChapters.Reason == "" {
+				t.Fatal("missing reason for choosing the chapter list")
+			}
 		})
 	}
 }

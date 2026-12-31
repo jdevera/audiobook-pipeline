@@ -45,6 +45,10 @@ func (q *Question) match(d *book.Document, all bool) {
 	}
 	q.editions(d)
 	q.Notes = nil
+	q.Recommendation = "Automatic approval would accept the proposed match."
+	if len(v.Doubts) > 0 || v.Cover == nil || d.Corrections["cover"].Value != "" {
+		q.Recommendation = "Automatic approval would stop here for review."
+	}
 	year, _, _ := strings.Cut(v.ReleaseDate, "-")
 	var edition []string
 	for _, value := range []string{v.Publisher, year} {

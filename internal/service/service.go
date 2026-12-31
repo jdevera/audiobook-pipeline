@@ -64,6 +64,7 @@ type Service interface {
 	Cover(context.Context, string) ([]byte, error)
 	EditionCover(context.Context, string, int) ([]byte, error)
 	Clip(context.Context, string, int) ([]byte, error)
+	ClipAt(context.Context, string, float64) ([]byte, error)
 }
 type Error struct{ Code, Message string }
 

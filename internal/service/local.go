@@ -146,13 +146,31 @@ func (l *local) Set(ctx context.Context, id, field, value string) error {
 	return translate(l.r.Set(ctx, id, field, value, l.name()), "refused")
 }
 func (l *local) Clip(ctx context.Context, id string, mark int) ([]byte, error) {
+	return l.clip(ctx, id, mark, nil)
+}
+func (l *local) ClipAt(ctx context.Context, id string, at float64) ([]byte, error) {
+	return l.clip(ctx, id, 0, &at)
+}
+func (l *local) clip(ctx context.Context, id string, mark int, position *float64) ([]byte, error) {
 	d, err := l.Show(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	if d.Book.ID != id || d.Book.Status != book.NeedsApproval || d.Book.Stage != book.ChaptersStage ||
-		d.Document == nil || d.Document.FinalChapters == nil || mark < 1 || mark > len(d.Document.FinalChapters.List) {
+		d.Document == nil || d.Document.FinalChapters == nil {
 		return nil, &Error{"refused", "no such chapter waiting for review"}
+	}
+	var at float64
+	switch {
+	case position != nil:
+		at = *position
+	case mark >= 1 && mark <= len(d.Document.FinalChapters.List):
+		at = d.Document.FinalChapters.List[mark-1].Start
+	default:
+		return nil, &Error{"refused", "no such chapter waiting for review"}
+	}
+	if d.Document.Audio == nil || !(at >= 0 && at < d.Document.Audio.Duration) {
+		return nil, &Error{"refused", "choose a time within the audio"}
 	}
 	var tools media.Tools
 	for _, stage := range l.r.Stages {
@@ -160,7 +178,6 @@ func (l *local) Clip(ctx context.Context, id string, mark int) ([]byte, error) {
 			tools = s.Tools
 		}
 	}
-	at := d.Document.FinalChapters.List[mark-1].Start
 	return tools.Clip(ctx, filepath.Join(d.Book.WorkDir, "book.m4b"), at)
 }
 func (l *local) Chapters(ctx context.Context, id string) (string, error) {

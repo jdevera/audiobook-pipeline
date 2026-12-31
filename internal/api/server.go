@@ -34,7 +34,13 @@ func NewServer(newService func(string) service.Service) http.Handler {
 		if !read(w, r, &req) {
 			return
 		}
-		data, err := newService("").Clip(r.Context(), req.ID, req.Mark)
+		s := newService("")
+		if req.At != nil {
+			data, err := s.ClipAt(r.Context(), req.ID, *req.At)
+			reply(w, data, err)
+			return
+		}
+		data, err := s.Clip(r.Context(), req.ID, req.Mark)
 		reply(w, data, err)
 	})
 	mux.HandleFunc("POST "+prefix+"cover/{id}", func(w http.ResponseWriter, r *http.Request) {

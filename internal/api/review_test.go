@@ -39,6 +39,12 @@ func TestRemoteReview(t *testing.T) {
 	if _, err = s.Clip(t.Context(), b.ID, 3); err == nil {
 		t.Fatal("accepted invalid chapter")
 	}
+	if _, err = s.ClipAt(t.Context(), b.ID, 12); err == nil {
+		t.Fatal("accepted time past the last sample")
+	}
+	if clip, err = s.ClipAt(t.Context(), b.ID, 4.5); err != nil || !bytes.HasPrefix(clip, []byte("RIFF")) {
+		t.Fatal(len(clip), err)
+	}
 	b.Stage = book.Intake
 	if err = r.Store.UpdateBook(t.Context(), b); err != nil {
 		t.Fatal(err)

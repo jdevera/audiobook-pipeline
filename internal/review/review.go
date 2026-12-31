@@ -17,6 +17,7 @@ type Choice struct {
 	Label  string `json:"label"`
 }
 type Mark struct {
+	Heard    string `json:"heard,omitempty"`
 	Duration string `json:"duration,omitempty"`
 	Number   int    `json:"number"`
 	Time     string `json:"time"`
@@ -24,19 +25,20 @@ type Mark struct {
 	Doubt    string `json:"doubt,omitempty"`
 }
 type Question struct {
-	Artwork   []Artwork   `json:"artwork,omitempty"`
-	Colors    []string    `json:"colors,omitempty"`
-	All       bool        `json:"all,omitempty"`
-	ID        string      `json:"id"`
-	Question  string      `json:"question"`
-	Title     string      `json:"title"`
-	Notes     []string    `json:"notes,omitempty"`
-	Marks     []Mark      `json:"marks,omitempty"`
-	Choices   []Choice    `json:"choices"`
-	Fields    []string    `json:"fields,omitempty"`
-	Editions  []Candidate `json:"editions,omitempty"`
-	Selected  int         `json:"selected,omitempty"`
-	Selection string      `json:"selection,omitempty"`
+	Artwork        []Artwork   `json:"artwork,omitempty"`
+	Colors         []string    `json:"colors,omitempty"`
+	All            bool        `json:"all,omitempty"`
+	ID             string      `json:"id"`
+	Question       string      `json:"question"`
+	Title          string      `json:"title"`
+	Notes          []string    `json:"notes,omitempty"`
+	Marks          []Mark      `json:"marks,omitempty"`
+	Recommendation string      `json:"recommendation,omitempty"`
+	Choices        []Choice    `json:"choices"`
+	Fields         []string    `json:"fields,omitempty"`
+	Editions       []Candidate `json:"editions,omitempty"`
+	Selected       int         `json:"selected,omitempty"`
+	Selection      string      `json:"selection,omitempty"`
 }
 
 func (q Question) Offers(action string) bool {
@@ -58,6 +60,9 @@ func (q Question) Body() string {
 	}
 	for _, line := range q.Notes {
 		fmt.Fprintln(&out, line)
+	}
+	if q.Recommendation != "" {
+		fmt.Fprintln(&out, q.Recommendation)
 	}
 	for _, art := range q.Artwork {
 		fmt.Fprintf(&out, "Cover %s · %s · %d × %d\n", art.Value, art.Label, art.Cover.Width, art.Cover.Height)
@@ -99,6 +104,9 @@ func (q Question) Body() string {
 		fmt.Fprintf(&out, "%3d  %s  %-12s  %s\n", mark.Number, mark.Time, duration, mark.Title)
 		if mark.Doubt != "" {
 			fmt.Fprintf(&out, "     %s\n", mark.Doubt)
+			if mark.Heard != "" {
+				fmt.Fprintf(&out, "     Heard “%s”\n", mark.Heard)
+			}
 		}
 	}
 	return out.String()
@@ -144,7 +152,7 @@ func Ask(d service.Detail, all bool) Question {
 		if d.Document != nil && d.Document.Details != nil {
 			q.match(d.Document, all)
 			if strings.Contains(why, match.ManualApproval) {
-				q.Notes = append([]string{match.ManualApproval}, q.Notes...)
+				q.Recommendation = "Automatic approval would accept the proposed match. Please approve it because auto-approval is off."
 			}
 			if strings.Contains(why, "banner") && !strings.Contains(strings.Join(q.Notes, " "), "banner") {
 				q.Notes = append(q.Notes, why)
@@ -187,6 +195,11 @@ func Ask(d service.Detail, all bool) Question {
 		case strings.Contains(why, "050 Chapters"):
 			q.Question = "Would you like to correct the chapters?"
 			q.Choices = []Choice{{"e", "edit", "Edit the list and preview changes"}}
+			if d.Document != nil && d.Document.FinalChapters != nil {
+				for i := range d.Document.FinalChapters.List {
+					q.Marks = append(q.Marks, chapterMark(d.Document, i))
+				}
+			}
 		case strings.Contains(why, "040 Match"):
 			q.Question = "Which details need correcting?"
 			q.Choices = []Choice{{"c", "set", "Edit a field and repeat the checks"}}
@@ -240,7 +253,17 @@ func (q *Question) chapters(d *book.Document) {
 	if v.Origin == "edition" {
 		source = "Audible"
 	}
+	if v.Origin == "file_joins" {
+		source = "the boundaries between files"
+	}
 	q.Notes = []string{fmt.Sprintf("%d chapters from %s · %d to check", len(v.List), source, len(q.Marks))}
+	if v.Reason != "" {
+		q.Notes = append(q.Notes, v.Reason)
+	}
+	q.Recommendation = "Automatic approval would accept this list."
+	if len(q.Marks) > 0 {
+		q.Recommendation = "Automatic approval would stop here. Check the flagged chapters or accept the list as shown."
+	}
 	if len(other) > 0 {
 		if q.All {
 			q.Choices = append(q.Choices, Choice{"a", "differences", "Hide other chapters"})

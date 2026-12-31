@@ -188,6 +188,24 @@ func TestChapterDraft(t *testing.T) {
 		t.Fatal("accepted unchanged draft")
 	}
 }
+func TestChapterRecommendation(t *testing.T) {
+	d := service.Detail{Book: book.Book{Stage: book.ChaptersStage, Status: book.NeedsApproval}, Document: &book.Document{
+		Audio: &book.Audio{Duration: 60},
+		FinalChapters: &book.FinalChapters{Origin: "file_joins", List: []book.FinalChapter{
+			{Chapter: book.Chapter{Title: "Spin 001"}, Doubt: "chapter name is a placeholder", Heard: "Opening credits"},
+			{Chapter: book.Chapter{Title: "Chapter 1", Start: 12}},
+		}},
+	}}
+	q := Ask(d, false)
+	if !strings.Contains(q.Text(), "Automatic approval would stop") || q.Marks[0].Heard != "Opening credits" || !strings.Contains(q.Marks[0].Doubt, "Rename") {
+		t.Fatal(q)
+	}
+	d.Document.FinalChapters.List[0].Doubt = ""
+	if !strings.Contains(Ask(d, false).Text(), "Automatic approval would accept") {
+		t.Fatal("missing automatic decision")
+	}
+}
+
 func TestChapterNumbers(t *testing.T) {
 	d := service.Detail{Book: book.Book{ID: "b1", Stage: book.ChaptersStage, Status: book.NeedsApproval}, Document: &book.Document{
 		FinalChapters: &book.FinalChapters{Origin: "edition", List: []book.FinalChapter{

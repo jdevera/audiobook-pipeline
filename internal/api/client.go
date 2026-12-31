@@ -26,11 +26,18 @@ type clientService struct {
 type clipRequest struct {
 	ID   string
 	Mark int
+	At   *float64
 }
 
 func (c *clientService) Clip(ctx context.Context, id string, mark int) ([]byte, error) {
 	var data []byte
-	err := c.call(ctx, "clip", clipRequest{id, mark}, &data)
+	err := c.call(ctx, "clip", clipRequest{ID: id, Mark: mark}, &data)
+	return data, err
+}
+
+func (c *clientService) ClipAt(ctx context.Context, id string, at float64) ([]byte, error) {
+	var data []byte
+	err := c.call(ctx, "clip", clipRequest{ID: id, At: &at}, &data)
 	return data, err
 }
 

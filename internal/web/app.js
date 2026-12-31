@@ -9,6 +9,8 @@ const time = seconds => {
 }
 const table = (labels, rows) => '<table class="dataTable"><thead><tr>' + labels.map(x => '<th scope="col">' + text(x) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(row => '<tr>' + row.map((x, i) => '<td data-label="' + text(labels[i]) + '">' + (labels[i] === 'Result' ? comparisonResult(x) : list(x)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
 
+const effects = diffs => table(['Server','Field','Library value','Server value'], (diffs || []).map(d => [d.source === 'abs' ? 'Audiobookshelf' : d.source === 'plex' ? 'Plex' : d.source, d.field.replaceAll('_',' '), d.expected, d.actual]))
+
 async function request(path, body) {
   const response = await fetch('/api/v1/' + path, {
     method:'POST', headers:{'Content-Type':'application/json', 'Abp-Actor':'web'},
@@ -76,7 +78,6 @@ function start() {
   const phase = record.stages?.[selected]
   const cover = index => '/books/' + encodeURIComponent(book.ID) + '/covers/' + index + '?run=' + encodeURIComponent(files.Run)
   const covers = () => '<div class="coverstrip">' + (record.covers || []).map((name, i) => '<a href="' + cover(i) + '"><img class="cover" src="' + cover(i) + '" alt="' + text(name) + '"><small>' + (i + 1) + '</small></a>').join('') + '</div>'
-  const effects = diffs => table(['Server','Field','Library value','Server value'], (diffs || []).map(d => [d.source === 'abs' ? 'Audiobookshelf' : d.source === 'plex' ? 'Plex' : d.source, d.field.replaceAll('_',' '), d.expected, d.actual]))
   const phaseSummary = key => {
     const info = record.stages?.[key]
     if (!info) return ''
@@ -319,12 +320,10 @@ function renderReview(detail, q, covers) {
   const marks = q.marks || []
   const notes = (q.notes || []).map(line => '<p>' + text(line) + '</p>').join('')
   const editions = q.editions?.length ? '<p class="selectionReason">' + text(q.selection) + '</p><div class="editionReview ' + (q.editions.length > 3 ? 'many' : '') + '"><div id="editionPicker" class="editions" role="group" aria-label="Audible editions"></div><div class="editionPreview"><section id="comparison" aria-live="polite"></section><section id="editionDetails"></section></div></div>' : ''
-  const marksTable = rows => '<table class="dataTable"><thead><tr><th>Mark</th><th>Start</th><th>Duration</th><th>Title</th></tr></thead><tbody>' + rows.map(mark => '<tr><td data-label="Mark">' + mark.number + '</td><td data-label="Start">' + text(mark.time) + '</td><td data-label="Duration">' + text(mark.duration) + '</td><td data-label="Title">' + text(mark.title) + (mark.doubt ? '<div class="chapterNote">' + text(mark.doubt) + '</div>' : '') + (choices.some(c => c.action === 'play') ? '<button class="link play" data-mark="' + mark.number + '">Listen around mark</button>' : '') + '</td></tr>').join('') + '</tbody></table>'
-  const flagged = marks.filter(m => m.doubt)
-  const other = marks.filter(m => !m.doubt)
-  let chapters = flagged.length ? '<h3>Check ' + (flagged.length === 1 ? 'this chapter' : 'these chapters') + '</h3>' + marksTable(flagged) : ''
-  if (other.length) chapters += '<details class="full" ' + (q.all || !flagged.length ? 'open' : '') + '><summary class="link">' + (flagged.length ? 'Other chapters' : 'All chapters') + '</summary>' + marksTable(other) + '</details>'
-  panel.innerHTML = '<div id="reasons">' + notes + '</div>' + editions + '<div id="audio"></div>' + chapters + '<div class="actions" id="choices"></div><div id="action"></div><p class="feedback" id="feedback" role="status"></p>'
+  const publish = detail.differences?.length && detail.Book.Stage === 90
+  const context = publish ? effects(detail.differences) + '<p>The book is already in the library. Checking again requests a new scan.' + (choices.some(c => c.action === 'yes') ? ' Accepting records these differences and finishes.' : '') + '</p>' : notes
+  const recommendation = q.recommendation && !marks.length ? '<p class="selectionReason">'+text(q.recommendation)+'</p>' : ''
+  panel.innerHTML = '<div id="reasons">' + context + recommendation + '</div>' + editions + '<div class="actions" id="choices"></div><div id="action"></div><p class="feedback" id="feedback" role="status"></p>'
   const feedback = element('feedback')
   const action = element('action')
   const current = {ID:book.ID, UpdatedAt:book.UpdatedAt}
@@ -333,34 +332,20 @@ function renderReview(detail, q, covers) {
     try {
       const result = await request('review', {...current, Answer:answer, Preview:preview})
       if (preview) {
-        action.innerHTML = '<h3>Apply these chapter changes?</h3><pre>' + text([...(result.removed||[]).map(x=>'− '+x),...(result.added||[]).map(x=>'+ '+x)].join('\n')) + '</pre><div class="actions"><button class="btn primary" id="apply">Apply and continue</button><button class="btn" id="discard">Discard changes</button></div>'
+        action.innerHTML = '<h3>Apply these chapter changes?</h3><p>Applying approves the entire list and starts the checks before import.</p><pre>' + text([...(result.removed||[]).map(x=>'− '+x),...(result.added||[]).map(x=>'+ '+x)].join('\n')) + '</pre><div class="actions"><button class="btn primary" id="apply">Apply and approve chapters</button><button class="btn" id="discard">Back to editing</button></div>'
+        action.scrollIntoView({block:'nearest'})
         element('apply').onclick = () => submit(answer)
         element('discard').onclick = () => {action.replaceChildren()}
       } else {
         location.assign('/books/' + encodeURIComponent(book.ID))
       }
-    } catch (e) {feedback.textContent = e.message}
+    } catch (e) {feedback.textContent = e.message; feedback.scrollIntoView({block:'nearest'})}
   }
 
-  panel.querySelectorAll('.play').forEach(button => button.onclick = async () => {
-    const target = element('audio')
-    const mark = Number(button.dataset.mark)
-    target.textContent = 'Fetching audio…'
-    try {
-      const encoded = await request('clip',{ID:book.ID,Mark:mark})
-      const bytes = Uint8Array.from(atob(encoded),ch => ch.charCodeAt(0))
-      const audio = document.createElement('audio')
-      audio.controls = true
-      audio.src = URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}))
-      const position = document.createElement('p')
-      const start = doc.final_chapters.list[mark-1].start
-      const offset = Math.min(3,start)
-      audio.ontimeupdate = () => {position.textContent = time(start-offset+audio.currentTime) + ' · Mark ' + time(start)}
-      target.replaceChildren(position,audio)
-      target.scrollIntoView({block:'nearest'})
-      await audio.play()
-    } catch (e) {target.textContent = e.message}
-  })
+  if (choices.some(c => c.action === 'play')) {
+    chapterReview(element('choices'),doc,q,submit,feedback)
+    return
+  }
   const formFor = choice => {
     const name = choice.action
     if (name === 'artwork') {
@@ -387,7 +372,7 @@ function renderReview(detail, q, covers) {
           save.disabled = false
           save.onclick = () => submit(answer)
           feedback.textContent = ''
-        } catch (e) {feedback.textContent = e.message}
+        } catch (e) {feedback.textContent = e.message; feedback.scrollIntoView({block:'nearest'})}
       }
       select.onchange = preview
       action.querySelector('button:last-child').onclick = () => {action.replaceChildren(); feedback.textContent = ''}
@@ -409,11 +394,9 @@ function renderReview(detail, q, covers) {
     form.className = 'actionForm'
     const fields = q.fields || []
     const edit = name === 'edit' || name === 'order'
-    const chapter = name === 'move' || name === 'rename'
-    const label = name === 'edition' ? 'Audible link or ID' : name === 'move' ? 'New start time' : name === 'rename' ? 'New chapter title' : 'Value'
+    const label = name === 'edition' ? 'Audible link or ID' : name === 'edit' ? 'One chapter per line, with time and title' : 'Value'
     form.innerHTML = (name === 'set' ? '<label>Field<select name="field">' + fields.map(f => '<option>' + text(f) + '</option>').join('') + '</select></label>' : '') +
-      (chapter ? '<label>Chapter<select name="mark">' + marks.map(m => '<option value="' + m.number + '">' + m.number + ' · ' + text(m.title) + '</option>').join('') + '</select></label>' : '') +
-      '<label>' + text(label) + (edit ? '<textarea name="value" required></textarea>' : '<input name="value" required>') + '</label><button class="btn primary" type="submit">' + (chapter || name === 'edit' ? 'Preview changes' : 'Save and continue') + '</button><button class="btn" type="button">Go back</button>'
+      '<label>' + text(label) + (edit ? '<textarea name="value" required></textarea>' : '<input name="value" required>') + '</label><button class="btn primary" type="submit">' + (name === 'edit' ? 'Preview changes' : 'Save and continue') + '</button><button class="btn" type="button">Go back</button>'
     const input = form.elements.value
     if (name === 'edit') input.value = [...marks].sort((a,b)=>a.number-b.number).map(m => m.time + ' ' + m.title).join('\n')
     if (name === 'order') input.value = (doc.source.files || []).map(f => f.path).join('\n')
@@ -428,7 +411,7 @@ function renderReview(detail, q, covers) {
     form.querySelector('button[type=button]').onclick = () => action.replaceChildren()
     form.onsubmit = async event => {
       event.preventDefault()
-      const answer = {Action:name,Field:form.elements.field?.value,Mark:Number(form.elements.mark?.value || 0),Value:input.value}
+      const answer = {Action:name,Field:form.elements.field?.value,Value:input.value}
       if (input.type === 'file') {
         const file = input.files[0]
         if (file.size > 20*1024*1024) {feedback.textContent='Cover exceeds 20 MB.'; return}
@@ -437,7 +420,7 @@ function renderReview(detail, q, covers) {
         for (let i=0;i<bytes.length;i+=8192) content += String.fromCharCode(...bytes.slice(i,i+8192))
         answer.Cover = btoa(content)
       }
-      await submit(answer, chapter || name === 'edit')
+      await submit(answer, name === 'edit')
     }
     action.replaceChildren(form)
     form.scrollIntoView({block:'nearest'})
@@ -456,7 +439,7 @@ function renderReview(detail, q, covers) {
     const to = {skip:'/review', all:'?tab=review&all=true', differences:'?tab=review',cover:'/books/'+encodeURIComponent(book.ID)+'/cover'}[choice.action]
     const button = document.createElement(to ? 'a' : 'button')
     const primary = choice === mainAction
-    const secondary = ['all','differences','edit'].includes(choice.action)
+    const secondary = ['all','differences','edit','skip','retry'].includes(choice.action)
     button.className = primary ? 'btn primary' : secondary ? 'link' : ''
     button.textContent = choice.label
     if (to) {

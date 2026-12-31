@@ -16,6 +16,7 @@ import (
 var joinNumber = regexp.MustCompile(`^\s*(\d+)\s*(?:[.\-–—]\s*|\s+)(.+)$`)
 
 type candidate struct {
+	reason            string
 	origin            string
 	list              []book.Chapter
 	generic, numbered bool
@@ -63,7 +64,7 @@ func (l *locator) judge(c *candidate) error {
 func (l *locator) choose(d *book.Document) (candidate, error) {
 	if v, ok := d.Corrections["chapters"]; ok {
 		list, err := ParseFile([]byte(v.Value))
-		return candidate{origin: "imported", list: list}, err
+		return candidate{origin: "imported", list: list, reason: "You supplied this chapter list."}, err
 	}
 	var options []candidate
 	e := edition(d)
@@ -109,15 +110,21 @@ func (l *locator) choose(d *book.Document) (candidate, error) {
 		if d.Details != nil {
 			title = d.Details.Title
 		}
-		return candidate{origin: "whole_book", list: []book.Chapter{{Title: title}}}, nil
+		return candidate{origin: "whole_book", list: []book.Chapter{{Title: title}}, reason: "No usable chapter list was available, so ABP proposed one chapter for the whole book."}, nil
 	}
 	if len(options) == 1 {
+		options[0].reason = "Only this list was eligible for checking."
+		if options[0].origin != "edition" && e != nil && len(e.Chapters.List) > 0 {
+			options[0].reason = "ABP could not use the Audible timings without listening. The edition length is missing or differs from the audio by more than two seconds."
+		}
 		return options[0], nil
 	}
 	if !l.listening() {
 		if options[0].origin == "file_joins" && options[0].generic {
+			options[1].reason = "Listening was off. The files only supplied generic track names, so ABP chose Audible."
 			return options[1], nil
 		}
+		options[0].reason = "Listening was off. ABP preferred the marks from the files."
 		return options[0], nil
 	}
 	if l.note != nil {
@@ -137,16 +144,24 @@ func (l *locator) choose(d *book.Document) (candidate, error) {
 		}
 	}
 	a, b := options[0], options[1]
+	evidence := fmt.Sprintf("Files matched %.0f%% of sampled headings. Audible matched %.0f%%.", 100*a.share, 100*b.share)
 	if !a.numbered && !b.numbered {
 		a.share += a.partial
 		b.share += b.partial
+		if a.partial+b.partial > 0 {
+			evidence += fmt.Sprintf(" Counting partial matches, files scored %.0f%% and Audible scored %.0f%%.", 100*a.share, 100*b.share)
+		}
 	}
 	if math.Abs(a.share-b.share) <= .15 {
 		if a.generic && !b.generic {
+			b.reason = evidence + " The scores were close, so ABP chose Audible for its more specific titles."
 			return b, nil
 		}
+		a.reason = evidence + " The scores were close, so ABP preferred the marks from the files."
 		return a, nil
 	}
+	a.reason = evidence + " ABP chose the list with the higher score."
+	b.reason = a.reason
 	if b.share > a.share {
 		return b, nil
 	}

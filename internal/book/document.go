@@ -159,6 +159,7 @@ type FinalChapter struct {
 	Doubt string  `json:"doubt"`
 }
 type FinalChapters struct {
+	Reason string         `json:"reason,omitempty"`
 	Origin string         `json:"origin"`
 	List   []FinalChapter `json:"list"`
 }

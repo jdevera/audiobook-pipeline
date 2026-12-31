@@ -59,7 +59,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Names        []string
 		Correction   string
 		Listen, Auto bool
-	}{15, d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
+	}{16, d.Audio, d.Chapters, edition(d), names, d.Corrections["chapters"].Value, s.listening(), s.AutoApprove})
 	return string(data)
 }
 func doubt(c *book.FinalChapter, reason string) {
@@ -112,7 +112,10 @@ func (s Stage) run(ctx context.Context, dir string, d *book.Document, approved b
 	if note != nil {
 		note(fmt.Sprintf("checking %d %s marks", len(list), SourceName(origin)))
 	}
-	result := &book.FinalChapters{Origin: origin}
+	result := &book.FinalChapters{Origin: origin, Reason: chosen.reason}
+	if note != nil && chosen.reason != "" {
+		note(chosen.reason)
+	}
 	l.checking(result, len(list), moved)
 	var unnamed []int
 	var clipped []int
