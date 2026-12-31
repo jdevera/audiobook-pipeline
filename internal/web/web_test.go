@@ -64,7 +64,7 @@ func TestChapterFileDropFeedback(t *testing.T) {
 }
 
 func TestChapterPlaybackSource(t *testing.T) {
-	if !strings.Contains(chapterScript, "Close local file and use server clips") || !strings.Contains(chapterScript, "Local file closed.") {
+	if !strings.Contains(chapterScript, "icon('x')") || !strings.Contains(chapterScript, "Close local file and use server clips") || !strings.Contains(chapterScript, "Local file closed.") {
 		t.Fatal("missing local playback exit or confirmation")
 	}
 }

@@ -84,17 +84,17 @@ function chapterReview(panel, doc, q, submit, feedback, canSuggest) {
       <label>Play a local M4B <input type="file" accept=".m4b,.m4a,audio/mp4"></label>
       <span>Drop the working book.m4b here or choose it from disk. Audio stays in this browser.</span>
       <div class="dropHint" aria-hidden="true">Drop to play this file</div>
-      <p role="status"></p>
+      <div class="playerActions">
+        <p role="status"></p>
+        <button type="button" class="btn undo" hidden>Undo last edit</button>
+        <button type="button" class="closeLocal" aria-label="Close local file and use server clips" hidden>${icon('x')}</button>
+      </div>
       <div class="chapterNav" hidden>
         <button class="btn previous" aria-label="Previous chapter">${icon('skip-back')} Previous</button>
         <strong aria-live="polite"></strong>
         <button class="btn next" aria-label="Next chapter">Next ${icon('skip-forward')}</button>
       </div>
       <audio controls hidden></audio>
-      <div class="playerActions">
-        <button type="button" class="btn closeLocal" hidden>Close local file and use server clips</button>
-        <button type="button" class="btn undo" hidden>Undo last edit</button>
-      </div>
     </div>`)
   const player = panel.querySelector('.localPlayer')
   const closeLocal = player.querySelector('.closeLocal')

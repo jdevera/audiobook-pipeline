@@ -812,15 +812,21 @@ audio{max-width:100%;width:100%}
 .chapterNav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:8px}
 .chapterNav strong{text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .chapterNav .btn{padding:8px 12px;gap:8px;min-height:40px}
-.playerActions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
-.playerActions .btn{margin-top:8px;white-space:normal;text-align:center;padding:8px 12px}
+.playerActions{display:flex;align-items:center;gap:8px}
+.playerActions p{flex:1}
+.playerActions:has(.closeLocal:not([hidden])){margin:-8px -8px 6px 0}
+.closeLocal{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--muted);border-radius:8px}
+.closeLocal .uiIcon{width:24px;height:24px}
+.closeLocal:is(:hover,:focus-visible){color:var(--blue);background:var(--selected)}
+.closeLocal:is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;right:0;top:100%;width:max-content;max-width:75vw;z-index:3;padding:6px 10px;background:var(--ink);color:white;font-size:14px;border-radius:6px;pointer-events:none}
+.playerActions .btn{white-space:normal;text-align:center;padding:8px 12px}
 @media(max-width:660px){
 .chapterNav{grid-template-columns:1fr 1fr;gap:6px}
 .chapterNav strong{grid-row:1;grid-column:1/-1}
 .localPlayer:has(audio:not([hidden])){padding:6px 10px}
 .playerActions .btn{padding:6px;font-size:13px;min-height:36px}
+.playerActions:has(.closeLocal:not([hidden])){margin:-4px -4px 4px 0}
 }
-.localPlayer .closeLocal:hover,.localPlayer .closeLocal:focus-visible{border-color:var(--blue);color:var(--blue)}
 .chapterComparison{margin:16px 0}
 .chapterComparison summary{cursor:pointer}
 .chapterComparison p{color:var(--muted);font-size:14px;margin:8px 0}
