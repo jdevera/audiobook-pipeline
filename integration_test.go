@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"testing"
@@ -21,15 +22,30 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/service"
 )
 
-func TestEndToEnd(t *testing.T) {
-	root := t.TempDir()
-	bin := root + "/abp"
-	if b, err := exec.Command("go", "build", "-o", bin, "./cmd/abp").CombinedOutput(); err != nil {
-		t.Fatal(err, string(b))
+var testCLI string
+
+func TestMain(m *testing.M) {
+	testCLI = os.Getenv("ABP_TEST_BINARY")
+	if testCLI == "" {
+		dir, err := os.MkdirTemp("", "abp-integration-")
+		if err != nil {
+			panic(err)
+		}
+		defer os.RemoveAll(dir)
+		testCLI = filepath.Join(dir, "abp")
+		if output, err := exec.Command("go", "build", "-o", testCLI, "./cmd/abp").CombinedOutput(); err != nil {
+			panic(string(output) + err.Error())
+		}
 	}
+	m.Run()
+}
+
+func TestEndToEnd(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
 	run := func(args ...string) string {
 		t.Helper()
-		cmd := command(bin, root, args...)
+		cmd := command(root, args...)
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			t.Fatal(err, string(out))
@@ -69,13 +85,10 @@ func TestEndToEnd(t *testing.T) {
 	}
 }
 func TestOutputStreams(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
-	bin := root + "/abp"
-	if b, err := exec.Command("go", "build", "-o", bin, "./cmd/abp").CombinedOutput(); err != nil {
-		t.Fatal(err, string(b))
-	}
 	run := func(args ...string) string {
-		cmd := command(bin, root, args...)
+		cmd := command(root, args...)
 		var stdout, stderr bytes.Buffer
 		cmd.Stdout = &stdout
 		cmd.Stderr = &stderr
@@ -92,6 +105,7 @@ func TestOutputStreams(t *testing.T) {
 	}
 }
 func TestEncoderPadding(t *testing.T) {
+	t.Parallel()
 	if !validLength(3.065, 3, 3) || validLength(3.201, 3, 3) {
 		t.Fatal("wrong tolerance")
 	}
@@ -101,16 +115,13 @@ func validLength(seconds, want float64, n int) bool {
 	return seconds >= want-tolerance && seconds <= want+tolerance
 }
 func TestProcessCancel(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
-	bin := root + "/abp"
-	if b, err := exec.Command("go", "build", "-o", bin, "./cmd/abp").CombinedOutput(); err != nil {
-		t.Fatal(err, string(b))
-	}
 	p := mediatest.Tone(t, t.TempDir(), "a.mp3", mediatest.ToneOpts{})
 	fake := root + "/probe"
 	os.WriteFile(fake, []byte("#!/bin/sh\ntouch "+root+"/started\nexec sleep 10\n"), 0700)
 	command := func(args ...string) *exec.Cmd {
-		cmd := command(bin, root, args...)
+		cmd := command(root, args...)
 		cmd.Env = append(cmd.Env, "ABP_FFPROBE="+fake)
 		return cmd
 	}
@@ -150,26 +161,22 @@ func TestProcessCancel(t *testing.T) {
 		t.Fatal(err, string(msg))
 	}
 }
-func command(bin, root string, args ...string) *exec.Cmd {
-	cmd := exec.Command(bin, args...)
+func command(root string, args ...string) *exec.Cmd {
+	cmd := exec.Command(testCLI, args...)
 	cmd.Env = append(os.Environ(), "ABP_STORES=")
 	cmd.Env = append(cmd.Env, "HOME="+root, "XDG_CONFIG_HOME="+root+"/config", "XDG_STATE_HOME="+root+"/state", "XDG_CACHE_HOME="+root+"/cache", "ABP_ROOT="+root, "ABP_DB="+root+"/db", "ABP_CONTEXT=")
 	return cmd
 }
-func daemon(t *testing.T) (string, string, string) {
+func daemon(t *testing.T) (string, string) {
 	t.Helper()
 	root := t.TempDir()
-	bin := root + "/abp"
-	if b, err := exec.Command("go", "build", "-o", bin, "./cmd/abp").CombinedOutput(); err != nil {
-		t.Fatal(err, string(b))
-	}
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	addr := l.Addr().String()
 	l.Close()
-	cmd := command(bin, root, "serve", "--listen", addr, "--inbox-quiet", "1s", "--inbox-poll", "100ms")
+	cmd := command(root, "serve", "--listen", addr, "--inbox-quiet", "1s", "--inbox-poll", "100ms")
 	var logs bytes.Buffer
 	cmd.Stderr = &logs
 	if err = cmd.Start(); err != nil {
@@ -191,7 +198,7 @@ func daemon(t *testing.T) (string, string, string) {
 	})
 	url := "http://" + addr
 	waitFor(t, url+"/health", "")
-	return bin, root, url
+	return root, url
 }
 func waitFor(t *testing.T, url, want string) {
 	t.Helper()
@@ -210,7 +217,8 @@ func waitFor(t *testing.T, url, want string) {
 	t.Fatal(url, want)
 }
 func TestServeEndToEnd(t *testing.T) {
-	bin, root, url := daemon(t)
+	t.Parallel()
+	root, url := daemon(t)
 	dir := root + "/inbox/book"
 	if err := os.Mkdir(dir, 0777); err != nil {
 		t.Fatal(err)
@@ -244,21 +252,18 @@ func TestServeEndToEnd(t *testing.T) {
 	if res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/png" {
 		t.Fatal(res.StatusCode)
 	}
-	out, err := command(bin, root, "ls", "--log").Output()
+	out, err := command(root, "ls", "--log").Output()
 	if err != nil || !strings.Contains(string(out), "020 TRANSFORM  done") {
 		t.Fatal(err, string(out))
 	}
 }
 func TestUnreachableNeverFallsBack(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
-	bin := root + "/abp"
-	if b, err := exec.Command("go", "build", "-o", bin, "./cmd/abp").CombinedOutput(); err != nil {
+	if b, err := command(root, "context", "add", "away", "http://127.0.0.1:1").CombinedOutput(); err != nil {
 		t.Fatal(err, string(b))
 	}
-	if b, err := command(bin, root, "context", "add", "away", "http://127.0.0.1:1").CombinedOutput(); err != nil {
-		t.Fatal(err, string(b))
-	}
-	if b, err := command(bin, root, "--context", "away", "add", t.TempDir()).CombinedOutput(); err == nil {
+	if b, err := command(root, "--context", "away", "add", t.TempDir()).CombinedOutput(); err == nil {
 		t.Fatal(string(b))
 	}
 	if _, err := os.Stat(root + "/db"); !os.IsNotExist(err) {
@@ -266,11 +271,12 @@ func TestUnreachableNeverFallsBack(t *testing.T) {
 	}
 }
 func TestRemoteEndToEnd(t *testing.T) {
-	bin, server, url := daemon(t)
+	t.Parallel()
+	server, url := daemon(t)
 	root := t.TempDir()
 	run := func(args ...string) string {
 		t.Helper()
-		cmd := command(bin, root, args...)
+		cmd := command(root, args...)
 		out, err := cmd.Output()
 		if err != nil {
 			t.Fatal(args, err, string(err.(*exec.ExitError).Stderr))
@@ -292,7 +298,7 @@ func TestRemoteEndToEnd(t *testing.T) {
 	if !strings.Contains(run("__complete", "pause", id, "--after", ""), "transform") {
 		t.Fatal("missing stage completion")
 	}
-	prompt, err := command(bin, root, "cancel", id).CombinedOutput()
+	prompt, err := command(root, "cancel", id).CombinedOutput()
 	if err == nil || !strings.Contains(string(prompt), "on remote? [y/N]") {
 		t.Fatal(err, string(prompt))
 	}
@@ -315,11 +321,12 @@ func TestRemoteEndToEnd(t *testing.T) {
 	}
 }
 func TestCompletionContext(t *testing.T) {
-	bin, server, url := daemon(t)
+	t.Parallel()
+	server, url := daemon(t)
 	root := t.TempDir()
 	run := func(env string, args ...string) string {
 		t.Helper()
-		cmd := command(bin, root, args...)
+		cmd := command(root, args...)
 		cmd.Env = append(cmd.Env, "ABP_CONTEXT="+env)
 		out, err := cmd.Output()
 		if err != nil {
@@ -329,7 +336,7 @@ func TestCompletionContext(t *testing.T) {
 	}
 	run("", "context", "add", "lab", url)
 	local := strings.TrimSpace(run("", "add", t.TempDir()))
-	remote := strings.TrimSpace(string(mustOutput(t, command(bin, server, "add", t.TempDir()))))
+	remote := strings.TrimSpace(string(mustOutput(t, command(server, "add", t.TempDir()))))
 	for _, out := range []string{run("", "__complete", "--context", "lab", "cancel", ""), run("lab", "__complete", "cancel", "")} {
 		if strings.Contains(out, local) || !strings.Contains(out, remote) {
 			t.Fatal(out)
@@ -337,13 +344,14 @@ func TestCompletionContext(t *testing.T) {
 	}
 }
 func TestDaemonWake(t *testing.T) {
-	bin, server, url := daemon(t)
+	t.Parallel()
+	server, url := daemon(t)
 	root := t.TempDir()
-	if b, err := command(bin, root, "context", "add", "lab", url).CombinedOutput(); err != nil {
+	if b, err := command(root, "context", "add", "lab", url).CombinedOutput(); err != nil {
 		t.Fatal(err, string(b))
 	}
 	p := mediatest.Tone(t, server, "a.mp3", mediatest.ToneOpts{})
-	if b, err := command(bin, root, "--context", "lab", "add", p, "--pause-after", "010").CombinedOutput(); err != nil {
+	if b, err := command(root, "--context", "lab", "add", p, "--pause-after", "010").CombinedOutput(); err != nil {
 		t.Fatal(err, string(b))
 	}
 	start := time.Now()
@@ -361,11 +369,8 @@ func mustOutput(t *testing.T, cmd *exec.Cmd) []byte {
 	return out
 }
 func TestBannerHook(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
-	bin := root + "/abp"
-	if b, err := exec.Command("go", "build", "-o", bin, "./cmd/abp").CombinedOutput(); err != nil {
-		t.Fatal(err, string(b))
-	}
 	img := image.NewRGBA(image.Rect(0, 0, 500, 500))
 	for x := range 140 {
 		for y := range 140 {
@@ -382,7 +387,7 @@ func TestBannerHook(t *testing.T) {
 	f.Close()
 	os.WriteFile(root+"/pipeline.json", []byte(`{"version":1,"details":{"cover":{"file":"cover.png"}}}`), 0666)
 	cmd := exec.Command("./hooks/040-match/after/10-banner")
-	cmd.Env = append(os.Environ(), "PATH="+root+":"+os.Getenv("PATH"), "ABP_BOOK_DIR="+root, "HOME="+root, "XDG_CONFIG_HOME="+root+"/config", "XDG_STATE_HOME="+root+"/state", "XDG_CACHE_HOME="+root+"/cache")
+	cmd.Env = append(os.Environ(), "PATH="+filepath.Dir(testCLI)+":"+os.Getenv("PATH"), "ABP_BOOK_DIR="+root, "HOME="+root, "XDG_CONFIG_HOME="+root+"/config", "XDG_STATE_HOME="+root+"/state", "XDG_CACHE_HOME="+root+"/cache")
 	out, err := cmd.CombinedOutput()
 	if err == nil || cmd.ProcessState.ExitCode() != 10 || strings.TrimSpace(string(out)) != "the cover has Audible's banner: replace it with abp set BOOK cover FILE" {
 		t.Fatal(err, string(out))
@@ -390,14 +395,11 @@ func TestBannerHook(t *testing.T) {
 }
 
 func TestUnfinishedSetting(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
-	bin := root + "/abp"
-	if out, err := exec.Command("go", "build", "-o", bin, "./cmd/abp").CombinedOutput(); err != nil {
-		t.Fatal(err, string(out))
-	}
 	run := func(args ...string) string {
 		t.Helper()
-		cmd := command(bin, root, args...)
+		cmd := command(root, args...)
 		cmd.Env = append(cmd.Env, "ABP_UNFINISHED=tmp")
 		out, err := cmd.CombinedOutput()
 		if err != nil {
@@ -422,21 +424,18 @@ func TestUnfinishedSetting(t *testing.T) {
 			t.Fatal(out)
 		}
 	}
-	cmd := command(bin, root, "work", "--unfinished", "bad/name")
+	cmd := command(root, "work", "--unfinished", "bad/name")
 	if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "path separator") {
 		t.Fatal(err, string(out))
 	}
 }
 
 func TestModelSettings(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
-	bin := root + "/abp"
-	if out, err := exec.Command("go", "build", "-o", bin, "./cmd/abp").CombinedOutput(); err != nil {
-		t.Fatal(err, string(out))
-	}
 	run := func(env []string, args ...string) (string, error) {
 		t.Helper()
-		cmd := command(bin, root, args...)
+		cmd := command(root, args...)
 		cmd.Env = append(cmd.Env, env...)
 		out, err := cmd.CombinedOutput()
 		return strings.TrimSpace(string(out)), err

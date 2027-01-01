@@ -154,7 +154,8 @@ ENV HOME=/tmp GOCACHE=/tmp/go-cache PATH=/runtime/usr/local/bin:/runtime/usr/bin
     LD_LIBRARY_PATH=/runtime/usr/local/lib LANG=C.UTF-8
 USER 10001:10001
 RUN --mount=type=cache,target=/tmp/go-cache,uid=10001,gid=10001 \
-    ABP_REQUIRE_TOOLS=1 ABP_EXPECT_ENCODER=aac go test -trimpath -mod=readonly ./... -count=1
+    ABP_REQUIRE_TOOLS=1 ABP_EXPECT_ENCODER=aac ABP_TEST_BINARY=/runtime/usr/local/bin/abp \
+    go test -tags timetzdata -trimpath -mod=readonly ./... -count=1
 
 FROM debian AS debian-sources
 WORKDIR /sources

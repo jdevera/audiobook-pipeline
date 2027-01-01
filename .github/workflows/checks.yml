@@ -34,3 +34,6 @@ jobs:
       - *mise
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg atomicparsley
       - run: go test -race -count=1 ./...
+        env:
+          GOFLAGS: -race
+          GORACE: atexit_sleep_ms=0
