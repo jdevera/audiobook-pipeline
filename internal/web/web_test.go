@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/check"
 	"github.com/jdevera/audiobook-pipeline/internal/history"
 	"github.com/jdevera/audiobook-pipeline/internal/journal"
 
@@ -19,6 +20,31 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/service"
 	"github.com/jdevera/audiobook-pipeline/internal/store"
 )
+
+func TestLibraryCheckPage(t *testing.T) {
+	w := httptest.NewRecorder()
+	render(w, data{Library: true, Check: &check.Report{
+		Books: 2, Different: 1, Items: []check.Item{{ID: "one", Title: "Spin", Differences: []string{"Cover differs"}}},
+	}})
+	for _, want := range []string{"Library check", "2 books", "Cover differs", "/books/one", "href=\"/authors\""} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
+
+func TestActivityDates(t *testing.T) {
+	w := httptest.NewRecorder()
+	render(w, data{Tab: "activity", Detail: &service.Detail{Book: book.Book{ID: "test"}, Events: []journal.Event{
+		{At: time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC), Stage: book.Match, Kind: "approved", Message: "Approved match"},
+		{At: time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC), Stage: book.ChaptersStage, Kind: "started"},
+	}}})
+	for _, want := range []string{"31 Dec 2026", "1 Jan 2027", "?phase=match", "Approved match"} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
 
 func TestBookChapterTable(t *testing.T) {
 	doc := &book.Document{

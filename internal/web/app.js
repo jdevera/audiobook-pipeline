@@ -33,8 +33,8 @@ function openTree(value, key = '', depth = 0) {
   return '<details ' + (depth === 0 || key === 'stages' ? 'open' : '') + '><summary>' + summary + '</summary><div class="branch">' + entries.map(([k, v]) => openTree(v, k, depth + 1)).join('') + '</div></details>'
 }
 
-function documentView(target, name, data, summary) {
-  target.innerHTML = '<div class="jsonScreen"><a class="link back" href="?tab=files">Back to saved files</a><div class="jsonHead"><div class="sourceRef"><strong>' + text(name) + '</strong><span>Version ' + text(data.version) + '</span></div><div class="viewMode"><button>Table</button><button>Tree</button><button>Raw JSON</button></div></div><div class="tablePanel">' + summary + '</div><div class="jsonPanel" hidden><div class="jsonTools"><div class="expandTools"><button class="link">Expand all</button><button class="link">Collapse all</button></div><button class="link" id="copyJSON">Copy JSON</button></div><div class="jsonTree"></div><pre class="jsonRaw" hidden></pre></div></div>'
+function documentView(target, name, data, summary, run) {
+  target.innerHTML = '<div class="jsonScreen"><a class="link back" href="?tab=files' + run + '">Back to saved files</a><div class="jsonHead"><div class="sourceRef"><strong>' + text(name) + '</strong><span>Version ' + text(data.version) + '</span></div><div class="viewMode"><button>' + icon('table') + ' Table</button><button>' + icon('tree') + ' Tree</button><button>' + icon('code') + ' Raw JSON</button></div></div><div class="tablePanel">' + summary + '</div><div class="jsonPanel" hidden><div class="jsonTools"><div class="expandTools"><button class="link">Expand all</button><button class="link">Collapse all</button></div><button class="link" id="copyJSON">Copy JSON</button></div><div class="jsonTree"></div><pre class="jsonRaw" hidden></pre></div></div>'
   const views = target.querySelectorAll('.viewMode button')
   const tree = target.querySelector('.jsonTree')
   const raw = target.querySelector('.jsonRaw')
@@ -110,14 +110,6 @@ function start() {
   }
   if (element('stageData')) {
     element('stageData').innerHTML = phaseSummary(selected)
-    const number = phases.find(p => p.Key === selected)?.Number * 10
-    element('stageEvents').innerHTML = (detail.Events || []).filter(e => e.Stage === number).map(e => {
-      const stamp = new Date(e.At)
-      const date = stamp.toLocaleDateString('en-GB', {day:'numeric', month:'short'})
-      const label = e.Kind === 'note' ? '' : e.Kind === 'NEEDS YOU' ? 'Needs review' : e.Kind.charAt(0).toUpperCase() + e.Kind.slice(1)
-      return '<div class="event"><time>' + text(date) + '<br>' + text(stamp.toLocaleTimeString('en-GB')) + '</time><div>' +
-        (label ? '<strong>' + text(label) + '</strong>' : '') + text(e.Message) + '</div></div>'
-    }).join('')
     if (!phase && selected === 'gather') element('stageData').innerHTML = covers()
   }
   if (element('files')) {
@@ -151,11 +143,11 @@ function start() {
         const d = data.details
         summary = table(['Field','Library value'],[['Title',d.title],['Subtitle',d.subtitle],['Sort title',d.sort_title],['Credits',d.credits?.map(c => c.name + ' (' + c.role + ')')],['Publisher',d.publisher],['Year',d.original_year],['Audio',data.audio.file],['Duration',time(data.audio.duration)],['Chapters',data.final_chapters.list?.length],['Cover',d.cover?.file]])
       }
-      documentView(target,name,data,summary)
+      documentView(target,name,data,summary,run)
     } else {
       const saved = (files.Runs || []).find(r => r.ID === files.Run)
       const date = value => new Date(value).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
-      target.innerHTML = '<div class="panel"><div class="paneltop"><h2>Saved files</h2>' + (saved ? '<div class="saving"><span>' + (saved.Keep ? 'Kept indefinitely' : 'Expires ' + date(saved.Expires)) + '</span><button class="btn primary" id="keep">' + (saved.Keep ? 'Restore expiry' : 'Keep this run') + '</button></div>' : '') + '</div><div class="columns"><div><h3>Cover images</h3>' + (record.covers?.length ? covers() : '<p>No saved covers.</p>') + '</div><div><h3>Documents</h3>' + documents.map(([key,name,data,origin]) => '<a class="artifact" href="?tab=files&file=' + key + run + '"><span class="sourceRef"><strong>' + text(name) + '</strong><span>Version ' + text(data.version) + '<br>' + origin + '</span></span><span class="link">View table</span></a>').join('') + '</div></div></div><p id="feedback" class="feedback" role="status"></p>' + '<p class="info">The library book and log stay after temporary files expire.</p>'
+      target.innerHTML = '<div class="savedFiles"><div class="paneltop"><h2>Saved files</h2>' + (saved ? '<div class="saving"><span>' + (saved.Keep ? 'Kept indefinitely' : 'Expires ' + date(saved.Expires)) + '</span><button class="btn primary" id="keep">' + (saved.Keep ? 'Restore expiry' : 'Keep this run') + '</button></div>' : '') + '</div><div class="columns"><div><h3>Cover images</h3>' + (record.covers?.length ? covers() : '<p>No saved covers.</p>') + '</div><div><h3>Documents</h3>' + documents.map(([key,name,data,origin]) => '<a class="artifact" href="?tab=files&file=' + key + run + '"><span class="sourceRef"><strong>' + text(name) + '</strong><span>Version ' + text(data.version) + '<br>' + origin + '</span></span><span class="link">' + icon('table') + ' View table</span></a>').join('') + '</div></div></div><p id="feedback" class="feedback" role="status"></p>' + '<p class="info">The library book and log stay after temporary files expire.</p>'
       if (saved) element('keep').onclick = async () => {
         try {
           await request('history/keep',{ID:book.ID,Run:files.Run,Keep:!saved.Keep})
@@ -445,7 +437,7 @@ function renderReview(detail, q, covers) {
   }
   const toolbar = element('choices')
   if (editions) {
-    toolbar.insertAdjacentHTML('beforebegin','<section class="matchDecision"><h2 id="decisionTitle">What should abp do next?</h2><div id="matchActions" role="group" aria-labelledby="decisionTitle"></div></section>')
+    toolbar.insertAdjacentHTML('beforebegin','<section class="matchDecision"><h2 id="decisionTitle">What should ABP do next?</h2><div id="matchActions" role="group" aria-labelledby="decisionTitle"></div></section>')
     toolbar.innerHTML = '<button type="button" class="btn primary" id="acceptEdition"></button>'
     showEditions(q,book,submit,formFor,doc,artwork)
     return

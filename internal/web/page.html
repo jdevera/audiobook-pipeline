@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 {{if .Refresh}}<meta http-equiv="refresh" content="10">{{end}}
-<title>{{if .Detail}}{{.Detail.Title}}{{else}}abp{{end}}</title>
+<title>{{if .Detail}}{{.Detail.Title}}{{else if .Check}}Library check{{else}}abp{{end}}</title>
 <link rel="stylesheet" href="/style.css"><script src="/ui.js" defer></script><script src="/chapters.js" defer></script><script src="/app.js" defer></script></head>
 <body>
 <header><div><a class="brand" href="/"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>abp</a>
@@ -22,7 +22,7 @@
 {{if ne .Tab "details"}}{{with $d.Document}}<p class="bookFacts">{{with .Details}}{{range .Credits}}{{if eq .Role "author"}}<span>{{.Name}}</span>{{end}}{{end}}{{end}}{{with .Audio}}<span>{{duration .Duration}}</span>{{end}}{{if .Source.Files}}<span>{{len .Source.Files}} audio file{{if gt (len .Source.Files) 1}}s{{end}}</span>{{end}}</p>{{end}}{{end}}
 <span class="meta">{{$id}}{{if eq .Tab "pipeline"}}{{if eq $d.Book.Status "imported"}} <span>Published</span>{{else if eq $d.Book.Status "cancelled"}} <span>Cancelled</span>{{end}}{{end}}</span>
 {{if eq .Tab "details"}}{{template "metadata" .}}{{end}}</div>
-{{if and .Question.Question (not .Review)}}<a class="btn primary" href="?tab=review">Review</a>{{end}}
+
 </div>
 {{if ne .Tab "details"}}{{template "tabs" .}}{{end}}
 {{if eq .Tab "pipeline"}}
@@ -47,15 +47,30 @@
 {{if eq (len $d.Live) 1}}{{with .Progress}}<p class="blue">{{.}}</p>{{end}}{{end}}
 {{with index $.Files.Record.Stages .Key}}{{with .Summary}}<p>{{.}}</p>{{end}}{{end}}
 <div id="stageData"></div></div>
-<div><h3>Activity</h3><div id="stageEvents"></div><a class="link" href="?tab=activity">Full log</a></div></div></section>
+<div><h3>Activity</h3><div id="stageEvents">
+{{range $.Detail.Events}}{{if eq (.Stage.Label | lower) $.Selected}}
+<div class="event"><time>{{.At.Local.Format "2 Jan"}}<br>{{.At.Local.Format "15:04:05"}}</time>{{template "eventText" .}}</div>
+{{end}}{{end}}
+</div><a class="link" href="?tab=activity">Full log</a></div></div></section>
 {{end}}{{end}}
 {{else if eq .Tab "activity"}}
-<section class="section"><h2>Activity</h2>{{range $d.Events}}<div class="history"><time>{{.At.Local.Format "15:04:05"}}</time><strong>{{.Stage.Label}}</strong><span>{{.Kind}} {{.Message}}</span></div>{{end}}</section>
+<section class="section activityLog"><h2>Activity</h2>
+{{$day := ""}}
+{{range $d.Events}}
+{{$date := .At.Local.Format "2 Jan 2006"}}
+{{if ne $day $date}}<h3>{{$date}}</h3>{{$day = $date}}{{end}}
+<div class="history">
+<time datetime="{{.At.Format "2006-01-02T15:04:05Z07:00"}}">{{.At.Local.Format "15:04:05"}}</time>
+{{with .Stage.Label}}<a href="?phase={{. | lower}}" class="link">{{. | lower | displayLabel}}</a>{{else}}<span>Book</span>{{end}}
+{{template "eventText" .}}
+</div>
+{{else}}<p class="empty">No activity yet.</p>{{end}}
+</section>
 {{else if eq .Tab "files"}}
 {{if .Files.Runs}}
-<nav class="section" aria-labelledby="runHeading">
+<nav class="section runPicker" aria-labelledby="runHeading">
 <h2 id="runHeading">Saved runs</h2>
-<p>ABP saves the pipeline record, covers and speech results after each Publish. Choose a run to see its files. The library metadata always shows the current book.</p>
+<p>Choose a run to see its pipeline record, covers and speech results. Library metadata shows the current book.</p>
 <div class="foot savedRuns">
 {{if not .Files.Run}}<span class="link" aria-current="page">Working folder</span>{{end}}
 {{range .Files.Runs}}<a class="link" href="?tab=files&amp;run={{.ID}}"{{if eq .ID $.Files.Run}} aria-current="page"{{end}}><time datetime="{{.Saved.Format "2006-01-02T15:04:05Z07:00"}}">{{.Saved.UTC.Format "2 Jan 2006, 15:04:05 UTC"}}</time>{{if eq .ID $.Files.Run}} (selected){{end}}</a>{{end}}
@@ -64,7 +79,8 @@
 {{end}}
 <section id="files" class="section"><h2>Saved files</h2></section>
 {{else if .Review}}
-<section class="reviewbox full"><h2>{{.Question.Question}}</h2><div id="review"></div></section>
+<section class="reviewbox full">
+<div class="reviewHeading"><h2>{{.Question.Question}}</h2><a class="link" href="?phase={{.Current}}">{{.Current | displayLabel}} in pipeline</a></div><div id="review"></div></section>
 {{end}}
 {{if eq .Tab "pipeline"}}
 {{if .DetailsLabel}}<details class="full"><summary class="link">{{.DetailsLabel}}</summary>{{template "metadata" .}}{{template "reading" .}}</details>{{end}}
@@ -72,6 +88,18 @@
 {{if .DetailsLabel}}{{template "reading" .}}{{else}}<p>Book details will appear after Match.</p>{{end}}
 {{end}}
 <script type="application/json" id="data">{{.Payload}}</script>
+{{else if .Check}}
+<a class="link back" href="/library">Library</a>
+<h1>Library check</h1>
+<div class="checkSummary"><strong>{{.Check.Books}} books</strong><span>{{.Check.Different}} with differences</span></div>
+{{with .Check.Unknown}}<section class="section checkIssues"><h2>Unknown folders</h2>{{range .}}<p>{{.}}</p>{{end}}</section>{{end}}
+{{range .Check.Items}}<section class="section checkIssues">
+<h2><a class="authorLink" href="/books/{{.ID}}?tab=details">{{.Title}}</a></h2>
+<dl class="bookDetails">
+{{range .Differences}}<div class="keyvalue"><dt>Difference</dt><dd class="warn">{{.}}</dd></div>{{end}}
+{{range .Accepted}}<div class="keyvalue"><dt>Accepted</dt><dd>{{.}}</dd></div>{{end}}
+{{range .Pending}}<div class="keyvalue"><dt>Pending</dt><dd>{{.}}</dd></div>{{end}}
+</dl></section>{{end}}
 {{else if eq .Tab "authors"}}
 {{if .Selected}}<a href="/authors" class="link back">All authors</a>
 {{else}}
@@ -143,7 +171,7 @@
 <div class="flex spread"><h1>Pipeline</h1>{{if .All}}<a class="link" href="/?active=true">Active books</a>{{else}}<a class="link" href="/">All books</a>{{end}}</div>
 {{if and .Status.Worker (not .Status.Automatic) (not .Status.NeedsYou) (not .Status.Stopped)}}<p class="idle"><i class="check"></i>No books running or waiting for review</p>{{end}}
 {{end}}
-{{with .Status.NeedsYou}}<section class="section"><h2>Needs your decision <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{else}}{{if .Review}}<p class="empty">No books need your decision.</p>{{end}}{{end}}
+{{with .Status.NeedsYou}}<section class="section reviewQueue"><h2>Needs your decision <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{else}}{{if .Review}}<p class="empty">No books need your decision.</p>{{end}}{{end}}
 {{if not .Review}}
 {{with .Status.Automatic}}<section class="section"><h2>Automatic <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{end}}
 {{with .Status.Stopped}}<section class="section"><h2>Stopped <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{end}}
@@ -220,6 +248,7 @@
 {{define "portrait"}}{{if .Photo}}<img class="cover" loading="lazy" src="/authors/{{.ID}}/photo" alt="">{{else}}<span class="cover missingPortrait" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>{{end}}{{end}}
 {{define "authorID"}}{{with authorLink .Store .ASIN .Name}}<a class="audibleLink" href="{{.}}" target="_blank" rel="noopener noreferrer">{{$.ASIN}}{{template "externalIcon"}}</a>{{else}}{{.ASIN}}{{end}}{{end}}
 {{define "externalIcon"}}<svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M21 3 10 14M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>{{end}}
-{{define "tabs"}}<div class="tabs"><a href="?tab=pipeline" {{if eq .Tab "pipeline"}}class="active"{{end}}>Pipeline</a><a href="?tab=details" {{if eq .Tab "details"}}class="active"{{end}}>Details</a><a href="?tab=activity" {{if eq .Tab "activity"}}class="active"{{end}}>Activity</a><a href="?tab=files" {{if eq .Tab "files"}}class="active"{{end}}>Saved files</a></div>
+{{define "tabs"}}<div class="tabs">{{if .Question.Question}}<a href="?tab=review" {{if .Review}}class="active"{{end}}>Review</a>{{end}}<a href="?tab=pipeline" {{if eq .Tab "pipeline"}}class="active"{{end}}>Pipeline</a><a href="?tab=details" {{if eq .Tab "details"}}class="active"{{end}}>Details</a><a href="?tab=activity" {{if eq .Tab "activity"}}class="active"{{end}}>Activity</a><a href="?tab=files" {{if eq .Tab "files"}}class="active"{{end}}>Saved files</a></div>
 {{end}}
 {{define "cancelIcon"}}<svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M6 18 18 6"/></svg>{{end}}
+{{define "eventText"}}<div>{{if or (ne .Kind "note") (not .Message)}}<strong>{{displayLabel .Kind}}</strong>{{end}}{{with .Message}}<p>{{.}}</p>{{end}}</div>{{end}}

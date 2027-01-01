@@ -17,6 +17,7 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/audible"
 	"github.com/jdevera/audiobook-pipeline/internal/authors"
 	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/check"
 	"github.com/jdevera/audiobook-pipeline/internal/history"
 	"github.com/jdevera/audiobook-pipeline/internal/review"
 	"github.com/jdevera/audiobook-pipeline/internal/service"
@@ -39,12 +40,25 @@ var ui string
 
 var view = template.Must(template.New("page").Funcs(template.FuncMap{
 	"duration":     duration,
+	"lower":        strings.ToLower,
+	"displayLabel": displayLabel,
 	"editionLink":  audible.Link,
 	"authorLink":   audible.AuthorLink,
 	"bookDuration": bookDuration,
 	"chapterMark":  detailsChapterMark,
 	"creditGroups": creditGroups,
 }).Parse(page))
+
+func displayLabel(kind string) string {
+	switch kind {
+	case "NEEDS YOU":
+		return "Needs review"
+	case "":
+		return ""
+	default:
+		return strings.ToUpper(kind[:1]) + kind[1:]
+	}
+}
 
 func bookDuration(seconds float64) string {
 	minutes := int(time.Duration(seconds*float64(time.Second)).Round(time.Minute) / time.Minute)
@@ -81,6 +95,7 @@ type phase struct {
 }
 type data struct {
 	Status                         service.Status
+	Check                          *check.Report
 	Books                          []service.Summary
 	Completed, Cancelled, Replaced []service.Summary
 	Authors                        []book.Author
@@ -376,10 +391,14 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 			http.Error(w, err.Error(), 500)
 			return
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err = checkPage.Execute(w, report); err != nil {
+		active, err := s.WorkerActive(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), 500)
 			return
 		}
+		d := data{Library: true, Check: &report}
+		d.Status.Worker = active
+		render(w, d)
 	})
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
 	mux.HandleFunc("GET /library", func(w http.ResponseWriter, r *http.Request) {
@@ -492,12 +511,3 @@ func render(w http.ResponseWriter, d data) {
 		return
 	} // #nosec G705 -- html/template escapes untrusted data.
 }
-
-var checkPage = template.Must(template.New("check").Parse(`<!doctype html><meta charset="utf-8"><title>Library check</title><link rel="stylesheet" href="/style.css"><main><a class="link back" href="/library">Library</a>
-<h1>{{.Books}} books, {{.Different}} with differences</h1>
-{{range .Unknown}}<p>Unknown folder: {{.}}</p>{{end}}
-{{range .Items}}<section class="section"><h2><a href="/books/{{.ID}}">{{.Title}}</a></h2>
-{{range .Differences}}<p>Difference: {{.}}</p>{{end}}
-{{range .Accepted}}<p>Accepted: {{.}}</p>{{end}}
-{{range .Pending}}<p>Pending: {{.}}</p>{{end}}</section>
-{{end}}</main>`))
