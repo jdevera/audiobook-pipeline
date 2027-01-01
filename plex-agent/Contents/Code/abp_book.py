@@ -115,6 +115,8 @@ def album_fields(book):
         moods.append('Series: ' + series['name'])
         if not sort:
             sort = ('%s %s' % (series['name'], series.get('position', ''))).strip() + ' - ' + title
+    if not sort and details.get('subtitle'):
+        sort = title + ': ' + details['subtitle']
     date = details.get('release_date') or ''
     if date:
         date = datetime.datetime.strptime(date, '%Y-%m-%d').date()

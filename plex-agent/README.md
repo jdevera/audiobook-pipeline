@@ -4,6 +4,8 @@ This is [Audnexus](https://github.com/djdembeck/Audnexus.bundle) 1.3.2, changed 
 
 For books with `audiobook.json`, Plex uses `details.title` exactly as written. Plex also uses the genres in that file. For authors, the agent uses the optional `sort_name` in `author.json` or the displayed name when it is absent. Preferences prefixed with `AUD:` apply only to Audnexus lookups.
 
+For **Sort Album**, Plex uses `sort_title` first, then series order, then the title with its subtitle when available.
+
 If `audiobook.json` can't be read, the agent logs an error and leaves the book unchanged.
 
 ## Install

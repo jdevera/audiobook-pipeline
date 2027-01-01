@@ -104,6 +104,21 @@ class AgentTests(unittest.TestCase):
             self.assertEqual(self.meta.title, book['details']['title'])
             self.assertEqual(self.meta.title_sort, book['details']['sort_title'])
 
+    def test_album_sort_uses_subtitle_without_series_or_override(self):
+        with io.open(self.book, 'r', encoding='utf-8') as f:
+            book = json.load(f)
+        details = book['details']
+        details['subtitle'] = 'A guide to the city'
+        for simplify in (False, True):
+            self.prefs['simplify_title'] = simplify
+            with io.open(self.book, 'w', encoding='utf-8') as f:
+                f.write(json.dumps(book, ensure_ascii=False))
+            self.update('AudiobookAlbum')
+            self.assertEqual(self.meta.title, 'A Short Walk')
+            self.assertEqual(self.meta.title_sort, 'A Short Walk: A guide to the city')
+        details['series'] = [{'name': 'Walks', 'position': '2'}]
+        self.assertEqual(abp_book.album_fields(book)['title_sort'], 'Walks 2 - A Short Walk')
+
     def test_artist(self):
         with io.open(self.author, 'w', encoding='utf-8') as f:
             f.write(json.dumps(dict(version=1, name='Alex Stone', bio='Biografía', other_names=[], asin=''), ensure_ascii=False))
