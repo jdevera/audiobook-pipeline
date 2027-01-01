@@ -11,12 +11,25 @@ import (
 	"time"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
+	"github.com/jdevera/audiobook-pipeline/internal/history"
 	"github.com/jdevera/audiobook-pipeline/internal/journal"
 
 	"github.com/jdevera/audiobook-pipeline/internal/pipeline"
 	"github.com/jdevera/audiobook-pipeline/internal/service"
 	"github.com/jdevera/audiobook-pipeline/internal/store"
 )
+
+func TestSavedRunSelection(t *testing.T) {
+	w := httptest.NewRecorder()
+	render(w, data{
+		Tab: "files", Detail: &service.Detail{Book: book.Book{ID: "test", Status: book.Imported}},
+		Files: service.Files{Run: "older", Runs: []history.Run{{ID: "newer"}, {ID: "older"}}},
+	})
+	body := w.Body.String()
+	if !strings.Contains(body, "Saved runs") || !strings.Contains(body, `run=older" aria-current="page"`) || strings.Count(body, `aria-current="page"`) != 1 {
+		t.Fatal("expected the selected run to be identified above the files")
+	}
+}
 
 func TestDesignAssets(t *testing.T) {
 	if strings.Contains(page, "API token") || strings.Contains(script, "Authorization") {

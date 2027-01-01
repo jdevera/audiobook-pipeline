@@ -571,6 +571,9 @@ h1{font-weight:500}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0;color:var(--muted);font-size:14px}
 .savedRuns{justify-content:flex-start;flex-wrap:wrap}
 .savedRuns .link{border:1px solid var(--line);border-radius:7px;padding:6px 10px}
+.savedRuns [aria-current]{background:#edf3fa;border-color:var(--blue)}
+nav[aria-labelledby="runHeading"]+#files{margin-top:0}
+#files .paneltop h2{border:0;padding:0}
 .saving{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .coverstrip{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0 20px}
 .coverstrip a{display:block;text-align:center}

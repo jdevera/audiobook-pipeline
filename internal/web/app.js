@@ -116,15 +116,18 @@ function start() {
   }
   if (element('files')) {
     const target = element('files')
+    for (const stamp of document.querySelectorAll('.savedRuns time')) {
+      stamp.textContent = new Date(stamp.dateTime).toLocaleString('en-GB', {dateStyle:'medium',timeStyle:'medium'})
+    }
     const requested = params.get('file')
     const documents = [
       ['pipeline','pipeline.json',record,files.Run ? 'Run history saved after Publish' : 'Pipeline in the working folder'],
       ['heard','gathered/heard.json',files.Heard,'Speech recognition during Chapters'],
-      ['library','audiobook.json',files.Library,'Final metadata in the library folder']
+      ['library','audiobook.json',files.Library,'Current metadata in the library folder']
     ].filter(([, , data]) => data?.version)
-    const document = documents.find(([key]) => requested === key)
-    if (document) {
-      const [key,name,data] = document
+    const selectedDocument = documents.find(([key]) => requested === key)
+    if (selectedDocument) {
+      const [key,name,data] = selectedDocument
       const choice = params.get('phase')
       let summary = ''
       if (key === 'pipeline') {
@@ -146,8 +149,7 @@ function start() {
     } else {
       const saved = (files.Runs || []).find(r => r.ID === files.Run)
       const date = value => new Date(value).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
-      const options = (files.Runs || []).map(r => '<a class="link" href="?tab=files&run=' + encodeURIComponent(r.ID) + '">' + text(new Date(r.Saved).toLocaleString('en-GB')) + '</a>').join('')
-      target.innerHTML = '<div class="panel"><div class="paneltop"><h2>Saved files</h2>' + (saved ? '<div class="saving"><span>' + (saved.Keep ? 'Kept indefinitely' : 'Expires ' + date(saved.Expires)) + '</span><button class="btn primary" id="keep">' + (saved.Keep ? 'Restore expiry' : 'Keep this run') + '</button></div>' : '') + '</div><div class="columns"><div><h3>Cover images</h3>' + (record.covers?.length ? covers() : '<p>No saved covers.</p>') + '</div><div><h3>Documents</h3>' + documents.map(([key,name,data,origin]) => '<a class="artifact" href="?tab=files&file=' + key + run + '"><span class="sourceRef"><strong>' + text(name) + '</strong><span>Version ' + text(data.version) + '<br>' + origin + '</span></span><span class="link">View table</span></a>').join('') + '</div></div></div><p id="feedback" class="feedback" role="status"></p>' + (options ? '<div class="foot savedRuns">' + options + '</div>' : '') + '<p class="info">The library book and log stay after temporary files expire.</p>'
+      target.innerHTML = '<div class="panel"><div class="paneltop"><h2>Saved files</h2>' + (saved ? '<div class="saving"><span>' + (saved.Keep ? 'Kept indefinitely' : 'Expires ' + date(saved.Expires)) + '</span><button class="btn primary" id="keep">' + (saved.Keep ? 'Restore expiry' : 'Keep this run') + '</button></div>' : '') + '</div><div class="columns"><div><h3>Cover images</h3>' + (record.covers?.length ? covers() : '<p>No saved covers.</p>') + '</div><div><h3>Documents</h3>' + documents.map(([key,name,data,origin]) => '<a class="artifact" href="?tab=files&file=' + key + run + '"><span class="sourceRef"><strong>' + text(name) + '</strong><span>Version ' + text(data.version) + '<br>' + origin + '</span></span><span class="link">View table</span></a>').join('') + '</div></div></div><p id="feedback" class="feedback" role="status"></p>' + '<p class="info">The library book and log stay after temporary files expire.</p>'
       if (saved) element('keep').onclick = async () => {
         try {
           await request('history/keep',{ID:book.ID,Run:files.Run,Keep:!saved.Keep})
