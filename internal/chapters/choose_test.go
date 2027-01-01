@@ -13,32 +13,22 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/media"
 )
 
-func model(t *testing.T, marks []float64, cut float64) (Stage, *book.Document, string, *int) {
-	t.Helper()
-	dir := t.TempDir()
+func model(marks []float64, cut float64) (Stage, *book.Document, *int) {
 	d := doc()
 	d.Audio.Duration = marks[len(marks)-1] + 20
 	d.Details = &book.Details{Audible: &book.Audible{ASIN: "id"}}
 	e := book.Edition{ASIN: "id", Minutes: int((d.Audio.Duration + cut) / 60)}
 	e.Chapters.Seconds = d.Audio.Duration + cut
 	d.Chapters.List = nil
-	var silence []string
 	for i, at := range marks {
 		title := fmt.Sprintf("Chapter %d", i+1)
 		d.Chapters.List = append(d.Chapters.List, book.Chapter{Title: title, Start: at})
-		if i > 0 {
-			silence = append(silence, fmt.Sprintf("between(t,%f,%f)", at-.5, at+.5))
-		}
 		if i >= 2 {
 			at += cut
 		}
 		e.Chapters.List = append(e.Chapters.List, book.Chapter{Title: title, Start: at})
 	}
 	d.Editions = []book.Edition{e}
-	filter := fmt.Sprintf("sine=r=16000:d=%f,volume=0:enable='%s'", d.Audio.Duration, strings.Join(silence, "+"))
-	if b, err := exec.Command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", filter, "-c:a", "aac", filepath.Join(dir, d.Audio.File)).CombinedOutput(); err != nil {
-		t.Fatal(err, string(b))
-	}
 	calls := 0
 	s := Stage{Listener: listener(func(at float64) string {
 		calls++
@@ -49,7 +39,22 @@ func model(t *testing.T, marks []float64, cut float64) (Stage, *book.Document, s
 		}
 		return "a sentence"
 	})}
-	return s, d, dir, &calls
+	return s, d, &calls
+}
+
+func modelWithAudio(t *testing.T, marks []float64, cut float64) (Stage, *book.Document, string) {
+	t.Helper()
+	s, d, _ := model(marks, cut)
+	dir := t.TempDir()
+	var silence []string
+	for _, at := range marks[1:] {
+		silence = append(silence, fmt.Sprintf("between(t,%f,%f)", at-.5, at+.5))
+	}
+	filter := fmt.Sprintf("sine=r=16000:d=%f,volume=0:enable='%s'", d.Audio.Duration, strings.Join(silence, "+"))
+	if b, err := exec.Command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", filter, "-c:a", "aac", filepath.Join(dir, d.Audio.File)).CombinedOutput(); err != nil {
+		t.Fatal(err, string(b))
+	}
+	return s, d, dir
 }
 
 func TestChoose(t *testing.T) {
@@ -59,7 +64,7 @@ func TestChoose(t *testing.T) {
 			if name == "Polywise" {
 				cut = 240
 			}
-			s, d, dir, _ := model(t, []float64{0, 30, 60, 90}, cut)
+			s, d, dir := modelWithAudio(t, []float64{0, 30, 60, 90}, cut)
 			want := "embedded"
 			switch name {
 			case "Catch-22":
@@ -97,10 +102,24 @@ func TestHundred(t *testing.T) {
 	for i := range marks {
 		marks[i] = float64(i * 30)
 	}
-	s, d, dir, calls := model(t, marks, 0)
-	r, err := s.Run(t.Context(), dir, d, false, nil)
+	s, d, calls := model(marks, 0)
+	s.Pauses = func(_ context.Context, _ string, from, to float64) ([]media.Pause, error) {
+		var pauses []media.Pause
+		for _, at := range marks[1:] {
+			if at-.5 >= from && at+.5 <= to {
+				pauses = append(pauses, media.Pause{Start: at - .5, End: at + .5})
+			}
+		}
+		return pauses, nil
+	}
+	r, err := s.Run(t.Context(), fixture(t), d, false, nil)
 	if err != nil || len(d.FinalChapters.List) != 100 || *calls > 300 || *calls < 100 || !strings.Contains(r.Message, "0 doubts") {
 		t.Fatal(r, err, *calls)
+	}
+	for i, chapter := range d.FinalChapters.List {
+		if math.Abs(chapter.Start-marks[i]) > .15 || chapter.Title != fmt.Sprintf("Chapter %d", i+1) || chapter.Doubt != "" {
+			t.Fatalf("chapter %d: %+v", i+1, chapter)
+		}
 	}
 }
 
@@ -201,7 +220,7 @@ func TestGenericAnnouncement(t *testing.T) {
 
 func TestLateShortPart(t *testing.T) {
 	for _, known := range []bool{true, false} {
-		s, d, dir, _ := model(t, []float64{0, 70, 90, 95}, 0)
+		s, d, dir := modelWithAudio(t, []float64{0, 70, 90, 95}, 0)
 		d.Chapters = nil
 		e := &d.Editions[0].Chapters
 		e.Seconds -= 60
