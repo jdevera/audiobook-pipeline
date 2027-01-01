@@ -592,12 +592,14 @@ h1{font-weight:500}
 .libraryGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,45%),1fr));gap:26px 20px}
 .libraryGrid>div>a,.libraryGrid>a{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
 .libraryGrid .cover{width:100%;margin-bottom:6px;border-radius:6px}
-.libraryGrid a:hover strong,.authorCard h2 a:hover,.authorLink{color:var(--blue)}
+.libraryGrid a:hover strong,.authorLink{color:var(--blue)}
 .authorLink:hover{text-decoration:underline}
 .libraryGrid>div{min-width:0;overflow-wrap:anywhere}
 .libraryGrid>div small{display:block;margin-top:4px}
 .section h2+.libraryGrid{margin-top:20px}
-.libraryTable .cover{width:42px}
+.libraryTable .cover,.authorTable .cover{width:42px}
+.missingPortrait svg{width:50%;fill:none;stroke:var(--muted);stroke-width:1.5}
+.authorTable td[data-label="Name"]{grid-column:1/-1}
 .libraryTable td:nth-child(n+4){white-space:nowrap}
 .authorCard{display:flex;align-items:flex-start;gap:20px;padding:24px}
 .authorCard>div{min-width:0;overflow-wrap:anywhere}

@@ -270,6 +270,9 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 			return
 		}
 		d := data{Tab: "authors", Authors: list}
+		if r.URL.Query().Get("view") == "table" {
+			d.View = "table"
+		}
 		d.Status.Worker = active
 		if id := r.PathValue("id"); id != "" {
 			index := slices.IndexFunc(list, func(a book.Author) bool { return a.ID == id })

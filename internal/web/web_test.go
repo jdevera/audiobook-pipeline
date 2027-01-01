@@ -90,9 +90,18 @@ func (authorList) Authors(context.Context) ([]book.Author, error) {
 }
 
 func TestAuthorsPage(t *testing.T) {
-	h := Handler(authorList{})
+	h := Handler(libraryList{})
+	for _, path := range []string{"/authors", "/authors?view=table"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		body := w.Body.String()
+		if !strings.Contains(body, `href="/authors/btest"`) || !strings.Contains(body, `src="/authors/btest/photo"`) ||
+			!strings.Contains(body, `aria-label="Table"`) || strings.Contains(body, "<table") != strings.Contains(path, "table") {
+			t.Errorf("missing author view or profile link for %s", path)
+		}
+	}
 	w := httptest.NewRecorder()
-	h.ServeHTTP(w, httptest.NewRequest("GET", "/authors", nil))
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/authors/btest", nil))
 	for _, want := range []string{"Alex Stone", "Writer", "Photo added manually", "/authors/btest/photo"} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("missing %q", want)

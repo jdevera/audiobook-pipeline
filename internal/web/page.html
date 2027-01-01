@@ -57,11 +57,28 @@
 {{if eq .Tab "pipeline"}}{{if .DetailsLabel}}<details class="full"><summary class="link">{{.DetailsLabel}}</summary>{{template "details" .}}</details>{{end}}{{else if eq .Tab "details"}}{{if .DetailsLabel}}{{template "details" .}}{{else}}<p>Book details will appear after Match.</p>{{end}}{{end}}
 <script type="application/json" id="data">{{.Payload}}</script>
 {{else if eq .Tab "authors"}}
-{{if .Selected}}<a href="/authors" class="link back">All authors</a>{{else}}<h1>Authors</h1>{{end}}
+{{if .Selected}}<a href="/authors" class="link back">All authors</a>
+{{else}}
+<h1>Authors</h1>
+<div class="libraryControls">{{template "viewSwitch" .}}</div>
+{{if not .Authors}}<p class="empty">No authors yet.</p>
+{{else if eq .View "table"}}
+<table class="dataTable authorTable">
+<thead><tr><th>Name</th><th>Other names</th><th>Audible ID</th><th>Store</th></tr></thead>
+<tbody>{{range .Authors}}<tr>
+<td data-label="Name"><a class="stageName" href="/authors/{{.ID}}">{{template "portrait" .}}{{.Name}}</a></td>
+<td data-label="Other names">{{range .OtherNames}}<div>{{.}}</div>{{end}}</td>
+<td data-label="Audible ID">{{.ASIN}}</td><td data-label="Store">{{.Store}}</td>
+</tr>{{end}}</tbody></table>
+{{else}}
+<div class="libraryGrid">{{range .Authors}}<a href="/authors/{{.ID}}">{{template "portrait" .}}<strong>{{.Name}}</strong></a>{{end}}</div>
+{{end}}
+{{end}}
+{{if .Selected}}
 {{range .Authors}}
 <article class="section panel authorCard">
 {{if .Photo}}<a data-cover href="/authors/{{.ID}}/photo"><img class="cover" loading="lazy" src="/authors/{{.ID}}/photo" alt="Photo of {{.Name}}"></a>{{end}}
-<div><h2>{{if $.Selected}}{{.Name}}{{else}}<a href="/authors/{{.ID}}">{{.Name}}</a>{{end}}</h2><small>{{.ID}}</small>
+<div><h2>{{.Name}}</h2><small>{{.ID}}</small>
 <dl class="bookDetails">
 {{with .OtherNames}}<div class="keyvalue"><dt>Other names</dt><dd><ul role="list">{{range .}}<li>{{.}}</li>{{end}}</ul></dd></div>{{end}}
 {{with .ASIN}}<div class="keyvalue"><dt>Audible ID</dt><dd>{{.}}</dd></div>{{end}}
@@ -71,18 +88,15 @@
 </dl>
 {{with .Bio}}<h3>Biography</h3><p class="bookDescription">{{.}}</p>{{end}}
 </div></article>
-{{else}}<p class="empty">No authors yet.</p>{{end}}
-{{if .Selected}}<section class="section"><h2>Books in the library</h2>
+{{end}}
+<section class="section"><h2>Books in the library</h2>
 <div class="libraryGrid">{{range .Shelf}}<a href="/books/{{.ID}}?tab=details"><img class="cover" src="/books/{{.ID}}/cover" alt=""><strong>{{.Title}}</strong></a>{{else}}<p>No imported books yet.</p>{{end}}</div>
 </section>{{end}}
 {{else}}
 {{if .Library}}
 <div class="flex spread"><h1>Library</h1><a class="link" href="/check">Library check</a></div>
 <form class="libraryControls" action="/library">
-<div class="libraryViews">
-<a class="btn" aria-label="Covers" title="Cover grid" href="?view=covers&amp;sort={{.Sort}}&amp;order={{.Order}}" {{if eq .View "covers"}}aria-current="page"{{end}}><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></a>
-<a class="btn" aria-label="Table" title="Table view" href="?view=table&amp;sort={{.Sort}}&amp;order={{.Order}}" {{if eq .View "table"}}aria-current="page"{{end}}><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></a>
-</div>
+{{template "viewSwitch" .}}
 <input type="hidden" name="view" value="{{.View}}">
 <input type="hidden" name="order" value="{{.Order}}">
 <select name="sort" aria-label="Sort by" title="Sort by">
@@ -167,3 +181,9 @@
 {{end}}{{end}}</tbody>
 </table></section>
 {{end}}{{end}}{{end}}{{end}}
+{{define "viewSwitch"}}<div class="libraryViews">
+<a class="btn" aria-label="{{if .Library}}Covers{{else}}Gallery{{end}}" title="{{if .Library}}Cover grid{{else}}Gallery{{end}}" href="?view=covers{{if .Library}}&amp;sort={{.Sort}}&amp;order={{.Order}}{{end}}" {{if eq .View "covers"}}aria-current="page"{{end}}><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></a>
+<a class="btn" aria-label="Table" title="Table view" href="?view=table{{if .Library}}&amp;sort={{.Sort}}&amp;order={{.Order}}{{end}}" {{if eq .View "table"}}aria-current="page"{{end}}><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></a>
+</div>
+{{end}}
+{{define "portrait"}}{{if .Photo}}<img class="cover" loading="lazy" src="/authors/{{.ID}}/photo" alt="">{{else}}<span class="cover missingPortrait" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>{{end}}{{end}}
