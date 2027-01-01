@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/servers"
@@ -56,11 +57,20 @@ func compareValues(want *book.LibraryDocument, got Shown, server string) ([]book
 			narrators = append(narrators, credit.Name)
 		}
 	}
-	withSubtitle := server == "Plex" && details.Subtitle != "" && got.Title == details.Title+": "+details.Subtitle
-	if details.Title != got.Title && !withSubtitle {
+	sameTitle := got.Title == details.Title
+	if server == "Plex" && !sameTitle && details.Title != "" {
+		if rest, ok := strings.CutPrefix(got.Title, details.Title); ok {
+			r, _ := utf8.DecodeRuneInString(rest)
+			sameTitle = unicode.IsSpace(r) || unicode.IsPunct(r)
+		}
+	}
+	if !sameTitle {
 		compare("Title", got.Title, details.Title)
 	}
 	if server == "Plex" {
+		if got.SortTitle != details.SortTitle {
+			compare("Sort title", got.SortTitle, details.SortTitle)
+		}
 		if len(authors) > 0 && authors[0] != got.Author {
 			compare("Author", got.Author, authors[0])
 		}

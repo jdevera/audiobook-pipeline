@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/files"
@@ -38,7 +39,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Cover    *book.Cover
 		Chapters *book.FinalChapters
 		Library  bool
-	}{1, d.Audio, tags.For(d), d.Details.Cover, d.FinalChapters, s.Library != ""})
+	}{2, d.Audio, tags.For(d), d.Details.Cover, d.FinalChapters, s.Library != ""})
 	return string(data)
 }
 
@@ -115,6 +116,9 @@ func (s Stage) Start(_ context.Context, d *book.Document, _ bool) (string, error
 func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
 	if d.Details == nil || d.Details.Cover == nil || !filepath.IsLocal(d.Details.Cover.File) || d.FinalChapters == nil {
 		return book.Result{}, errors.New("missing cover or chapters")
+	}
+	if strings.TrimSpace(d.Details.SortTitle) == "" {
+		return book.Result{}, errors.New("missing sort title")
 	}
 	tmp, err := os.MkdirTemp(dir, ".embed-")
 	if err != nil {

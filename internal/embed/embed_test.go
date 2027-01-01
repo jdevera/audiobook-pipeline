@@ -52,7 +52,7 @@ func sample(t *testing.T, n int) (string, *book.Document) {
 		t.Fatal(err)
 	}
 	f.Close()
-	d := &book.Document{ID: "book", Audio: &book.Audio{File: "book.m4b", Duration: float64(n) + 1}, Details: &book.Details{Title: "Élan", Language: "en", FileUnder: "A", Credits: []book.Credit{{Role: "author", Name: "A"}, {Role: "narrator", Name: "B"}}, Cover: &book.Cover{File: "cover.png"}}, FinalChapters: &book.FinalChapters{}}
+	d := &book.Document{ID: "book", Audio: &book.Audio{File: "book.m4b", Duration: float64(n) + 1}, Details: &book.Details{Title: "Élan", SortTitle: "Élan", Language: "en", FileUnder: "A", Credits: []book.Credit{{Role: "author", Name: "A"}, {Role: "narrator", Name: "B"}}, Cover: &book.Cover{File: "cover.png"}}, FinalChapters: &book.FinalChapters{}}
 	for i := range n {
 		d.FinalChapters.List = append(d.FinalChapters.List, book.FinalChapter{Chapter: book.Chapter{Start: float64(i) * 1.001, Title: fmt.Sprintf("Capítulo %d", i+1)}})
 	}

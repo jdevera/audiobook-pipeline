@@ -37,7 +37,7 @@ func (f *fake) Find(context.Context, string) (string, bool, error) {
 func (f *fake) Refresh(context.Context, string) error { f.refreshes++; return nil }
 func (f *fake) Show(context.Context, string) (Shown, error) {
 	f.shows++
-	v := Shown{Title: "A Short Walk", Author: "Alex Stone", Authors: []string{"Alex Stone"}, Narrators: []string{"Sam Bell"}, Year: 2020, Duration: 120, HasCover: true, Description: "A walk through\nthe city.", Chapters: []book.Chapter{{Title: "Morning"}, {Title: "Evening", Start: 60}}}
+	v := Shown{SortTitle: "Short Walk", Title: "A Short Walk", Author: "Alex Stone", Authors: []string{"Alex Stone"}, Narrators: []string{"Sam Bell"}, Year: 2020, Duration: 120, HasCover: true, Description: "A walk through\nthe city.", Chapters: []book.Chapter{{Title: "Morning"}, {Title: "Evening", Start: 60}}}
 	if f.wrong || f.shows < 3 {
 		v.Title = "Wrong"
 	}
@@ -204,11 +204,20 @@ func TestServerPresentation(t *testing.T) {
 	}
 	d.Details.Subtitle = "A guide"
 	d.Details.Credits[1].Name = "Dr. Dr. Sam Bell"
-	got := Shown{Title: "A Short Walk: A guide", Author: "Alex Stone", Authors: []string{"Alex Stone"}, Narrators: []string{"Dr. Dr. Sam Bell"}, Year: 2020, Duration: 120, HasCover: true, Description: d.Details.Description}
+	got := Shown{SortTitle: "Short Walk", Title: "A Short Walk: A guide", Author: "Alex Stone", Authors: []string{"Alex Stone"}, Narrators: []string{"Dr. Dr. Sam Bell"}, Year: 2020, Duration: 120, HasCover: true, Description: d.Details.Description}
 	for _, mark := range d.FinalChapters.List {
 		got.Chapters = append(got.Chapters, mark.Chapter)
 	}
 	if diff := Compare(&d, got, "Plex"); len(diff) != 0 {
+		t.Fatal(diff)
+	}
+	got.Title = "A Short Walk: A guide (Walks 2)"
+	if diff := Compare(&d, got, "Plex"); len(diff) != 0 {
+		t.Fatal(diff)
+	}
+	got.Title = "A Short Walker"
+	got.SortTitle = "Wrong"
+	if diff := Compare(&d, got, "Plex"); len(diff) != 2 || !strings.Contains(diff[1], "Sort title") {
 		t.Fatal(diff)
 	}
 	got.Title, got.Narrators = d.Details.Title, []string{"Sam Bell"}
@@ -283,7 +292,7 @@ func TestCompare(t *testing.T) {
 	raw, _ := os.ReadFile("../book/testdata/step-3.json")
 	var d book.LibraryDocument
 	json.Unmarshal(raw, &d)
-	got := Shown{Title: "A Short Walk", Author: "Alex Stone", Authors: []string{"Alex Stone"}, Narrators: []string{"Sam Bell"}, Year: 2020, Duration: 122, HasCover: true, Description: "A walk through the city.", Chapters: []book.Chapter{{Title: "Morning"}, {Title: "Evening", Start: 60.1}}}
+	got := Shown{SortTitle: "Short Walk", Title: "A Short Walk", Author: "Alex Stone", Authors: []string{"Alex Stone"}, Narrators: []string{"Sam Bell"}, Year: 2020, Duration: 122, HasCover: true, Description: "A walk through the city.", Chapters: []book.Chapter{{Title: "Morning"}, {Title: "Evening", Start: 60.1}}}
 	if diff := Compare(&d, got, "Audiobookshelf"); len(diff) > 0 {
 		t.Fatal(diff)
 	}

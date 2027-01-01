@@ -97,3 +97,34 @@ func TestSeriesCorrectionOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestSortTitleAfterCorrections(t *testing.T) {
+	for _, tc := range []struct{ lang, title, subtitle, series, want string }{
+		{"en", "The Walk", "A guide", "", "Walk: A guide"},
+		{"es-MX", "La sombra", "", "", "sombra"},
+		{"fr", "L’Étranger", "", "", "Étranger"},
+		{"it", "L'amica", "", "", "amica"},
+		{"de", "Der Weg", "", "", "Weg"},
+		{"", "The Walk", "", "", "The Walk"},
+		{"es", "A casa", "", "", "A casa"},
+		{"en", "The Walk", "A guide", "The Roads #10", "Roads 010 - Walk"},
+		{"en", "An Island", "", "The Roads", "Roads - Island"},
+		{"en", "Theatre", "", "", "Theatre"},
+	} {
+		d := &book.Document{Details: &book.Details{Title: "Old", Language: tc.lang, Subtitle: tc.subtitle}}
+		for k, v := range map[string]string{"title": tc.title, "series": tc.series} {
+			if _, err := Set(d, k, v, "me"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := Apply(d, book.Match); err != nil || d.Details.SortTitle != tc.want {
+			t.Fatal(tc, d.Details.SortTitle, err)
+		}
+		if _, err := Set(d, "sort_title", "My order", "me"); err != nil {
+			t.Fatal(err)
+		}
+		if err := Apply(d, book.Match); err != nil || d.Details.SortTitle != "My order" {
+			t.Fatal(d.Details, err)
+		}
+	}
+}

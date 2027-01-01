@@ -13,6 +13,12 @@
         "default": "true"
     },
     {
+        "id": "compose_title",
+        "label": "Include subtitle and series in ABP album titles",
+        "type": "bool",
+        "default": "false"
+    },
+    {
         "id": "region",
         "label": "AUD: Default search region",
         "type": "enum",

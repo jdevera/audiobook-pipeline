@@ -36,7 +36,7 @@ class AgentTests(unittest.TestCase):
         self.meta = Obj(id='old-id', title='old', genres=set(['old']), moods=set(['old']),
                         styles=set(['old']), posters={'https://images.example/old': b'old', 'custom': b'keep'})
         self.prefs = {'store_author_as_mood': True, 'keep_existing_genres': False,
-                      'sort_author_by_last_name': True, 'simplify_title': False}
+                      'sort_author_by_last_name': True, 'simplify_title': False, 'compose_title': False}
         self.agent = self.load_agent()
 
     def tearDown(self):
@@ -70,8 +70,8 @@ class AgentTests(unittest.TestCase):
     def test_preferences_group_audnexus_only_options(self):
         with io.open(os.path.join(BASE, 'Contents', 'DefaultPrefs.json'), encoding='utf-8') as f:
             prefs = json.load(f)
-        self.assertEqual([p['id'] for p in prefs[:2]], ['logging_level', 'store_author_as_mood'])
-        for pref in prefs[2:]:
+        self.assertEqual([p['id'] for p in prefs[:3]], ['logging_level', 'store_author_as_mood', 'compose_title'])
+        for pref in prefs[3:]:
             self.assertTrue(pref['label'].startswith('AUD: '))
 
     def test_album(self):
@@ -104,20 +104,29 @@ class AgentTests(unittest.TestCase):
             self.assertEqual(self.meta.title, book['details']['title'])
             self.assertEqual(self.meta.title_sort, book['details']['sort_title'])
 
-    def test_album_sort_uses_subtitle_without_series_or_override(self):
+    def test_display_title_is_independent_of_sort(self):
         with io.open(self.book, 'r', encoding='utf-8') as f:
             book = json.load(f)
         details = book['details']
         details['subtitle'] = 'A guide to the city'
-        for simplify in (False, True):
-            self.prefs['simplify_title'] = simplify
+        details['series'] = [{'name': 'Walks', 'position': '2'}]
+        for enabled, expected in [(False, 'A Short Walk'), (True, 'A Short Walk: A guide to the city (Walks 2)')]:
+            self.prefs['compose_title'] = enabled
             with io.open(self.book, 'w', encoding='utf-8') as f:
                 f.write(json.dumps(book, ensure_ascii=False))
             self.update('AudiobookAlbum')
-            self.assertEqual(self.meta.title, 'A Short Walk')
-            self.assertEqual(self.meta.title_sort, 'A Short Walk: A guide to the city')
-        details['series'] = [{'name': 'Walks', 'position': '2'}]
-        self.assertEqual(abp_book.album_fields(book)['title_sort'], 'Walks 2 - A Short Walk')
+            self.assertEqual(self.meta.title, expected)
+            self.assertEqual(self.meta.title_sort, 'Short Walk')
+
+    def test_missing_sort_title(self):
+        with io.open(self.book, 'r', encoding='utf-8') as f:
+            book = json.load(f)
+        book['details']['sort_title'] = ''
+        with io.open(self.book, 'w', encoding='utf-8') as f:
+            f.write(json.dumps(book, ensure_ascii=False))
+        self.update('AudiobookAlbum')
+        self.assertEqual(self.meta.title, 'old')
+        self.assertTrue(self.errors)
 
     def test_artist(self):
         with io.open(self.author, 'w', encoding='utf-8') as f:

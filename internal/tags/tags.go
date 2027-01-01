@@ -63,7 +63,6 @@ func WithNotes(d *book.Document, note func(string)) []Tag {
 	list("©gen", v.Genres, "; ")
 	add("©day", v.ReleaseDate)
 	add("ldes", v.Description)
-	sort := v.SortTitle
 	if len(v.Series) > 0 {
 		series := v.Series[0]
 		group := series.Name
@@ -73,11 +72,8 @@ func WithNotes(d *book.Document, note func(string)) []Tag {
 		if utf8.RuneCountInString(group) <= 255 {
 			add("©grp", group)
 		}
-		if sort == "" {
-			sort = strings.TrimSpace(series.Name+" "+series.Position) + " - " + v.Title
-		}
 	}
-	add("soal", sort)
+	add("soal", v.SortTitle)
 	add("trkn", "1/1")
 	add("disk", "1/1")
 	add("stik", "audiobook")

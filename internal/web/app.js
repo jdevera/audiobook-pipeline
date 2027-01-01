@@ -105,7 +105,7 @@ function start() {
     }
     if (key === 'intake') return table(['Track','File','Codec','Length'], (result.files || []).map(f => [f.track,f.path,f.codec,time(f.duration)]))
     if (key === 'transform' && result.file) return table(['Setting','Value'], [['Encoding',result.encoder || result.codec],['Bitrate',result.bitrate_k + ' kbit/s'],['Channels',result.channels],['Duration',time(result.duration)]])
-    if (key === 'match' && result.title) return table(['Field','Proposal'], [['Title',result.title],['Edition',result.audible?.asin],['Credits',(result.credits || []).map(c => c.name)]])
+    if (key === 'match' && result.title) return table(['Field','Proposal'], [['Title',result.title],['Sort title',result.sort_title],['Edition',result.audible?.asin],['Credits',(result.credits || []).map(c => c.name)]])
     return ''
   }
   if (element('stageData')) {
@@ -140,7 +140,7 @@ function start() {
         summary = table(['Start','Window','Recognised speech'],Object.entries(data.Pieces || {}).sort((a,b) => parseFloat(a[0])-parseFloat(b[0])).map(([k,v]) => [time(parseFloat(k)),k.split('/')[1]+'s',v||'No speech detected']))
       } else {
         const d = data.details
-        summary = table(['Field','Library value'],[['Title',d.title],['Subtitle',d.subtitle],['Credits',d.credits?.map(c => c.name + ' (' + c.role + ')')],['Publisher',d.publisher],['Year',d.original_year],['Audio',data.audio.file],['Duration',time(data.audio.duration)],['Chapters',data.final_chapters.list?.length],['Cover',d.cover?.file]])
+        summary = table(['Field','Library value'],[['Title',d.title],['Subtitle',d.subtitle],['Sort title',d.sort_title],['Credits',d.credits?.map(c => c.name + ' (' + c.role + ')')],['Publisher',d.publisher],['Year',d.original_year],['Audio',data.audio.file],['Duration',time(data.audio.duration)],['Chapters',data.final_chapters.list?.length],['Cover',d.cover?.file]])
       }
       documentView(target,name,data,summary)
     } else {

@@ -16,11 +16,11 @@ type container struct {
 	MediaContainer struct {
 		Directory []struct{ Key, Title string }
 		Metadata  []struct {
-			RatingKey, ParentRatingKey, Title, ParentTitle, Studio, Summary, Thumb string
-			Year                                                                   int
-			Duration                                                               float64
-			Style, Genre                                                           []struct{ Tag string }
-			Media                                                                  []struct{ Part []struct{ File string } }
+			RatingKey, ParentRatingKey, Title, TitleSort, ParentTitle, Studio, Summary, Thumb string
+			Year                                                                              int
+			Duration                                                                          float64
+			Style, Genre                                                                      []struct{ Tag string }
+			Media                                                                             []struct{ Part []struct{ File string } }
 		}
 	}
 }
@@ -97,7 +97,7 @@ func (c Client) Show(ctx context.Context, id string) (servers.Shown, error) {
 			a.Duration += track.Duration
 		}
 	}
-	out := servers.Shown{ID: id, Title: a.Title, Author: a.ParentTitle, Publisher: a.Studio, Description: a.Summary, Year: a.Year, Duration: a.Duration / 1000, HasCover: a.Thumb != ""}
+	out := servers.Shown{ID: id, Title: a.Title, SortTitle: a.TitleSort, Author: a.ParentTitle, Publisher: a.Studio, Description: a.Summary, Year: a.Year, Duration: a.Duration / 1000, HasCover: a.Thumb != ""}
 	for _, v := range a.Style {
 		out.Narrators = append(out.Narrators, v.Tag)
 	}

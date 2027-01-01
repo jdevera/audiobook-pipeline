@@ -38,6 +38,17 @@ type Checker struct {
 	}
 }
 
+func invariants(d *book.LibraryDocument) []string {
+	issues := d.Details.Problems()
+	if d.Details.Cover == nil || d.Details.Cover.File != "cover.jpg" {
+		issues = append(issues, "missing or invalid cover reference")
+	}
+	if d.Audio.Duration <= 0 {
+		issues = append(issues, "invalid audio duration")
+	}
+	return append(issues, d.FinalChapters.Problems(d.Audio.Duration)...)
+}
+
 func (c Checker) inspect(ctx context.Context, b book.Book, quick bool) Item {
 	item := Item{ID: b.ID, Title: b.TitleGuess}
 	add := func(msg string) { item.Differences = append(item.Differences, msg) }
@@ -58,6 +69,9 @@ func (c Checker) inspect(ctx context.Context, b book.Book, quick bool) Item {
 			item.Pending = append(item.Pending, line)
 		}
 		return item
+	}
+	for _, issue := range invariants(&d) {
+		add("audiobook.json: " + issue)
 	}
 	if db, err := c.Store.Document(ctx, b.ID); err != nil || !reflect.DeepEqual(db.Details, &d.Details) || !reflect.DeepEqual(db.FinalChapters, &d.FinalChapters) || !reflect.DeepEqual(db.Audio, &d.Audio) {
 		add("library record differs from the DB")

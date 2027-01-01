@@ -18,14 +18,14 @@ import (
 )
 
 type Shown struct {
-	ID, Title, Author          string
-	Authors, Narrators, Genres []string
-	Publisher, Description     string
-	Year                       int
-	Duration                   float64
-	Chapters                   []book.Chapter
-	HasCover                   bool
-	CoverSum                   string
+	ID, Title, SortTitle, Author string
+	Authors, Narrators, Genres   []string
+	Publisher, Description       string
+	Year                         int
+	Duration                     float64
+	Chapters                     []book.Chapter
+	HasCover                     bool
+	CoverSum                     string
 }
 
 type Server interface {

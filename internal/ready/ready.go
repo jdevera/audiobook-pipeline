@@ -29,7 +29,7 @@ func (Stage) Inputs(d *book.Document) string {
 		Details                       *book.Details
 		Chapters                      *book.FinalChapters
 		Edition, FileUnder, Duplicate string
-	}{1, d.Audio, d.Details, d.FinalChapters, d.Corrections["edition"].Value, d.Corrections["file_under"].Value, d.Corrections["duplicate"].Value})
+	}{2, d.Audio, d.Details, d.FinalChapters, d.Corrections["edition"].Value, d.Corrections["file_under"].Value, d.Corrections["duplicate"].Value})
 	return string(data)
 }
 
@@ -61,19 +61,8 @@ func matchProblems(dir string, d *book.Document) []string {
 	if v == nil {
 		v = &book.Details{}
 	}
-	if strings.TrimSpace(v.Title) == "" {
-		problems = append(problems, "no title")
-	}
+	problems = append(problems, v.Problems()...)
 	authors := names(v, "author")
-	if len(authors) == 0 {
-		problems = append(problems, "no author")
-	}
-	if len(names(v, "narrator")) == 0 {
-		problems = append(problems, "no narrator")
-	}
-	if strings.TrimSpace(v.Language) == "" {
-		problems = append(problems, "no language")
-	}
 	if (v.Audible == nil || v.Audible.ASIN == "" || v.Audible.Store == "") && d.Corrections["edition"].Value != "none" {
 		problems = append(problems, "no edition")
 	}
@@ -92,29 +81,6 @@ func matchProblems(dir string, d *book.Document) []string {
 		}
 	}
 	return problems
-}
-
-func chapterProblems(v *book.FinalChapters, duration float64) []string {
-	if v == nil || len(v.List) == 0 {
-		return []string{"no chapters"}
-	}
-	var issues []string
-	if v.List[0].Start != 0 {
-		issues = append(issues, "chapters must start at 0")
-	}
-	for i, c := range v.List {
-		if i > 0 && c.Start <= v.List[i-1].Start {
-			issues = append(issues, "chapters must increase")
-			break
-		}
-	}
-	for _, c := range v.List {
-		if c.Start < 0 || c.Start >= duration {
-			issues = append(issues, "chapter outside the book")
-			break
-		}
-	}
-	return issues
 }
 
 func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved bool, note func(string)) (book.Result, error) {
@@ -136,7 +102,7 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 		label    string
 	}{
 		{book.Match, matchProblems(dir, d), "040 Match"},
-		{book.ChaptersStage, chapterProblems(d.FinalChapters, info.Duration), "050 Chapters"},
+		{book.ChaptersStage, d.FinalChapters.Problems(info.Duration), "050 Chapters"},
 	} {
 		if _, ok := done[group.stage]; !ok {
 			group.problems = append(group.problems, "approval missing")

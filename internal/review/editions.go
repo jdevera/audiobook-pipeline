@@ -144,6 +144,7 @@ func (c Candidate) write(out *strings.Builder, all bool) {
 	fmt.Fprintf(out, "\n[%s] %s %s  %s\n", c.Key, strings.ToUpper(e.Store), e.ASIN, label)
 	if c.Proposal != nil {
 		e.Title = c.Proposal.Title
+		fmt.Fprintf(out, "    Sort title  %s\n", c.Proposal.SortTitle)
 		for _, doubt := range c.Proposal.Doubts {
 			if !strings.HasPrefix(doubt, "these fit equally well:") {
 				fmt.Fprintf(out, "    Check %s\n", doubt)

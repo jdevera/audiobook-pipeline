@@ -102,6 +102,9 @@ func Apply(d *book.Document, s book.Stage) error {
 	if _, corrected := d.Corrections["series"]; !corrected {
 		mainSeries(d.Details.Series)
 	}
+	if strings.TrimSpace(d.Details.SortTitle) == "" {
+		d.Details.SortTitle = d.Details.DefaultSortTitle()
+	}
 	return nil
 }
 func list(s string) []string {

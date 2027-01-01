@@ -32,7 +32,7 @@ func setup(t *testing.T) (Stage, string, *book.Document) {
 		t.Fatal(err)
 	}
 	f.Close()
-	d := &book.Document{Version: 1, ID: "book", Audio: &book.Audio{File: "book.m4b", Duration: 5}, Details: &book.Details{Title: "Spin", Language: "en", FileUnder: "A", Credits: []book.Credit{{Name: "A", Role: "author"}, {Name: "B", Role: "narrator"}}, Cover: &book.Cover{File: "cover.png"}, Audible: &book.Audible{ASIN: "B002V0Q3UI", Store: "us"}}, FinalChapters: &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "Start"}}, {Chapter: book.Chapter{Start: 2, Title: "End"}}}}}
+	d := &book.Document{Version: 1, ID: "book", Audio: &book.Audio{File: "book.m4b", Duration: 5}, Details: &book.Details{Title: "Spin", SortTitle: "Spin", Language: "en", FileUnder: "A", Credits: []book.Credit{{Name: "A", Role: "author"}, {Name: "B", Role: "narrator"}}, Cover: &book.Cover{File: "cover.png"}, Audible: &book.Audible{ASIN: "B002V0Q3UI", Store: "us"}}, FinalChapters: &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "Start"}}, {Chapter: book.Chapter{Start: 2, Title: "End"}}}}}
 	b := book.Book{ID: d.ID, Status: book.Queued}
 	if err = db.CreateBook(t.Context(), b, "x", "copy"); err != nil {
 		t.Fatal(err)
@@ -60,6 +60,9 @@ func TestReady(t *testing.T) {
 		}
 	}
 	check()
+	d.Details.SortTitle = " "
+	check("no sort title")
+	d.Details.SortTitle = "Spin"
 	d.Details.Language = ""
 	cover := d.Details.Cover
 	d.Details.Cover = nil

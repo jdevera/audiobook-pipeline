@@ -36,7 +36,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Chapters  *book.FinalChapters
 		Sides     []book.SideFile
 		Duplicate string
-	}{3, s.Root, d.Details, d.Audio, d.FinalChapters, d.Source.Sides, d.Corrections["duplicate"].Value})
+	}{4, s.Root, d.Details, d.Audio, d.FinalChapters, d.Source.Sides, d.Corrections["duplicate"].Value})
 	return string(data)
 }
 
@@ -56,6 +56,9 @@ type chapterList struct {
 
 func finalDocument(d *book.Document, name string) ([]byte, error) {
 	details := *d.Details
+	if strings.TrimSpace(details.SortTitle) == "" {
+		return nil, errors.New("missing sort title")
+	}
 	details.Doubts = nil
 	cover := *details.Cover
 	cover.File = "cover.jpg"

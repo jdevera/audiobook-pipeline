@@ -68,9 +68,9 @@ def load_book(folder):
     if book is None:
         return None, error
     try:
-        for value in (book['id'], book['details']['title'], book['details']['file_under'],
+        for value in (book['id'], book['details']['title'], book['details']['sort_title'], book['details']['file_under'],
                       book['details']['language'], book['audio']['file']):
-            if not isinstance(value, text) or not value:
+            if not isinstance(value, text) or not value.strip():
                 raise ValueError('missing book field')
         if not book['final_chapters']['list']:
             raise ValueError('missing chapters')
@@ -110,22 +110,30 @@ def album_fields(book):
         elif credit['role'] == 'narrator':
             narrators.append(credit['name'])
     title = details['title']
-    sort = details.get('sort_title') or ''
     for series in details.get('series') or []:
         moods.append('Series: ' + series['name'])
-        if not sort:
-            sort = ('%s %s' % (series['name'], series.get('position', ''))).strip() + ' - ' + title
-    if not sort and details.get('subtitle'):
-        sort = title + ': ' + details['subtitle']
     date = details.get('release_date') or ''
     if date:
         date = datetime.datetime.strptime(date, '%Y-%m-%d').date()
     else:
         date = None
-    return dict(title=title, title_sort=sort or title,
+    return dict(title=title, title_sort=details['sort_title'],
                 studio=details.get('publisher') or '', summary=details.get('description') or '',
                 originally_available_at=date, genres=details.get('genres') or [], styles=narrators,
                 authors=authors, moods=moods, year=details.get('original_year') or (date.year if date else 0))
+
+
+def display_title(details):
+    title = details['title']
+    if details.get('subtitle'):
+        title += ': ' + details['subtitle']
+    series = details.get('series') or []
+    if series and series[0].get('name'):
+        label = series[0]['name']
+        if series[0].get('position'):
+            label += ' ' + series[0]['position']
+        title += ' (' + label + ')'
+    return title
 
 
 def lookup(media, artist):
@@ -201,7 +209,7 @@ def update(media, metadata, artist, prefs, proxy, log):
     else:
         path = os.path.join(folder, 'cover.jpg')
         fields = album_fields(value)
-        metadata.title = fields['title']
+        metadata.title = display_title(value['details']) if prefs['compose_title'] else fields['title']
         metadata.title_sort = fields['title_sort']
         metadata.studio = fields['studio']
         metadata.summary = fields['summary']

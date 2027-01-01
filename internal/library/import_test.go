@@ -52,7 +52,7 @@ func setup(t *testing.T) (Stage, string, *book.Document) {
 			t.Fatal(err)
 		}
 	}
-	d := &book.Document{Version: 1, ID: "book1", Audio: &book.Audio{File: "book.m4b", Duration: 5}, Details: &book.Details{Title: "Spin", FileUnder: "Robert", Language: "en", ReleaseDate: "2008-03-05", OriginalYear: 2005, Series: []book.Series{{Name: "Series", Position: "01"}}, Description: "Full", Cover: &book.Cover{File: "gathered/covers/1", Width: 1200, Height: 1200}, Credits: []book.Credit{{Role: "author", Name: "Robert"}, {Role: "narrator", Name: "Scott"}}, Doubts: []string{"doubt"}}, FinalChapters: &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "One"}, Doubt: "doubt"}}}, Source: book.Source{Path: "private", Covers: []book.Cover{{File: "gathered/covers/1", From: "used.jpg"}}}}
+	d := &book.Document{Version: 1, ID: "book1", Audio: &book.Audio{File: "book.m4b", Duration: 5}, Details: &book.Details{Title: "Spin", SortTitle: "Series 001 - Spin", FileUnder: "Robert", Language: "en", ReleaseDate: "2008-03-05", OriginalYear: 2005, Series: []book.Series{{Name: "Series", Position: "01"}}, Description: "Full", Cover: &book.Cover{File: "gathered/covers/1", Width: 1200, Height: 1200}, Credits: []book.Credit{{Role: "author", Name: "Robert"}, {Role: "narrator", Name: "Scott"}}, Doubts: []string{"doubt"}}, FinalChapters: &book.FinalChapters{List: []book.FinalChapter{{Chapter: book.Chapter{Title: "One"}, Doubt: "doubt"}}}, Source: book.Source{Path: "private", Covers: []book.Cover{{File: "gathered/covers/1", From: "used.jpg"}}}}
 	for _, name := range []string{"used.jpg", "other.png", "book.pdf", "book.epub", "skip.txt", "skip.url", "skip.nfo", "skip.m3u"} {
 		kind := "other"
 		switch filepath.Ext(name) {

@@ -41,7 +41,7 @@ func TestClients(t *testing.T) {
 					fmt.Fprint(w, `{"MediaContainer":{"Metadata":[{"parentRatingKey":"abc","Media":[{"Part":[{"file":"/media/E\u0301lan/Book.m4b"}]}]}]}}`)
 				case "PUT /library/metadata/abc/refresh":
 				case "GET /library/metadata/abc":
-					fmt.Fprint(w, `{"MediaContainer":{"Metadata":[{"title":"Élan","parentTitle":"Author","studio":"Press","year":2024,"thumb":"/cover","Style":[{"tag":"Reader"}],"Genre":[{"tag":"Fiction"}]}]}}`)
+					fmt.Fprint(w, `{"MediaContainer":{"Metadata":[{"title":"Élan","titleSort":"Sort Élan","parentTitle":"Author","studio":"Press","year":2024,"thumb":"/cover","Style":[{"tag":"Reader"}],"Genre":[{"tag":"Fiction"}]}]}}`)
 				case "GET /api/libraries":
 					fmt.Fprint(w, `{"libraries":[{"id":"7","name":"Audiobooks"}]}`)
 				case "GET /library/metadata/abc/children":
@@ -88,6 +88,9 @@ func TestClients(t *testing.T) {
 			shown, err := client.Show(t.Context(), id)
 			if err != nil || shown.Author != "Author" || shown.Title != "Élan" || shown.Duration != 120 || shown.Narrators[0] != "Reader" || !shown.HasCover || shown.Year != 2024 {
 				t.Fatal(shown, err)
+			}
+			if name == "Plex" && shown.SortTitle != "Sort Élan" {
+				t.Fatal(shown)
 			}
 			if _, _, err = client.Find(t.Context(), root+"-other/Book.m4b"); err == nil {
 				t.Fatal("matched partial folder")

@@ -2,9 +2,9 @@
 
 This is [Audnexus](https://github.com/djdembeck/Audnexus.bundle) 1.3.2, changed to read `audiobook.json` and `author.json`. When a book has an `audiobook.json`, Plex shows the details in it and the agent makes no network requests. For any other book, the agent looks it up on Audnexus.
 
-For books with `audiobook.json`, Plex uses `details.title` exactly as written. Plex also uses the genres in that file. For authors, the agent uses the optional `sort_name` in `author.json` or the displayed name when it is absent. Preferences prefixed with `AUD:` apply only to Audnexus lookups.
+For books with `audiobook.json`, Plex uses `details.title` by default. Enable **Include subtitle and series in ABP album titles** to append the subtitle and the first series with its position when available. Plex also uses the genres in that file. For authors, the agent uses the optional `sort_name` in `author.json` or the displayed name when it is absent. Preferences prefixed with `AUD:` apply only to Audnexus lookups.
 
-For **Sort Album**, Plex uses `sort_title` first, then series order, then the title with its subtitle when available.
+Plex copies the required `details.sort_title` into **Sort Album** regardless of the display preference.
 
 If `audiobook.json` can't be read, the agent logs an error and leaves the book unchanged.
 

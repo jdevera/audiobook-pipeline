@@ -36,7 +36,7 @@ func (s Stage) Inputs(d *book.Document) string {
 		Chapters *book.FinalChapters
 		Audio    *book.Audio
 		Servers  []string
-	}{5, d.Details, d.FinalChapters, d.Audio, names})
+	}{6, d.Details, d.FinalChapters, d.Audio, names})
 	return string(data)
 }
 

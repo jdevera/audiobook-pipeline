@@ -200,6 +200,12 @@ abp --context local ls
 
 `--context` takes priority over `ABP_CONTEXT`, which takes priority over `abp context use`. `abp serve` and `abp work` always run locally. The configuration is in `~/.config/abp/config.toml`.
 
+## Sort titles
+
+Match generates a sort title after applying your corrections. It removes leading articles in English, Spanish, French, German, Italian, Portuguese and Dutch using the book language. For standalone books it includes the subtitle. For series it puts the first series and position before the book title, padding whole numbers to three digits. Use `abp set BOOK sort_title VALUE` to override it.
+
+The library sidecar requires `details.sort_title`. Embed writes it to the M4B as `soal`. Publish checks the exact Plex sort title and accepts the approved display title followed by a space or punctuation and additional text. Audiobookshelf uses its own sorting. Run `abp check` to report missing sort titles and invalid chapter lists without modifying books.
+
 ## Plex and Audiobookshelf
 
 Set `ABP_PLEX_URL`, `ABP_ABS_URL` or both. Each server has three more settings, shown here for Plex. For Audiobookshelf, use `ABP_ABS_`.
