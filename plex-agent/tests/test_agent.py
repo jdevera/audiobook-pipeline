@@ -67,7 +67,15 @@ class AgentTests(unittest.TestCase):
     def update(self, kind):
         self.agent[kind]().update(self.meta, self.media, 'en', True)
 
+    def test_preferences_group_audnexus_only_options(self):
+        with io.open(os.path.join(BASE, 'Contents', 'DefaultPrefs.json'), encoding='utf-8') as f:
+            prefs = json.load(f)
+        self.assertEqual([p['id'] for p in prefs[:2]], ['logging_level', 'store_author_as_mood'])
+        for pref in prefs[2:]:
+            self.assertTrue(pref['label'].startswith('AUD: '))
+
     def test_album(self):
+        self.prefs['keep_existing_genres'] = True
         self.assertEqual(abp_book.folder_of(self.media), self.folder)
         self.search('AudiobookAlbum')
         self.assertEqual(self.results[0].id, 'abp-babcdefg')
@@ -105,6 +113,11 @@ class AgentTests(unittest.TestCase):
         self.assertTrue(self.results[0].id.startswith('abp-author-'))
         self.update('AudiobookArtist')
         self.assertEqual(self.meta.summary, 'Biografía')
+        self.assertEqual(self.meta.title_sort, 'Alex Stone')
+        self.prefs['sort_author_by_last_name'] = False
+        with io.open(self.author, 'w', encoding='utf-8') as f:
+            f.write(json.dumps(dict(version=1, name='Alex Stone', sort_name='Stone, Alex', bio='Bio'), ensure_ascii=False))
+        self.update('AudiobookArtist')
         self.assertEqual(self.meta.title_sort, 'Stone, Alex')
         self.assertEqual(self.meta.posters['abp-author'], b'photo')
 

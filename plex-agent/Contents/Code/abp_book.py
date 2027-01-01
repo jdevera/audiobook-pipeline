@@ -190,12 +190,8 @@ def update(media, metadata, artist, prefs, proxy, log):
     if artist:
         path = os.path.join(value['folder'], 'author.jpg')
         name = value['name']
-        sort = name
-        if prefs['sort_author_by_last_name'] and ' ' in name:
-            first, last = name.rsplit(' ', 1)
-            sort = last + ', ' + first
         metadata.title = name
-        metadata.title_sort = sort
+        metadata.title_sort = value.get('sort_name') or name
         metadata.summary = value['bio']
         if not os.path.exists(path):
             return True
@@ -208,8 +204,7 @@ def update(media, metadata, artist, prefs, proxy, log):
         metadata.studio = fields['studio']
         metadata.summary = fields['summary']
         metadata.originally_available_at = fields['originally_available_at']
-        if not prefs['keep_existing_genres']:
-            replace(metadata.genres, fields['genres'])
+        replace(metadata.genres, fields['genres'])
         replace(metadata.styles, fields['styles'])
         moods = fields['moods']
         if prefs['store_author_as_mood']:

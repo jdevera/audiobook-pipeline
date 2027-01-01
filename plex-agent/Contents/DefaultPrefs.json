@@ -1,40 +1,40 @@
 [
     {
+        "id": "logging_level",
+        "label": "Log level",
+        "type": "enum",
+        "values": ["DEBUG", "INFO", "WARN", "ERROR"],
+        "default": "WARN"
+    },
+    {
+        "id": "store_author_as_mood",
+        "label": "Add authors to Plex moods",
+        "type": "bool",
+        "default": "true"
+    },
+    {
         "id": "region",
-        "label": "Default region to use when searching: ",
+        "label": "AUD: Default search region",
         "type": "enum",
         "values": ["au", "ca", "de", "es", "fr", "in", "it", "jp", "us", "uk"],
         "default": "us"
     },
     {
         "id": "keep_existing_genres",
-        "label": "Keep existing genres in place",
+        "label": "AUD: Keep existing genres",
         "type": "bool",
         "default": "false"
     },
     {
-        "id": "store_author_as_mood",
-        "label": "Append authors as Mood tags",
-        "type": "bool",
-        "default": "true"
-    },
-    {
         "id": "sort_author_by_last_name",
-        "label": "Sort artist by name [Last, First]",
+        "label": "AUD: Sort artists by last name",
         "type": "bool",
         "default": "true"
     },
     {
         "id": "simplify_title",
-        "label": "Simplify titles from Audnexus lookups only",
+        "label": "AUD: Simplify book titles",
         "type": "bool",
         "default": "false"
-    },
-    {
-        "id": "logging_level",
-        "label": "Level of plugin logging: ",
-        "type": "enum",
-        "values": ["DEBUG", "INFO", "WARN", "ERROR"],
-        "default": "WARN"
     }
 ]
