@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jdevera/audiobook-pipeline/internal/api"
+	"github.com/jdevera/audiobook-pipeline/internal/audible"
 	"github.com/jdevera/audiobook-pipeline/internal/authors"
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/history"
@@ -38,6 +39,8 @@ var ui string
 
 var view = template.Must(template.New("page").Funcs(template.FuncMap{
 	"duration":     duration,
+	"editionLink":  audible.Link,
+	"authorLink":   audible.AuthorLink,
 	"bookDuration": bookDuration,
 	"chapterMark":  detailsChapterMark,
 	"creditGroups": creditGroups,

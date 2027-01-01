@@ -64,11 +64,11 @@
 {{if not .Authors}}<p class="empty">No authors yet.</p>
 {{else if eq .View "table"}}
 <table class="dataTable authorTable">
-<thead><tr><th>Name</th><th>Other names</th><th>Audible ID</th><th>Store</th></tr></thead>
+<thead><tr><th>Name</th><th>Other names</th><th>Audible ID</th></tr></thead>
 <tbody>{{range .Authors}}<tr>
 <td data-label="Name"><a class="stageName" href="/authors/{{.ID}}">{{template "portrait" .}}{{.Name}}</a></td>
 <td data-label="Other names">{{range .OtherNames}}<div>{{.}}</div>{{end}}</td>
-<td data-label="Audible ID">{{.ASIN}}</td><td data-label="Store">{{.Store}}</td>
+<td data-label="Audible ID">{{template "authorID" .}}</td>
 </tr>{{end}}</tbody></table>
 {{else}}
 <div class="libraryGrid">{{range .Authors}}<a href="/authors/{{.ID}}">{{template "portrait" .}}<strong>{{.Name}}</strong></a>{{end}}</div>
@@ -81,8 +81,7 @@
 <div><h2>{{.Name}}</h2><small>{{.ID}}</small>
 <dl class="bookDetails">
 {{with .OtherNames}}<div class="keyvalue"><dt>Other names</dt><dd><ul role="list">{{range .}}<li>{{.}}</li>{{end}}</ul></dd></div>{{end}}
-{{with .ASIN}}<div class="keyvalue"><dt>Audible ID</dt><dd>{{.}}</dd></div>{{end}}
-{{with .Store}}<div class="keyvalue"><dt>Store</dt><dd>Audible {{.}}</dd></div>{{end}}
+{{$author := .}}{{with .ASIN}}<div class="keyvalue"><dt>Audible ID</dt><dd>{{template "authorID" $author}}</dd></div>{{end}}
 {{if index .Corrected "photo"}}<div class="keyvalue"><dt>Photo</dt><dd>Photo added manually</dd></div>{{end}}
 {{range $field, $manual := .Corrected}}{{if and $manual (ne $field "photo")}}<div class="keyvalue"><dt>Manual edit</dt><dd>{{$field}}</dd></div>{{end}}{{end}}
 </dl>
@@ -157,6 +156,7 @@
 {{with $.Detail.Document.Audio}}{{if .Duration}}<div class="keyvalue"><dt>Duration</dt><dd>{{bookDuration .Duration}}</dd></div>{{end}}{{end}}
 {{with .SortTitle}}<div class="keyvalue"><dt>Sort title</dt><dd>{{.}}</dd></div>{{end}}
 {{with .Language}}<div class="keyvalue"><dt>Language</dt><dd>{{.}}</dd></div>{{end}}
+{{with .Audible}}{{if .ASIN}}<div class="keyvalue"><dt>Audible ID</dt><dd>{{with editionLink .Store .ASIN}}<a class="audibleLink" href="{{.}}" target="_blank" rel="noopener noreferrer">{{$.Detail.Document.Details.Audible.ASIN}}{{template "externalIcon"}}</a>{{else}}{{.ASIN}}{{end}}</dd></div>{{end}}{{end}}
 {{with .Publisher}}<div class="keyvalue"><dt>Publisher</dt><dd>{{.}}</dd></div>{{end}}
 {{with .ReleaseDate}}<div class="keyvalue"><dt>Release date</dt><dd>{{.}}</dd></div>{{end}}
 {{$id := $.Detail.Book.ID}}
@@ -187,3 +187,5 @@
 </div>
 {{end}}
 {{define "portrait"}}{{if .Photo}}<img class="cover" loading="lazy" src="/authors/{{.ID}}/photo" alt="">{{else}}<span class="cover missingPortrait" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>{{end}}{{end}}
+{{define "authorID"}}{{with authorLink .Store .ASIN .Name}}<a class="audibleLink" href="{{.}}" target="_blank" rel="noopener noreferrer">{{$.ASIN}}{{template "externalIcon"}}</a>{{else}}{{.ASIN}}{{end}}{{end}}
+{{define "externalIcon"}}<svg class="uiIcon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M21 3 10 14M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>{{end}}

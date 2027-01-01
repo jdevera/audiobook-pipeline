@@ -593,7 +593,9 @@ h1{font-weight:500}
 .libraryGrid>div>a,.libraryGrid>a{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
 .libraryGrid .cover{width:100%;margin-bottom:6px;border-radius:6px}
 .libraryGrid a:hover strong,.authorLink{color:var(--blue)}
-.authorLink:hover{text-decoration:underline}
+.authorLink:hover,.audibleLink:hover{text-decoration:underline}
+.audibleLink{display:inline-flex;align-items:center;gap:6px;color:var(--blue);font-weight:550}
+.audibleLink .uiIcon{width:15px;height:15px}
 .libraryGrid>div{min-width:0;overflow-wrap:anywhere}
 .libraryGrid>div small{display:block;margin-top:4px}
 .section h2+.libraryGrid{margin-top:20px}

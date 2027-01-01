@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/jdevera/audiobook-pipeline/internal/book"
 )
 
 type Client struct {
@@ -36,10 +38,20 @@ func retryDelay(value string, attempt int) time.Duration {
 var domains = map[string]string{"us": "com", "uk": "co.uk", "es": "es", "ca": "ca", "au": "com.au", "de": "de", "fr": "fr", "it": "it", "in": "in", "jp": "co.jp"}
 
 func Link(store, asin string) string {
+	return profileLink(store, "pd", asin)
+}
+
+func AuthorLink(store, asin, name string) string {
+	name = book.DefaultCredentials().LookupName(name)
+	slug := strings.Join(strings.Fields(strings.ReplaceAll(name, ".", "")), "-")
+	return profileLink(store, "author/"+url.PathEscape(slug), asin)
+}
+
+func profileLink(store, path, asin string) string {
 	if !ValidStore(store) || asin == "" {
 		return ""
 	}
-	return "https://www.audible." + domains[store] + "/pd/" + url.PathEscape(asin)
+	return "https://www.audible." + domains[store] + "/" + path + "/" + url.PathEscape(asin)
 }
 func ValidStore(store string) bool { return domains[store] != "" }
 func EditionLink(value string) (string, bool) {

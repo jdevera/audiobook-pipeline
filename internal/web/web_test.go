@@ -86,7 +86,7 @@ func TestAuthorProfile(t *testing.T) {
 func (authorList) WorkerActive(context.Context) (bool, error) { return true, nil }
 
 func (authorList) Authors(context.Context) ([]book.Author, error) {
-	return []book.Author{{ID: "btest", Name: "Alex Stone", Bio: "Writer", Photo: []byte{0xff, 0xd8, 0xff}, Corrected: map[string]bool{"photo": true}}}, nil
+	return []book.Author{{ID: "btest", Name: "Alex Stone", ASIN: "B001KD3HS8", Store: "uk", Bio: "Writer", Photo: []byte{0xff, 0xd8, 0xff}, Corrected: map[string]bool{"photo": true}}}, nil
 }
 
 func TestAuthorsPage(t *testing.T) {
@@ -102,7 +102,7 @@ func TestAuthorsPage(t *testing.T) {
 	}
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "/authors/btest", nil))
-	for _, want := range []string{"Alex Stone", "Writer", "Photo added manually", "/authors/btest/photo"} {
+	for _, want := range []string{"Alex Stone", "Writer", "Photo added manually", "/authors/btest/photo", "https://www.audible.co.uk/author/Alex-Stone/B001KD3HS8"} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("missing %q", want)
 		}
@@ -136,6 +136,7 @@ func TestBookDetailsRows(t *testing.T) {
 	w := httptest.NewRecorder()
 	doc := &book.Document{Audio: &book.Audio{Duration: 11010.64}, Details: &book.Details{
 		Subtitle: "A short guide",
+		Audible:  &book.Audible{Store: "es", ASIN: "B09Q9WQ1QJ"},
 		Credits: []book.Credit{
 			{Role: "narrator", Name: "Sam Bell"},
 			{Role: "author", Name: "Alex Stone"},
@@ -159,7 +160,7 @@ func TestBookDetailsRows(t *testing.T) {
 		!strings.Contains(w.Body.String(), "<li>Sam Bell</li><li>Jo Lee</li>") {
 		t.Fatal("expected a labeled subtitle and one ordered narrator list")
 	}
-	for _, row := range []string{"Language</dt><dd>en", "Publisher</dt><dd>Recorded Books", "Release date</dt><dd>2018-03-29", "2400 × 2400 px"} {
+	for _, row := range []string{"https://www.audible.es/pd/B09Q9WQ1QJ", "Language</dt><dd>en", "Publisher</dt><dd>Recorded Books", "Release date</dt><dd>2018-03-29", "2400 × 2400 px"} {
 		if !strings.Contains(w.Body.String(), row) {
 			t.Errorf("missing details row %q", row)
 		}
