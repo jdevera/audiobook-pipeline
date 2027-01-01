@@ -36,7 +36,12 @@ build_image() {
   if [[ -n $archives ]]; then
     # Docker save can omit platform metadata after loading a single image.
     mkdir -p "$archives"
-    outputs=(--provenance=false --output "type=oci,dest=$archives/$kind.tar.partial")
+    local exporter="type=oci,dest=$archives/$kind.tar.partial"
+    if [[ $kind == sources ]]; then
+      # Normalize source layers at export without invalidating the toolchain cache.
+      exporter+=,source-date-epoch=0,rewrite-timestamp=true
+    fi
+    outputs=(--provenance=false --output "$exporter")
   fi
   docker buildx build "${outputs[@]}" --build-arg "VERSION=$version" -t "abp-$kind" "$@" .
   if [[ -n $archives ]]; then
