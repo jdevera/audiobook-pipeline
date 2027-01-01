@@ -56,6 +56,9 @@ func TestLibraryViews(t *testing.T) {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", "/library"+tc.query, nil))
 		body := w.Body.String()
+		if !strings.Contains(body, ">Covers</a>") || !strings.Contains(body, ">Table</a>") {
+			t.Error("view controls need visible labels")
+		}
 		if !strings.Contains(body, `href="/authors/btest">Alex Stone</a>`) {
 			t.Error("missing author link")
 		}
@@ -366,13 +369,19 @@ func TestActivePage(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := Handler(s)
-	for _, path := range []string{"/", "/?all=true"} {
+	for _, path := range []string{"/", "/?all=true", "/?active=true", "/review"} {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		body := w.Body.String()
-		if !strings.Contains(body, "http-equiv=\"refresh\" content=\"10\"") || strings.Contains(body, b.ID) != (path != "/") || path == "/" && !strings.Contains(body, "?all=true") {
+		showHistory := path == "/" || path == "/?all=true"
+		if !strings.Contains(body, "http-equiv=\"refresh\" content=\"10\"") || strings.Contains(body, b.ID) != showHistory || showHistory && !strings.Contains(body, "<h2>Cancelled</h2>") {
 			t.Fatal(body)
 		}
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/books/"+b.ID, nil))
+	if !strings.Contains(w.Body.String(), "aria-current=\"step\"") || !strings.Contains(w.Body.String(), "Cancelled") {
+		t.Fatal("expected a selected cancelled phase")
 	}
 }
 func TestProposalPage(t *testing.T) {

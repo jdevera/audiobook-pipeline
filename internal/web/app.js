@@ -111,7 +111,13 @@ function start() {
   if (element('stageData')) {
     element('stageData').innerHTML = phaseSummary(selected)
     const number = phases.find(p => p.Key === selected)?.Number * 10
-    element('stageEvents').innerHTML = (detail.Events || []).filter(e => e.Stage === number).map(e => '<div class="event"><time>' + text(new Date(e.At).toLocaleTimeString('en-GB')) + '</time><span>' + text(e.Message || e.Kind) + '</span></div>').join('')
+    element('stageEvents').innerHTML = (detail.Events || []).filter(e => e.Stage === number).map(e => {
+      const stamp = new Date(e.At)
+      const date = stamp.toLocaleDateString('en-GB', {day:'numeric', month:'short'})
+      const label = e.Kind === 'note' ? '' : e.Kind === 'NEEDS YOU' ? 'Needs review' : e.Kind.charAt(0).toUpperCase() + e.Kind.slice(1)
+      return '<div class="event"><time>' + text(date) + '<br>' + text(stamp.toLocaleTimeString('en-GB')) + '</time><div>' +
+        (label ? '<strong>' + text(label) + '</strong>' : '') + text(e.Message) + '</div></div>'
+    }).join('')
     if (!phase && selected === 'gather') element('stageData').innerHTML = covers()
   }
   if (element('files')) {
@@ -469,8 +475,4 @@ function renderReview(detail, q, covers) {
   }
 }
 
-document.addEventListener('click', event => {
-  const menu = document.querySelector('.phaseMenu[open]')
-  if (menu && !menu.contains(event.target)) menu.open = false
-})
 start()

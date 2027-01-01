@@ -80,19 +80,20 @@ type phase struct {
 	Selected                      bool
 }
 type data struct {
-	Status                        service.Status
-	Books                         []service.Summary
-	Authors                       []book.Author
-	Shelf                         []service.LibraryBook
-	View, Sort, Order             string
-	All, Library, Review, Refresh bool
-	Detail                        *service.Detail
-	Files                         service.Files
-	Artwork                       service.Files
-	Question                      review.Question
-	Phases                        []phase
-	Passed                        int
-	Current, Selected, Tab        string
+	Status                         service.Status
+	Books                          []service.Summary
+	Completed, Cancelled, Replaced []service.Summary
+	Authors                        []book.Author
+	Shelf                          []service.LibraryBook
+	View, Sort, Order              string
+	All, Library, Review, Refresh  bool
+	Detail                         *service.Detail
+	Files                          service.Files
+	Artwork                        service.Files
+	Question                       review.Question
+	Phases                         []phase
+	Passed                         int
+	Current, Selected, Tab         string
 }
 
 func (d data) AuthorID(credit book.Credit) string {
@@ -180,11 +181,34 @@ func (d data) Payload() any {
 	}{d.Detail, d.Files, d.Question, d.Phases, d.Tab, d.Selected}
 }
 
+func (d *data) submissions() {
+	for _, item := range d.Books {
+		switch item.Book.Status {
+		case book.Imported, book.Finished:
+			d.Completed = append(d.Completed, item)
+		case book.Cancelled:
+			d.Cancelled = append(d.Cancelled, item)
+		case book.Replaced:
+			d.Replaced = append(d.Replaced, item)
+		}
+	}
+	for _, group := range [][]service.Summary{d.Completed, d.Cancelled, d.Replaced} {
+		slices.SortStableFunc(group, func(a, b service.Summary) int {
+			return b.Book.UpdatedAt.Compare(a.Book.UpdatedAt)
+		})
+	}
+}
+
 func (d *data) pipeline() {
 	b := d.Detail.Book
+	if b.Status == book.Cancelled && d.Files.Record.Stages == nil {
+		d.Files.Record = history.Build(&book.Document{ID: b.ID, TitleGuess: b.TitleGuess}, d.Detail.Events, nil)
+	}
 	d.Current = strings.ToLower(b.Stage.Label())
-	if d.Selected == "" {
+	if n, err := book.ParseStage(d.Selected); err != nil {
 		d.Selected = d.Current
+	} else {
+		d.Selected = strings.ToLower(n.Label())
 	}
 	for n := book.Intake; n <= book.Publish; n += 10 {
 		name := n.Label()
@@ -222,6 +246,7 @@ func (d *data) pipeline() {
 				p.State = "Paused"
 			case book.Cancelled:
 				p.State = "Cancelled"
+				p.Class += " cancelled"
 			default:
 				p.State = "Queued"
 			}
@@ -272,7 +297,7 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 			http.Error(w, err.Error(), 500)
 			return
 		}
-		d := data{Tab: "authors", Authors: list}
+		d := data{Tab: "authors", Authors: list, View: "covers"}
 		if r.URL.Query().Get("view") == "table" {
 			d.View = "table"
 		}
@@ -391,7 +416,7 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 	})
 	for _, path := range []string{"/{$}", "/review"} {
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
-			all := r.URL.Query().Get("all") == "true"
+			all := path != "/review" && r.URL.Query().Get("active") != "true"
 			items, err := s.List(r.Context(), all)
 			if err != nil {
 				http.Error(w, err.Error(), 500)
@@ -403,6 +428,9 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 				return
 			}
 			d := data{Books: items, All: all, Review: path == "/review", Refresh: true, Status: service.GroupStatus(items, active)}
+			if all {
+				d.submissions()
+			}
 			render(w, d)
 		})
 	}
