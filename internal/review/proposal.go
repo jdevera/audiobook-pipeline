@@ -9,7 +9,8 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/match"
 )
 
-func chapterMark(d *book.Document, i int) Mark {
+// ChapterMark formats a final chapter and measures it to the next mark or audio end.
+func ChapterMark(d *book.Document, i int) Mark {
 	v := d.FinalChapters
 	mark := v.List[i]
 	m := Mark{Number: i + 1, Time: chapters.Timestamp(mark.Start), Title: mark.Title, Doubt: mark.Doubt, Heard: mark.Heard}
@@ -45,7 +46,7 @@ func ProposalText(d *book.Document) string {
 	}
 	if d.FinalChapters != nil {
 		for i, c := range d.FinalChapters.List {
-			if reason := chapterMark(d, i).Doubt; reason != "" {
+			if reason := ChapterMark(d, i).Doubt; reason != "" {
 				line("Doubt", strings.TrimSpace(chapters.Format([]book.Chapter{c.Chapter}))+"  "+reason)
 			}
 		}
@@ -117,7 +118,7 @@ func ProposalText(d *book.Document) string {
 	compare("Cover", cover, strings.TrimSpace(fileCover))
 	if d.FinalChapters != nil {
 		for i := range d.FinalChapters.List {
-			m := chapterMark(d, i)
+			m := ChapterMark(d, i)
 			text := m.Time + " " + m.Title
 			if m.Duration != "" {
 				text += " (" + m.Duration + ")"

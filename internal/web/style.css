@@ -481,6 +481,8 @@ main{padding:18px 0 calc(94px + env(safe-area-inset-bottom))}
 .dataTable td{padding:15px 22px;border-top:1px solid #e1e6e8;vertical-align:middle}
 
 .dataTable td:first-child{font-weight:550}
+.bookChapters td:nth-child(-n+3){width:1%;white-space:nowrap}
+.bookChapters td{vertical-align:top}
 .dataTable.stages td:nth-child(2){white-space:nowrap;color:var(--muted);font-size:14px}
 
 .dataTable.stages td:nth-child(4){color:var(--muted);font-size:14px}
@@ -517,6 +519,8 @@ main{padding:18px 0 calc(94px + env(safe-area-inset-bottom))}
 .dataTable td{border:0;padding:0;min-width:0;font-size:14px}
 .dataTable td:before{content:attr(data-label);font-size:12px;font-weight:400;color:var(--muted);display:block;margin-bottom:2px}
 
+.bookChapters td:nth-child(-n+3){width:auto}
+.bookChapters td:first-child{grid-column:1/-1}
 .dataTable.stages tr{grid-template-columns:1fr auto;gap:4px 12px}
 .dataTable.stages td:before{display:none}
 .dataTable.stages td:nth-child(n+3){grid-column:1/-1}

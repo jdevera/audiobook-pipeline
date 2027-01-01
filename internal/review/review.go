@@ -197,7 +197,7 @@ func Ask(d service.Detail, all bool) Question {
 			q.Choices = []Choice{{"e", "edit", "Edit the list and preview changes"}}
 			if d.Document != nil && d.Document.FinalChapters != nil {
 				for i := range d.Document.FinalChapters.List {
-					q.Marks = append(q.Marks, chapterMark(d.Document, i))
+					q.Marks = append(q.Marks, ChapterMark(d.Document, i))
 				}
 			}
 		case strings.Contains(why, "040 Match"):
@@ -242,7 +242,7 @@ func (q *Question) chapters(d *book.Document) {
 	q.Choices = []Choice{{"y", "yes", fmt.Sprintf("Accept all %d chapters and continue", len(v.List))}, {"p", "play", "Play around a mark"}, {"m", "move", "Move a mark"}, {"r", "rename", "Rename a chapter"}, {"e", "edit", "Edit the list and preview changes"}}
 	var other []Mark
 	for i := range v.List {
-		m := chapterMark(d, i)
+		m := ChapterMark(d, i)
 		if m.Doubt == "" {
 			other = append(other, m)
 		} else {

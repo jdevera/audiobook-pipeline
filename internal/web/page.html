@@ -86,4 +86,12 @@
 {{with .Cover}}{{if and .Width .Height}}<div class="keyvalue"><dt>Cover</dt><dd>{{.Width}} × {{.Height}} px</dd></div>{{end}}{{end}}
 </dl>
 {{with .Description}}<h3>Description</h3><p class="bookDescription">{{.}}</p>{{end}}</div>{{end}}
-{{with .FinalChapters}}{{if .List}}<section class="section"><h2>Chapters</h2><ol>{{range .List}}<li>{{.Start}} {{.Title}} {{.Doubt}}</li>{{end}}</ol></section>{{end}}{{end}}{{end}}{{end}}
+{{$doc := .}}{{with .FinalChapters}}{{if .List}}
+<section class="section"><h2>Chapters</h2>
+<table class="dataTable bookChapters">
+<thead><tr><th scope="col">#</th><th scope="col">Start</th><th scope="col">Duration</th><th scope="col">Title</th></tr></thead>
+<tbody>{{range $i, $_ := .List}}{{with chapterMark $doc $i}}
+<tr><td data-label="#">{{.Number}}</td><td data-label="Start">{{.Time}}</td><td data-label="Duration">{{or .Duration "Unknown"}}</td><td data-label="Title">{{.Title}}{{with .Doubt}}<p class="warn">{{.}}</p>{{end}}</td></tr>
+{{end}}{{end}}</tbody>
+</table></section>
+{{end}}{{end}}{{end}}{{end}}

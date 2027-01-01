@@ -19,6 +19,23 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/store"
 )
 
+func TestBookChapterTable(t *testing.T) {
+	doc := &book.Document{
+		Audio: &book.Audio{Duration: 65.5},
+		FinalChapters: &book.FinalChapters{List: []book.FinalChapter{
+			{Chapter: book.Chapter{Title: "Opening"}},
+			{Chapter: book.Chapter{Title: "Closing", Start: 15.25}},
+		}},
+	}
+	w := httptest.NewRecorder()
+	render(w, data{Tab: "details", Detail: &service.Detail{Book: book.Book{ID: "test"}, Document: doc}})
+	for _, want := range []string{"<table", "00:00:15.250</td>", "00:00:50.250</td>", "Closing"} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Errorf("missing chapter table content %q", want)
+		}
+	}
+}
+
 func TestBookDetailsRows(t *testing.T) {
 	w := httptest.NewRecorder()
 	doc := &book.Document{Details: &book.Details{

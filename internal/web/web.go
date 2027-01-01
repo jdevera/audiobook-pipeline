@@ -31,7 +31,7 @@ var chapterScript string
 //go:embed ui.js
 var ui string
 
-var view = template.Must(template.New("page").Funcs(template.FuncMap{"duration": duration}).Parse(page))
+var view = template.Must(template.New("page").Funcs(template.FuncMap{"duration": duration, "chapterMark": review.ChapterMark}).Parse(page))
 
 func duration(seconds float64) string {
 	return time.Duration(seconds * float64(time.Second)).Round(time.Second).String()
