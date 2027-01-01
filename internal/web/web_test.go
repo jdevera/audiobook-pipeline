@@ -38,7 +38,7 @@ func TestBookChapterTable(t *testing.T) {
 
 func TestBookDetailsRows(t *testing.T) {
 	w := httptest.NewRecorder()
-	doc := &book.Document{Details: &book.Details{
+	doc := &book.Document{Audio: &book.Audio{Duration: 11010.64}, Details: &book.Details{
 		Subtitle: "A short guide",
 		Credits: []book.Credit{
 			{Role: "narrator", Name: "Sam Bell"},
@@ -49,6 +49,9 @@ func TestBookDetailsRows(t *testing.T) {
 		Cover: &book.Cover{Width: 2400, Height: 2400},
 	}}
 	render(w, data{Tab: "details", Detail: &service.Detail{Book: book.Book{ID: "test"}, Document: doc}})
+	if !strings.Contains(w.Body.String(), "Duration</dt><dd>3h 4m</dd>") || strings.Contains(w.Body.String(), "3h3m31s") {
+		t.Fatal("expected rounded duration only in the details rows")
+	}
 	if !strings.Contains(w.Body.String(), "Subtitle</dt><dd>A short guide") ||
 		strings.Count(w.Body.String(), "Narrators</dt>") != 1 ||
 		!strings.Contains(w.Body.String(), "<li>Sam Bell</li><li>Jo Lee</li>") {

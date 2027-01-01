@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	_ "embed"
+	"fmt"
 	"html/template"
 	"net/http"
 	"strconv"
@@ -33,9 +34,18 @@ var ui string
 
 var view = template.Must(template.New("page").Funcs(template.FuncMap{
 	"duration":     duration,
+	"bookDuration": bookDuration,
 	"chapterMark":  detailsChapterMark,
 	"creditGroups": creditGroups,
 }).Parse(page))
+
+func bookDuration(seconds float64) string {
+	minutes := int(time.Duration(seconds*float64(time.Second)).Round(time.Minute) / time.Minute)
+	if minutes < 60 {
+		return fmt.Sprintf("%dm", minutes)
+	}
+	return fmt.Sprintf("%dh %dm", minutes/60, minutes%60)
+}
 
 func detailsChapterMark(doc *book.Document, index int) review.Mark {
 	mark := review.ChapterMark(doc, index)

@@ -17,7 +17,7 @@
 <div class="hero">
 {{if and $d.Document $d.Document.Details $d.Document.Details.Cover}}<a data-cover href="/books/{{$id}}/cover"><img class="cover big" src="/books/{{$id}}/cover" alt="Cover"></a>{{else}}<div class="cover emptyCover" aria-hidden="true">abp</div>{{end}}
 <div class="title"><h1>{{$d.Title}}</h1>
-{{with $d.Document}}<p class="bookFacts">{{with .Details}}{{range .Credits}}{{if eq .Role "author"}}<span>{{.Name}}</span>{{end}}{{end}}{{end}}{{with .Audio}}<span>{{duration .Duration}}</span>{{end}}{{if .Source.Files}}<span>{{len .Source.Files}} audio file{{if gt (len .Source.Files) 1}}s{{end}}</span>{{end}}</p>{{end}}
+{{with $d.Document}}<p class="bookFacts">{{with .Details}}{{range .Credits}}{{if eq .Role "author"}}<span>{{.Name}}</span>{{end}}{{end}}{{end}}{{if ne $.Tab "details"}}{{with .Audio}}<span>{{duration .Duration}}</span>{{end}}{{end}}{{if .Source.Files}}<span>{{len .Source.Files}} audio file{{if gt (len .Source.Files) 1}}s{{end}}</span>{{end}}</p>{{end}}
 <span class="meta">{{$id}}</span></div>
 {{if and .Question.Question (not .Review)}}<a class="btn primary" href="?tab=review">Review</a>{{end}}
 </div>
@@ -85,6 +85,7 @@
 </div>
 {{end}}
 {{range .Series}}<div class="keyvalue"><dt>Series</dt><dd>{{.Name}}{{with .Position}} {{.}}{{end}}</dd></div>{{end}}
+{{with $.Detail.Document.Audio}}{{if .Duration}}<div class="keyvalue"><dt>Duration</dt><dd>{{bookDuration .Duration}}</dd></div>{{end}}{{end}}
 {{with .SortTitle}}<div class="keyvalue"><dt>Sort title</dt><dd>{{.}}</dd></div>{{end}}
 {{with .Language}}<div class="keyvalue"><dt>Language</dt><dd>{{.}}</dd></div>{{end}}
 {{with .Publisher}}<div class="keyvalue"><dt>Publisher</dt><dd>{{.}}</dd></div>{{end}}
