@@ -13,6 +13,7 @@ func TestFindClues(t *testing.T) {
 		path string
 		want book.Clues
 	}{
+		{[]map[string]string{{"artist": "KC Davis LPC", "composer": "Dr. Raquel Martin"}}, "x", book.Clues{Author: "Kc Davis", Narrator: "Raquel Martin", AuthorCredit: "KC Davis LPC", NarratorCredit: "Dr. Raquel Martin"}},
 		{nil, "Service Model [B0CMXTZZN2]", book.Clues{ASIN: "B0CMXTZZN2"}},
 		{nil, "Alice - Book [B0CMXTZZN2].m4b", book.Clues{Author: "Alice", ASIN: "B0CMXTZZN2"}},
 		{[]map[string]string{{"album_artist": "A", "artist": "B", "narrator": "N", "composer": "C", "date": "2020-01-02", "language": "en", "asin": "B002V0Q3UI", "wwwaudiofile": "https://www.audible.co.uk/pd/test"}, {"artist": "A", "composer": "N"}}, "Other - Book [B0CMXTZZN2]", book.Clues{Author: "A", Narrator: "N", Year: "2020", Language: "en", ASIN: "B002V0Q3UI", Store: "uk"}},
@@ -22,7 +23,7 @@ func TestFindClues(t *testing.T) {
 		{[]map[string]string{{"asin": "Bbad", "cdek": "B0CMXTZZN2"}}, "x", book.Clues{ASIN: "B0CMXTZZN2"}},
 		{[]map[string]string{{"asin": "B1234567890", "comment": "https://notaudible.com/"}}, "x", book.Clues{}},
 	} {
-		if got := FindClues(v.tags, v.path); got != v.want {
+		if got := (Stage{}).FindClues(v.tags, v.path); got != v.want {
 			t.Fatal(v, got)
 		}
 	}
@@ -37,30 +38,30 @@ func TestIntakeTags(t *testing.T) {
 }
 func TestAlbumTitle(t *testing.T) {
 	tags := []map[string]string{{"album": "The First 90 Days"}, {"album": "The First 90 Days"}, {}}
-	if c := FindClues(tags, "TheFirst90Days.m4b"); c.Title != "The First 90 Days" {
+	if c := (Stage{}).FindClues(tags, "TheFirst90Days.m4b"); c.Title != "The First 90 Days" {
 		t.Fatal(c)
 	}
 	tags[1]["album"] = "Other"
-	if c := FindClues(tags, "x"); c.Title != "" {
+	if c := (Stage{}).FindClues(tags, "x"); c.Title != "" {
 		t.Fatal(c)
 	}
 }
 
 func TestLanguageCodes(t *testing.T) {
 	for code, want := range map[string]string{"eng": "en", "spa": "es", "deu": "de", "fra": "fr", "und": "", "en": "en", "jpn": "ja", "ENG": "en"} {
-		got := FindClues([]map[string]string{{"language": code}}, "x").Language
+		got := (Stage{}).FindClues([]map[string]string{{"language": code}}, "x").Language
 		if got != want {
 			t.Errorf("%s: %q", code, got)
 		}
 	}
-	if got := FindClues([]map[string]string{{"language": "eng"}, {"language": "en"}}, "x").Language; got != "en" {
+	if got := (Stage{}).FindClues([]map[string]string{{"language": "eng"}, {"language": "en"}}, "x").Language; got != "en" {
 		t.Fatal(got)
 	}
 }
 
 func TestAuthorNames(t *testing.T) {
 	for in, want := range map[string]string{"SANDERSON, Brandon": "Brandon Sanderson", "SMITH, JOHN; DOE, JANE": "John Smith; Jane Doe", "Smith, John; Doe, Jane": "John Smith; Jane Doe", "Frances Frei, Anne Morriss": "Frances Frei, Anne Morriss", "BRANDON SANDERSON": "Brandon Sanderson"} {
-		got := FindClues([]map[string]string{{"artist": in}}, "x").Author
+		got := (Stage{}).FindClues([]map[string]string{{"artist": in}}, "x").Author
 		if got != want {
 			t.Errorf("%s: %s", in, got)
 		}
@@ -75,12 +76,12 @@ func TestFileTitle(t *testing.T) {
 }
 
 func TestTrackTitleAndCredits(t *testing.T) {
-	c := FindClues([]map[string]string{{"album": "01 Spin", "artist": "Robert Charles Wilson (Spin)", "composer": "Jeff Strong, Carol MacHendrie, Lcsw"}}, "01 Spin.mp3")
+	c := (Stage{}).FindClues([]map[string]string{{"album": "01 Spin", "artist": "Robert Charles Wilson (Spin)", "composer": "Jeff Strong, Carol MacHendrie, Lcsw"}}, "01 Spin.mp3")
 	if c.Title != "Spin" || c.Author != "Robert Charles Wilson" || c.Narrator != "Jeff Strong; Carol MacHendrie" {
 		t.Fatal(c)
 	}
 	for _, title := range []string{"1984", "11/22/63", "The First 90 Days", "01"} {
-		if got := FindClues([]map[string]string{{"album": title}}, "x").Title; got != title {
+		if got := (Stage{}).FindClues([]map[string]string{{"album": title}}, "x").Title; got != title {
 			t.Fatal(got)
 		}
 	}
@@ -95,7 +96,7 @@ func TestCredentialedAuthors(t *testing.T) {
 		"Ann Lee, PhD, Bob Ray, MD":       "Ann Lee; Bob Ray",
 		"Smith, John, PhD; Doe, Jane, MD": "John Smith; Jane Doe",
 	} {
-		if got := book.AuthorNames(raw); got != want {
+		if got := book.DefaultCredentials().AuthorNames(raw); got != want {
 			t.Errorf("%s: %s", raw, got)
 		}
 	}

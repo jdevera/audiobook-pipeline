@@ -16,6 +16,7 @@ type Document struct {
 	Editions        []Edition             `json:"editions,omitempty"`
 	Proposals       []*Details            `json:"proposals,omitempty"`
 	Details         *Details              `json:"details,omitempty"`
+	Credentials     *Credentials          `json:"credentials,omitempty"`
 	ChapterSettings *ChapterSettings      `json:"chapter_settings,omitempty"`
 	ChapterOverride *ChapterSettings      `json:"chapter_override,omitempty"`
 	FinalChapters   *FinalChapters        `json:"final_chapters,omitempty"`
@@ -121,7 +122,7 @@ func Decode(data []byte) (*Document, error) {
 	if err = json.Unmarshal(data, &extra); err != nil {
 		return nil, err
 	}
-	for _, key := range []string{"version", "id", "title_guess", "source", "audio", "chapters", "editions", "proposals", "corrections", "details", "chapter_settings", "chapter_override", "final_chapters"} {
+	for _, key := range []string{"version", "id", "title_guess", "source", "audio", "chapters", "editions", "proposals", "corrections", "details", "credentials", "chapter_settings", "chapter_override", "final_chapters"} {
 		delete(extra, key)
 	}
 	if len(extra) > 0 {
@@ -162,13 +163,15 @@ func WriteFile(path string, data []byte) error {
 }
 
 type Clues struct {
-	Title    string `json:"title"`
-	Author   string `json:"author"`
-	Narrator string `json:"narrator"`
-	Year     string `json:"year"`
-	Language string `json:"language"`
-	ASIN     string `json:"asin"`
-	Store    string `json:"store"`
+	AuthorCredit   string `json:"author_credit,omitempty"`
+	NarratorCredit string `json:"narrator_credit,omitempty"`
+	Title          string `json:"title"`
+	Author         string `json:"author"`
+	Narrator       string `json:"narrator"`
+	Year           string `json:"year"`
+	Language       string `json:"language"`
+	ASIN           string `json:"asin"`
+	Store          string `json:"store"`
 }
 type FinalChapter struct {
 	Chapter

@@ -20,8 +20,9 @@ import (
 )
 
 type Manager struct {
-	Store  *store.Store
-	Client *audible.Client
+	Store       *store.Store
+	Client      *audible.Client
+	Credentials *book.Credentials
 }
 
 func (m *Manager) Find(ctx context.Context, name string) (book.Author, error) {
@@ -67,6 +68,34 @@ func fullness(a audible.Author) int {
 	return points
 }
 
+// A name search may return the same profile several times. Only use a
+// credential-insensitive match when it identifies a single profile.
+func (m *Manager) candidates(ctx context.Context, a *book.Author) ([]string, error) {
+	name := m.Credentials.LookupName(a.Name)
+	for _, query := range []string{a.Name, name} {
+		results, err := m.Client.SearchAuthors(ctx, a.Store, query)
+		if err != nil {
+			return nil, err
+		}
+		var ids []string
+		for _, candidate := range results {
+			if candidate.ASIN == "" || candidate.ASIN == a.ASIN || slices.Contains(ids, candidate.ASIN) {
+				continue
+			}
+			if strings.EqualFold(candidate.Name, a.Name) || a.ASIN == "" && strings.EqualFold(m.Credentials.LookupName(candidate.Name), name) {
+				ids = append(ids, candidate.ASIN)
+			}
+		}
+		if a.ASIN == "" && len(ids) > 1 {
+			return nil, nil
+		}
+		if len(ids) > 0 || query == name || a.ASIN != "" {
+			return ids, nil
+		}
+	}
+	return nil, nil
+}
+
 func (m *Manager) fetch(ctx context.Context, a *book.Author) error {
 	if m.Client == nil || (a.Corrected["bio"] || a.Bio != "") && (a.Corrected["photo"] || len(a.Photo) > 0) {
 		return nil
@@ -80,21 +109,16 @@ func (m *Manager) fetch(ctx context.Context, a *book.Author) error {
 		}
 	}
 	if fullness(best) < 2 {
-		candidates, err := m.Client.SearchAuthors(ctx, a.Store, a.Name)
+		candidates, err := m.candidates(ctx, a)
 		if err != nil {
 			return err
 		}
-		seen := map[string]bool{a.ASIN: true}
-		for _, candidate := range candidates {
-			if !strings.EqualFold(candidate.Name, a.Name) || seen[candidate.ASIN] {
-				continue
-			}
-			seen[candidate.ASIN] = true
-			v, err := m.Client.Author(ctx, a.Store, candidate.ASIN)
+		for _, id := range candidates {
+			v, err := m.Client.Author(ctx, a.Store, id)
 			if err != nil {
 				return err
 			}
-			if strings.EqualFold(v.Name, a.Name) && fullness(v) > fullness(best) {
+			if v.ASIN == id && strings.EqualFold(m.Credentials.LookupName(v.Name), m.Credentials.LookupName(a.Name)) && fullness(v) > fullness(best) {
 				best = v
 			}
 			if fullness(best) == 2 {

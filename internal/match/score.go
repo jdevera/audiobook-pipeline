@@ -23,12 +23,12 @@ func normalized(value string) string {
 		return -1
 	}, norm.NFD.String(value))
 }
-func SameAuthor(a, b string) bool {
-	return normalized(book.AuthorNames(a)) == normalized(book.AuthorNames(b))
+func SameAuthor(rules *book.Credentials, a, b string) bool {
+	return normalized(rules.AuthorNames(a)) == normalized(rules.AuthorNames(b))
 }
 func title(d *book.Document) string {
 	name := d.TitleGuess
-	if a, t, ok := strings.Cut(name, " - "); ok && SameAuthor(a, d.Source.Tags.Author) {
+	if a, t, ok := strings.Cut(name, " - "); ok && SameAuthor(d.Credentials, a, d.Source.Tags.Author) {
 		name = t
 	}
 	return book.TitleClue(decorations.ReplaceAllString(name, ""))
@@ -43,15 +43,15 @@ func sameName(s string, e book.Edition) bool {
 	title := decorations.ReplaceAllString(e.Title, "")
 	return normalized(MainTitle(s)) == normalized(MainTitle(title)) || normalized(s) == normalized(title+e.Subtitle)
 }
-func common(value, role string, credits []book.Credit) bool {
+func common(rules *book.Credentials, value, role string, credits []book.Credit) bool {
 	if role == "author" {
-		value = book.AuthorNames(value)
+		value = rules.AuthorNames(value)
 	}
-	for _, name := range names.Split(book.CreditNames(value), -1) {
+	for _, name := range names.Split(rules.CreditNames(value), -1) {
 		for _, c := range credits {
-			other := book.CreditNames(c.Name)
+			other := rules.CreditNames(c.Name)
 			if role == "author" {
-				other = book.AuthorNames(other)
+				other = rules.AuthorNames(other)
 			}
 			if c.Role == role && normalized(name) == normalized(other) {
 				return true
@@ -174,7 +174,7 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 		}
 	}
 	for _, v := range []struct{ value, role string }{{author, "author"}, {d.Source.Tags.Narrator, "narrator"}} {
-		agrees := common(v.value, v.role, e.Credits)
+		agrees := common(d.Credentials, v.value, v.role, e.Credits)
 		if evidence != nil {
 			field := "Author"
 			if v.role == "narrator" {
@@ -185,7 +185,7 @@ func evaluate(d *book.Document, e book.Edition, evidence *[]Evidence) (points in
 				value += " (search)"
 			}
 			record(field, value, strings.Join(creditNames(e.Credits, v.role), "; "), agrees)
-			if agrees && v.role == "narrator" && !SameNarrators(v.value, e.Credits) {
+			if agrees && v.role == "narrator" && !SameNarrators(d.Credentials, v.value, e.Credits) {
 				(*evidence)[len(*evidence)-1].Result = "Partial match"
 			}
 		}
@@ -247,7 +247,7 @@ var seriesNumber = regexp.MustCompile(`,\s*\d+(?:\.\d+)?$`)
 
 func sourceTitle(d *book.Document) string {
 	name := title(d)
-	if author, rest, ok := strings.Cut(name, ";"); ok && SameAuthor(author, d.Source.Tags.Author) {
+	if author, rest, ok := strings.Cut(name, ";"); ok && SameAuthor(d.Credentials, author, d.Source.Tags.Author) {
 		name = strings.TrimSpace(rest)
 	}
 	album := book.TitleClue(decorations.ReplaceAllString(d.Source.Tags.Title, ""))

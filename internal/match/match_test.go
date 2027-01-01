@@ -136,6 +136,25 @@ func TestJuramentada(t *testing.T) {
 		t.Fatal(err, d.Details)
 	}
 }
+func TestCredentialMatching(t *testing.T) {
+	d := &book.Document{TitleGuess: "Spin", Source: book.Source{Tags: book.Clues{Author: "KC Davis", Narrator: "Raquel Martin"}}}
+	e := book.Edition{Title: "Spin", Credits: []book.Credit{{Role: "author", Name: "KC Davis LPC"}, {Role: "narrator", Name: "Dr. Dr. Raquel Martin"}}}
+	if _, why := Score(d, e); len(why) != 0 {
+		t.Fatal(why)
+	}
+	if got := proposal(d, &e, nil).Credits[0].Name; got != "KC Davis LPC" {
+		t.Fatal(got)
+	}
+	d.Source.Tags.AuthorCredit = "KC Davis LPC"
+	if got := proposal(d, nil, nil).Credits[0].Name; got != "KC Davis LPC" {
+		t.Fatal(got)
+	}
+	d.Credentials = &book.Credentials{Prefixes: []string{}, Suffixes: []string{}}
+	if _, why := Score(d, e); len(why) == 0 {
+		t.Fatal("disabled credentials still match")
+	}
+}
+
 func TestAuthorInitials(t *testing.T) {
 	e := book.Edition{Title: "Spin", Credits: []book.Credit{{Role: "author", Name: "KC Davis"}}}
 	d := &book.Document{TitleGuess: "K C Davis - Spin", Source: book.Source{Tags: book.Clues{Author: "K. C. Davis"}}}

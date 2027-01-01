@@ -172,6 +172,10 @@ func execute() error {
 				return nil
 			}
 		}
+		source.Credentials, err = loadCredentials()
+		if err != nil {
+			return err
+		}
 		if limits.MonoMin <= 0 || limits.StereoMin <= 0 || limits.MonoMax < limits.MonoMin || limits.StereoMax < limits.StereoMin || !(limits.MonoShare >= 0 && limits.MonoShare <= 1) {
 			return errors.New("invalid bitrate limits")
 		}
@@ -242,7 +246,7 @@ func execute() error {
 			r.Stages = append(r.Stages, gather.Stage{Stores: names, Client: catalogClient()}, match.Stage{AutoApprove: autoMatch}, chapterStage, ready.Stage{Store: r.Store, Tools: tools}, embed.Stage{Tools: tools, Tags: tags.Writer{Program: setting("ATOMICPARSLEY", "AtomicParsley")}, Marks: marks.Writer{Program: setting("MP4CHAPS", "mp4chaps")}, Library: setting("LIBRARY", "")})
 			if root := setting("LIBRARY", ""); root != "" {
 				r.Stages = append(r.Stages, library.Stage{
-					Store: r.Store, Root: root, Authors: &authors.Manager{Store: r.Store, Client: catalogClient()},
+					Store: r.Store, Root: root, Authors: &authors.Manager{Store: r.Store, Client: catalogClient(), Credentials: source.Credentials},
 				})
 				wait, err := time.ParseDuration(setting("PUBLISH_WAIT", "5m"))
 				if err != nil || wait <= 0 {

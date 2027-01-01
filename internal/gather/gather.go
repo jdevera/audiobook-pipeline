@@ -41,7 +41,8 @@ func (s Stage) Inputs(d *book.Document) string {
 		Duration       float64
 		Stores         []string
 		Edition, Query string
-	}{13, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, edition, d.Corrections["query"].Value})
+		Credentials    *book.Credentials
+	}{14, d.TitleGuess, d.Source.Tags, duration(d), s.Stores, edition, d.Corrections["query"].Value, d.Credentials})
 	return string(b)
 }
 
@@ -72,10 +73,10 @@ func queries(d *book.Document) ([]string, string) {
 		add(q)
 		author = a
 	} else {
-		if a, t, ok := strings.Cut(name, " - "); ok && (author == "" || match.SameAuthor(a, author)) {
+		if a, t, ok := strings.Cut(name, " - "); ok && (author == "" || match.SameAuthor(d.Credentials, a, author)) {
 			name = t
 			if author == "" {
-				author = book.AuthorNames(a)
+				author = d.Credentials.AuthorNames(a)
 			}
 		}
 		add(d.Source.Tags.Title)

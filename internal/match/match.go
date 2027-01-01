@@ -1,6 +1,7 @@
 package match
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -18,7 +19,7 @@ type Stage struct{ AutoApprove bool }
 const ManualApproval = "No doubts. Please approve this match because auto-approval is off."
 
 func (Stage) Number() book.Stage { return book.Match }
-func sameRecording(a, b book.Edition) bool {
+func sameRecording(rules *book.Credentials, a, b book.Edition) bool {
 	year := func(date string) string {
 		y, _, _ := strings.Cut(date, "-")
 		return y
@@ -27,7 +28,7 @@ func sameRecording(a, b book.Edition) bool {
 		var names []string
 		for _, c := range e.Credits {
 			if c.Role == "narrator" {
-				names = append(names, normalized(c.Name))
+				names = append(names, normalized(rules.CreditNames(c.Name)))
 			}
 		}
 		return names
@@ -55,7 +56,8 @@ func (s Stage) Inputs(d *book.Document) string {
 		Editions    []book.Edition
 		Corrections map[string]book.Correction
 		Auto        bool
-	}{16, d.TitleGuess, d.Source.Tags, d.Audio, d.Source.Covers, d.Editions, corrections, s.AutoApprove})
+		Credentials *book.Credentials
+	}{17, d.TitleGuess, d.Source.Tags, d.Audio, d.Source.Covers, d.Editions, corrections, s.AutoApprove, d.Credentials})
 	return string(data)
 }
 func editionLabel(e book.Edition) string {
@@ -96,7 +98,7 @@ func best(d *book.Document) (*book.Edition, []string) {
 			points = score
 			reasons = why
 			tied = []string{editionLabel(e)}
-		} else if score == points && !sameRecording(*winner, e) {
+		} else if score == points && !sameRecording(d.Credentials, *winner, e) {
 			tied = append(tied, editionLabel(e))
 		}
 	}
@@ -111,7 +113,11 @@ func proposal(d *book.Document, e *book.Edition, reasons []string) *book.Details
 		v.Title = sourceTitle(d)
 		v.Language = d.Source.Tags.Language
 		v.OriginalYear, _ = strconv.Atoi(d.Source.Tags.Year)
-		for _, c := range []book.Credit{{Name: d.Source.Tags.Author, Role: "author"}, {Name: d.Source.Tags.Narrator, Role: "narrator"}} {
+		tags := d.Source.Tags
+		for _, c := range []book.Credit{
+			{Name: cmp.Or(tags.AuthorCredit, tags.Author), Role: "author"},
+			{Name: cmp.Or(tags.NarratorCredit, tags.Narrator), Role: "narrator"},
+		} {
 			if c.Name != "" {
 				v.Credits = append(v.Credits, c)
 			}

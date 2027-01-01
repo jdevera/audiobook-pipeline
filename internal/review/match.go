@@ -80,8 +80,8 @@ func (q *Question) match(d *book.Document, all bool) {
 	}
 	author, narrator := names(v.Credits, "author"), names(v.Credits, "narrator")
 	compare("Title", tags.Title, v.Title, strings.EqualFold(tags.Title, v.Title))
-	compare("Author", tags.Author, author, match.SameAuthor(tags.Author, author))
-	compare("Narrators", tags.Narrator, narrator, match.SameNarrators(tags.Narrator, v.Credits))
+	compare("Author", tags.Author, author, match.SameAuthor(d.Credentials, tags.Author, author))
+	compare("Narrators", tags.Narrator, narrator, match.SameNarrators(d.Credentials, tags.Narrator, v.Credits))
 	compare("Year", tags.Year, year, tags.Year == year)
 	compare("Language", tags.Language, v.Language, book.LanguageCode(tags.Language) == book.LanguageCode(v.Language))
 	if d.Audio != nil && len(q.Editions) == 0 {

@@ -129,6 +129,20 @@ Set `ABP_WORKERS=2` to let a second book progress while the first is running. Tr
 
 `ABP_UNFINISHED` lists extra file endings that mark a file as incomplete, such as `.tmp`. `abp add` rejects a source with incomplete files, and the inbox waits until they are gone.
 
+### Name credentials
+
+Set `ABP_SETTINGS_FILE` to a TOML file on the machine running ABP. These are the defaults.
+
+```toml
+[credentials]
+prefixes = ["Dr"]
+suffixes = ["LPC", "LCSW", "PhD", "PsyD", "MD"]
+```
+
+ABP ignores these titles and qualifications when comparing credits and looking up an author. It keeps the credited spelling. Entries are single words, case insensitive, with optional periods. For example, `PhD` also matches `Ph.D.` and `Dr` matches repeated `Dr.` prefixes. Leave generational suffixes such as `Jr.` out of the list.
+
+`ABP_CREDENTIAL_PREFIXES` and `ABP_CREDENTIAL_SUFFIXES` override their respective lists with comma-separated values. Each list replaces the defaults. Use an empty variable or `[]` in TOML to disable that list. Restart ABP to load changes. Intake records the effective lists in `pipeline.json` and the saved run. Existing library books stay as they are until you edit them.
+
 ## Listening
 
 In Chapters, `abp` transcribes a few seconds around each mark and moves the mark to the spoken heading. A book takes a few minutes. When a part and chapter are announced together, ABP checks the intervening pause and proposes a separate mark. Estimated times need review.

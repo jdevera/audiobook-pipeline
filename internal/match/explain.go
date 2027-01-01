@@ -36,7 +36,7 @@ func SelectionReason(d *book.Document, selected *book.Edition) string {
 		score, _ := Score(d, *other)
 		if score == points {
 			tied = true
-			if !sameRecording(*selected, *other) {
+			if !sameRecording(d.Credentials, *selected, *other) {
 				return "Several editions tied. The first in search order is proposed. Compare their covers and chapter marks."
 			}
 		}
@@ -62,15 +62,15 @@ func creditNames(credits []book.Credit, role string) []string {
 
 // A single shared narrator earns points, but it doesn't establish that
 // the two recordings have the same cast.
-func SameNarrators(files string, credits []book.Credit) bool {
-	people := names.Split(book.CreditNames(files), -1)
+func SameNarrators(rules *book.Credentials, files string, credits []book.Credit) bool {
+	people := names.Split(rules.CreditNames(files), -1)
 	narrators := creditNames(credits, "narrator")
 	if files == "" || len(people) != len(narrators) {
 		return false
 	}
 	key := func(name string) string {
-		name = strings.TrimSpace(book.CreditNames(name))
-		return normalized(book.WithoutDoctorTitle(name))
+		name = strings.TrimSpace(rules.CreditNames(name))
+		return normalized(name)
 	}
 	for i, name := range people {
 		people[i] = key(name)
@@ -88,14 +88,14 @@ func likelyTypo(d *book.Document, e *book.Edition) bool {
 	year, _, _ := strings.Cut(e.ReleaseDate, "-")
 	if tags.Title == "" || !sameName(tags.Title, *e) || tags.Year == "" || year != tags.Year ||
 		d.Audio == nil || d.Audio.Duration <= 0 || e.Minutes <= 0 || !sameLength(d.Audio.Duration/60, e.Minutes) ||
-		!SameNarrators(tags.Narrator, e.Credits) {
+		!SameNarrators(d.Credentials, tags.Narrator, e.Credits) {
 		return false
 	}
 	authors := creditNames(e.Credits, "author")
 	if len(authors) != 1 {
 		return false
 	}
-	a, b := normalized(tags.Author), normalized(authors[0])
+	a, b := normalized(tags.Author), normalized(d.Credentials.AuthorNames(authors[0]))
 	if len(a) != len(b) || len(a) < 2 {
 		return false
 	}

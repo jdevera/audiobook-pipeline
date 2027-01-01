@@ -10,8 +10,46 @@ import (
 )
 
 var trackPrefix = regexp.MustCompile(`^0[0-9]{1,2}\s+(?:[-–—]\s*)?(.+)$`)
-var credentials = regexp.MustCompile(`(?i)(?:,\s*|\s+)(?:lcsw|ph\.?d\.?|psy\.?d\.?|m\.?d\.?)$`)
-var credentialList = regexp.MustCompile(strings.TrimSuffix(credentials.String(), "$") + "[,;]")
+
+type Credentials struct {
+	Prefixes []string `json:"prefixes" toml:"prefixes"`
+	Suffixes []string `json:"suffixes" toml:"suffixes"`
+}
+
+func DefaultCredentials() *Credentials {
+	return &Credentials{Prefixes: []string{"Dr"}, Suffixes: []string{"LPC", "LCSW", "PhD", "PsyD", "MD"}}
+}
+
+func credential(token string, list []string) bool {
+	token = strings.ReplaceAll(token, ".", "")
+	for _, item := range list {
+		if strings.EqualFold(token, strings.ReplaceAll(item, ".", "")) {
+			return true
+		}
+	}
+	return false
+}
+
+func withoutPrefixes(name string, prefixes []string) string {
+	for {
+		first, rest, ok := strings.Cut(name, " ")
+		if !ok || !credential(first, prefixes) {
+			return name
+		}
+		name = strings.TrimSpace(rest)
+	}
+}
+
+func (c *Credentials) withoutSuffixes(name string) string {
+	for {
+		i := strings.LastIndexAny(name, " ,")
+		if i < 0 || !credential(name[i+1:], c.Suffixes) {
+			return name
+		}
+		name = strings.TrimRight(name[:i], ", ")
+	}
+}
+
 var trailingTitle = regexp.MustCompile(`\s+\([^()]+\)\s*$`)
 
 func TitleClue(value string) string {
@@ -19,31 +57,44 @@ func TitleClue(value string) string {
 }
 
 func WithoutDoctorTitle(name string) string {
-	for {
-		first, rest, ok := strings.Cut(name, " ")
-		if !ok || !strings.EqualFold(strings.TrimSuffix(first, "."), "Dr") {
-			return name
-		}
-		name = strings.TrimSpace(rest)
-	}
+	return withoutPrefixes(name, []string{"Dr"})
 }
-func CreditNames(value string) string {
-	if !credentials.MatchString(strings.TrimSpace(value)) && !credentialList.MatchString(value) {
-		return strings.TrimSpace(value)
+
+var creditParts = regexp.MustCompile(`[^,;]+`)
+
+func (c *Credentials) CreditNames(value string) string {
+	if c == nil {
+		c = DefaultCredentials()
+	}
+	value = strings.TrimSpace(value)
+	parts := creditParts.FindAllString(value, -1)
+	hasSuffix := false
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if credential(part, c.Suffixes) || c.withoutSuffixes(part) != part {
+			hasSuffix = true
+			break
+		}
+	}
+	if !hasSuffix {
+		return creditParts.ReplaceAllStringFunc(value, func(part string) string {
+			trimmed := strings.TrimLeft(part, " ")
+			return part[:len(part)-len(trimmed)] + withoutPrefixes(trimmed, c.Prefixes)
+		})
 	}
 	var names []string
 	for credit := range strings.SplitSeq(value, ";") {
 		var person string
 		for part := range strings.SplitSeq(credit, ",") {
 			part = strings.TrimSpace(part)
-			if credentials.ReplaceAllString(" "+part, "") == "" {
+			if credential(part, c.Suffixes) {
 				if person != "" {
 					names = append(names, person)
 					person = ""
 				}
 				continue
 			}
-			part = credentials.ReplaceAllString(part, "")
+			part = withoutPrefixes(c.withoutSuffixes(part), c.Prefixes)
 			if person != "" {
 				if len(strings.Fields(person)) == 1 || strings.EqualFold(strings.TrimSuffix(part, "."), "Jr") {
 					person += ", " + part
@@ -60,8 +111,8 @@ func CreditNames(value string) string {
 	return strings.Join(names, "; ")
 }
 
-func AuthorNames(raw string) string {
-	names := strings.Split(CreditNames(raw), ";")
+func (c *Credentials) AuthorNames(raw string) string {
+	names := strings.Split(c.CreditNames(raw), ";")
 	for i, name := range names {
 		name = strings.TrimSpace(trailingTitle.ReplaceAllString(name, ""))
 		if surname, first, ok := strings.Cut(name, ", "); ok && !strings.Contains(first, ",") && len(strings.Fields(surname)) == 1 && strings.TrimSpace(first) != "" {
@@ -76,6 +127,13 @@ func AuthorNames(raw string) string {
 		names[i] = strings.Join(words, " ")
 	}
 	return strings.Join(names, "; ")
+}
+
+func (c *Credentials) LookupName(name string) string {
+	if c == nil {
+		c = DefaultCredentials()
+	}
+	return withoutPrefixes(c.withoutSuffixes(strings.TrimSpace(name)), c.Prefixes)
 }
 
 func LanguageCode(value string) string {

@@ -18,8 +18,9 @@ import (
 )
 
 type replies struct {
-	down  bool
-	calls int
+	down      bool
+	calls     int
+	ambiguous bool
 }
 
 func (r *replies) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -30,6 +31,13 @@ func (r *replies) RoundTrip(req *http.Request) (*http.Response, error) {
 	switch {
 	case r.down:
 		code = 403
+	case req.URL.Path == "/authors" && req.URL.Query().Get("name") == "KC Davis LPC":
+		body = []byte(`[{"name":"KC Davis","asin":"B08P23HNLQ"},{"name":"KC Davis","asin":"B08P23HNLQ"},{"name":"Amy Davis LPC","asin":"other"}]`)
+		if r.ambiguous {
+			body = []byte(`[{"name":"KC Davis","asin":"B08P23HNLQ"},{"name":"KC Davis","asin":"another"}]`)
+		}
+	case req.URL.Path == "/authors/B08P23HNLQ":
+		body = []byte(`{"name":"KC Davis","asin":"B08P23HNLQ","description":"Writer","image":"https://images-na.ssl-images-amazon.com/portrait.jpg"}`)
 	case req.URL.Host == "images-na.ssl-images-amazon.com":
 		var buf bytes.Buffer
 		err = jpeg.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 20, 20)), nil)
@@ -44,6 +52,22 @@ func (r *replies) RoundTrip(req *http.Request) (*http.Response, error) {
 		code = 404
 	}
 	return &http.Response{StatusCode: code, Header: make(http.Header), Body: io.NopCloser(bytes.NewReader(body))}, err
+}
+
+func TestCredentialLookup(t *testing.T) {
+	for _, ambiguous := range []bool{false, true} {
+		m := Manager{Client: &audible.Client{Audnexus: "https://nexus.test", HTTP: &http.Client{Transport: &replies{ambiguous: ambiguous}}}}
+		a := book.Author{Name: "KC Davis LPC", Store: "us"}
+		if err := m.fetch(t.Context(), &a); err != nil {
+			t.Fatal(err)
+		}
+		if ambiguous && (a.ASIN != "" || a.Bio != "" || len(a.Photo) != 0) {
+			t.Fatal("ambiguous profile was attached")
+		}
+		if !ambiguous && (a.ASIN != "B08P23HNLQ" || a.Bio != "Writer" || len(a.Photo) == 0 || a.Name != "KC Davis LPC") {
+			t.Fatal("missing profile or changed credit")
+		}
+	}
 }
 
 func TestAuthor(t *testing.T) {

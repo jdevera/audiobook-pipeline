@@ -62,7 +62,7 @@ func Build(d *book.Document, events []journal.Event, diffs []book.Difference) Re
 	for name, p := range rec.Stages {
 		switch name {
 		case "intake":
-			p.Input = map[string]any{"mode": d.Source.Mode}
+			p.Input = map[string]any{"mode": d.Source.Mode, "credentials": d.Credentials}
 			p.Result = map[string]any{"files": d.Source.Files, "tags": d.Source.Tags, "covers": d.Source.Covers}
 		case "transform":
 			p.Input = map[string]any{"files": len(d.Source.Files)}

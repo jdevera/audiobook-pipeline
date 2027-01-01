@@ -29,14 +29,15 @@ type Stage struct {
 func (Stage) Number() book.Stage { return book.Import }
 func (s Stage) Inputs(d *book.Document) string {
 	data, _ := json.Marshal(struct {
-		Rules     int
-		Root      string
-		Details   *book.Details
-		Audio     *book.Audio
-		Chapters  *book.FinalChapters
-		Sides     []book.SideFile
-		Duplicate string
-	}{4, s.Root, d.Details, d.Audio, d.FinalChapters, d.Source.Sides, d.Corrections["duplicate"].Value})
+		Rules       int
+		Root        string
+		Details     *book.Details
+		Audio       *book.Audio
+		Chapters    *book.FinalChapters
+		Sides       []book.SideFile
+		Duplicate   string
+		Credentials *book.Credentials
+	}{5, s.Root, d.Details, d.Audio, d.FinalChapters, d.Source.Sides, d.Corrections["duplicate"].Value, d.Credentials})
 	return string(data)
 }
 

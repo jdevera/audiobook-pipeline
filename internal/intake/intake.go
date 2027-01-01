@@ -17,17 +17,19 @@ import (
 )
 
 type Stage struct {
-	Tools      media.Tools
-	Unfinished Endings
+	Tools       media.Tools
+	Unfinished  Endings
+	Credentials *book.Credentials
 }
 
 func (Stage) Number() book.Stage { return book.Intake }
 func (s Stage) Inputs(d *book.Document) string {
 	data, _ := json.Marshal(struct {
-		Rules      int
-		Path, Mode string
-		Unfinished Endings
-	}{10, d.Source.Path, d.Source.Mode, s.Unfinished})
+		Rules       int
+		Path, Mode  string
+		Unfinished  Endings
+		Credentials *book.Credentials
+	}{11, d.Source.Path, d.Source.Mode, s.Unfinished, s.Credentials})
 	return string(data)
 }
 func Kind(path string) string {
@@ -114,7 +116,8 @@ func (s Stage) Run(ctx context.Context, dir string, d *book.Document, approved b
 			return book.Result{}, err
 		}
 	}
-	src.Tags = FindClues(tags, src.Path)
+	d.Credentials = s.Credentials
+	src.Tags = s.FindClues(tags, src.Path)
 	for _, tag := range tags {
 		if tag["edit_note"] != "" {
 			src.EditNote = tag["edit_note"]

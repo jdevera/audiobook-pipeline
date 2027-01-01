@@ -33,7 +33,8 @@ func storeOf(s string) string {
 		return strings.ToLower(parts[1])
 	}
 }
-func FindClues(tags []map[string]string, path string) book.Clues {
+func (s Stage) FindClues(tags []map[string]string, path string) book.Clues {
+	rules := s.Credentials
 	agree := func(get func(map[string]string) string) (string, bool) {
 		var value string
 		for _, t := range tags {
@@ -67,13 +68,24 @@ func FindClues(tags []map[string]string, path string) book.Clues {
 	})
 	name := filepath.Base(path)
 	var has bool
-	clues.Author, has = agree(func(t map[string]string) string { return book.AuthorNames(first("album_artist", "artist")(t)) })
+	author := first("album_artist", "artist")
+	narrator := first("narrator", "composer")
+	clues.Author, has = agree(func(t map[string]string) string { return rules.AuthorNames(author(t)) })
+	original, _ := agree(author)
 	if !has {
 		if a, title, ok := strings.Cut(name, " - "); ok && title != "" {
-			clues.Author = book.AuthorNames(a)
+			original = strings.TrimSpace(a)
+			clues.Author = rules.AuthorNames(original)
 		}
 	}
-	clues.Narrator, _ = agree(func(t map[string]string) string { return book.CreditNames(first("narrator", "composer")(t)) })
+	if clues.Author != "" && rules.LookupName(original) != original {
+		clues.AuthorCredit = original
+	}
+	clues.Narrator, _ = agree(func(t map[string]string) string { return rules.CreditNames(narrator(t)) })
+	original, _ = agree(narrator)
+	if clues.Narrator != "" && rules.LookupName(original) != original {
+		clues.NarratorCredit = original
+	}
 	clues.Language, _ = agree(func(t map[string]string) string { return languageCode(t["language"]) })
 	clues.Year, _ = agree(func(t map[string]string) string { return year.FindString(first("year", "date")(t)) })
 	clues.ASIN, has = agree(func(t map[string]string) string {
