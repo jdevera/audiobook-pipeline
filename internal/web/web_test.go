@@ -39,10 +39,21 @@ func TestBookChapterTable(t *testing.T) {
 func TestBookDetailsRows(t *testing.T) {
 	w := httptest.NewRecorder()
 	doc := &book.Document{Details: &book.Details{
+		Subtitle: "A short guide",
+		Credits: []book.Credit{
+			{Role: "narrator", Name: "Sam Bell"},
+			{Role: "author", Name: "Alex Stone"},
+			{Role: "narrator", Name: "Jo Lee"},
+		},
 		Language: "en", Publisher: "Recorded Books", ReleaseDate: "2018-03-29",
 		Cover: &book.Cover{Width: 2400, Height: 2400},
 	}}
 	render(w, data{Tab: "details", Detail: &service.Detail{Book: book.Book{ID: "test"}, Document: doc}})
+	if !strings.Contains(w.Body.String(), "Subtitle</dt><dd>A short guide") ||
+		strings.Count(w.Body.String(), "Narrators</dt>") != 1 ||
+		!strings.Contains(w.Body.String(), "<li>Sam Bell</li><li>Jo Lee</li>") {
+		t.Fatal("expected a labeled subtitle and one ordered narrator list")
+	}
 	for _, row := range []string{"Language</dt><dd>en", "Publisher</dt><dd>Recorded Books", "Release date</dt><dd>2018-03-29", "Cover</dt><dd>2400 × 2400 px"} {
 		if !strings.Contains(w.Body.String(), row) {
 			t.Errorf("missing details row %q", row)

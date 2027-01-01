@@ -75,9 +75,15 @@
 {{define "items"}}{{range .}}<div class="row"><div class="flex"><img loading="lazy" class="cover" src="/books/{{.ID}}/cover" alt=""><div class="title"><h3><a href="/books/{{.ID}}">{{.Title}}</a></h3><small>{{.ID}}</small></div></div>
 <div><div class="state {{if eq .State "needs_you"}}warn{{else if eq .State "running"}}blue{{end}}">{{.Stage}} <span>{{if eq .State "needs_you"}}Needs you{{else}}{{.State}}{{end}}</span></div><small>{{if .Progress}}{{.Progress}}{{else if or (eq .State "needs_you") (eq .State "failed")}}{{.LastLine}}{{else}}{{.Next}}{{end}}</small></div>
 {{if eq .State "needs_you"}}<a class="btn primary" href="/books/{{.ID}}?tab=review">Review</a>{{else}}<a class="link" href="/books/{{.ID}}">View pipeline</a>{{end}}</div>{{end}}{{end}}
-{{define "details"}}{{with .Detail.Document}}{{with .Details}}<div class="full">{{range .Doubts}}<p class="warn">{{.}}</p>{{end}}{{with .Subtitle}}<h3>{{.}}</h3>{{end}}
+{{define "details"}}{{with .Detail.Document}}{{with .Details}}<div class="full">{{range .Doubts}}<p class="warn">{{.}}</p>{{end}}
 <dl class="bookDetails">
-{{range .Credits}}<div class="keyvalue"><dt>{{.Role}}</dt><dd>{{.Name}}</dd></div>{{end}}
+{{with .Subtitle}}<div class="keyvalue"><dt>Subtitle</dt><dd>{{.}}</dd></div>{{end}}
+{{range $role, $names := creditGroups .Credits}}
+<div class="keyvalue">
+<dt>{{if eq $role "narrator"}}Narrators{{else if eq $role "author"}}Authors{{else}}{{$role}}{{end}}</dt>
+<dd>{{if eq (len $names) 1}}{{index $names 0}}{{else}}<ul role="list">{{range $names}}<li>{{.}}</li>{{end}}</ul>{{end}}</dd>
+</div>
+{{end}}
 {{range .Series}}<div class="keyvalue"><dt>Series</dt><dd>{{.Name}}{{with .Position}} {{.}}{{end}}</dd></div>{{end}}
 {{with .SortTitle}}<div class="keyvalue"><dt>Sort title</dt><dd>{{.}}</dd></div>{{end}}
 {{with .Language}}<div class="keyvalue"><dt>Language</dt><dd>{{.}}</dd></div>{{end}}

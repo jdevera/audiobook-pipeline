@@ -31,7 +31,19 @@ var chapterScript string
 //go:embed ui.js
 var ui string
 
-var view = template.Must(template.New("page").Funcs(template.FuncMap{"duration": duration, "chapterMark": review.ChapterMark}).Parse(page))
+var view = template.Must(template.New("page").Funcs(template.FuncMap{
+	"duration":     duration,
+	"chapterMark":  review.ChapterMark,
+	"creditGroups": creditGroups,
+}).Parse(page))
+
+func creditGroups(credits []book.Credit) map[string][]string {
+	groups := make(map[string][]string)
+	for _, credit := range credits {
+		groups[credit.Role] = append(groups[credit.Role], credit.Name)
+	}
+	return groups
+}
 
 func duration(seconds float64) string {
 	return time.Duration(seconds * float64(time.Second)).Round(time.Second).String()

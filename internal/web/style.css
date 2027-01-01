@@ -577,6 +577,8 @@ h1{font-weight:500}
 .bookDetails .keyvalue{grid-template-columns:min(32%,9rem) minmax(0,1fr);overflow-wrap:anywhere}
 .bookDetails dt{color:var(--muted);text-transform:capitalize}
 .bookDetails dd{margin:0;font-weight:550}
+.bookDetails ul{list-style:none;padding:0;margin:0}
+.bookDetails li+li{margin-top:4px}
 .bookDescription{max-width:76ch;margin-top:8px;white-space:pre-line;overflow-wrap:anywhere}
 .savedRuns{justify-content:flex-start;flex-wrap:wrap}
 .savedRuns .link{border:1px solid var(--line);border-radius:7px;padding:6px 10px}
