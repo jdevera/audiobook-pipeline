@@ -37,6 +37,32 @@ func TestBookChapterTable(t *testing.T) {
 	}
 }
 
+type libraryList struct{ authorList }
+
+func (libraryList) Library(context.Context) ([]service.LibraryBook, error) {
+	return []service.LibraryBook{
+		{ID: "one", Title: "The Garden", SortTitle: "Garden", Duration: 120},
+		{ID: "two", Title: "Sunrise", SortTitle: "Sunrise", Duration: 60},
+	}, nil
+}
+
+func TestLibraryViews(t *testing.T) {
+	h := Handler(libraryList{})
+	for _, tc := range []struct{ query, layout, first string }{
+		{"", "libraryGrid", "The Garden"},
+		{"?view=table&sort=duration", "dataTable", "Sunrise"},
+		{"?view=table&sort=title&order=desc", "dataTable", "Sunrise"},
+	} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "/library"+tc.query, nil))
+		body := w.Body.String()
+		if w.Code != 200 || !strings.Contains(body, tc.layout) || !strings.Contains(body, "Covers") || !strings.Contains(body, "Table") ||
+			(strings.Index(body, "The Garden") < strings.Index(body, "Sunrise")) != (tc.first == "The Garden") {
+			t.Errorf("unexpected library layout or order for %q", tc.query)
+		}
+	}
+}
+
 type authorList struct{ service.Service }
 
 func (authorList) WorkerActive(context.Context) (bool, error) { return true, nil }

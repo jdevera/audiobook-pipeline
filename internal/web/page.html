@@ -73,8 +73,42 @@
 </div></article>
 {{else}}<p class="empty">No authors yet.</p>{{end}}
 {{else}}
-{{if .Library}}<div class="flex spread"><h1>Library</h1><a class="link" href="/check">Library check</a></div>{{else if .Review}}<h1>Review</h1>{{else}}<div class="flex spread"><h1>Pipeline</h1>{{if .All}}<a class="link" href="/">Active books</a>{{else}}<a class="link" href="/?all=true">All books</a>{{end}}</div>{{end}}
-{{if or .Library .All}}
+{{if .Library}}
+<div class="flex spread"><h1>Library</h1><a class="link" href="/check">Library check</a></div>
+<form class="libraryControls" action="/library">
+<div class="libraryViews">
+<a class="btn" href="?view=covers&amp;sort={{.Sort}}&amp;order={{.Order}}" {{if eq .View "covers"}}aria-current="page"{{end}}>Covers</a>
+<a class="btn" href="?view=table&amp;sort={{.Sort}}&amp;order={{.Order}}" {{if eq .View "table"}}aria-current="page"{{end}}>Table</a>
+</div>
+<input type="hidden" name="view" value="{{.View}}">
+<label>Sort by <select name="sort">
+<option value="title" {{if eq .Sort "title"}}selected{{end}}>Title</option>
+<option value="author" {{if eq .Sort "author"}}selected{{end}}>Author</option>
+<option value="narrator" {{if eq .Sort "narrator"}}selected{{end}}>Narrator</option>
+<option value="release" {{if eq .Sort "release"}}selected{{end}}>Release date</option>
+<option value="duration" {{if eq .Sort "duration"}}selected{{end}}>Duration</option>
+</select></label>
+<select name="order" aria-label="Sort order"><option value="asc">Ascending</option><option value="desc" {{if eq .Order "desc"}}selected{{end}}>Descending</option></select>
+<button class="btn" type="submit">Sort</button>
+</form>
+{{if not .Shelf}}<p class="empty">No books in the library yet.</p>
+{{else if eq .View "table"}}
+<table class="dataTable libraryTable">
+<thead><tr><th>Title</th><th>Author</th><th>Narrator</th><th>Release date</th><th>Duration</th></tr></thead>
+<tbody>{{range .Shelf}}<tr>
+<td data-label="Title"><a class="stageName" href="/books/{{.ID}}?tab=details">{{.Title}}</a></td>
+<td data-label="Author">{{.Author}}</td><td data-label="Narrator">{{.Narrator}}</td>
+<td data-label="Release date">{{.ReleaseDate}}</td><td data-label="Duration">{{if .Duration}}{{bookDuration .Duration}}{{end}}</td>
+</tr>{{end}}</tbody></table>
+{{else}}
+<div class="libraryGrid">{{range .Shelf}}<a href="/books/{{.ID}}?tab=details">
+<img loading="lazy" class="cover" src="/books/{{.ID}}/cover" alt="">
+<strong>{{.Title}}</strong><small>{{.Author}}</small>
+</a>{{end}}</div>
+{{end}}
+{{else}}
+{{if .Review}}<h1>Review</h1>{{else}}<div class="flex spread"><h1>Pipeline</h1>{{if .All}}<a class="link" href="/">Active books</a>{{else}}<a class="link" href="/?all=true">All books</a>{{end}}</div>{{end}}
+{{if .All}}
 <section class="section">{{range .Books}}<div class="row"><div class="flex"><img loading="lazy" class="cover" src="/books/{{.Book.ID}}/cover" alt=""><div><h3><a href="/books/{{.Book.ID}}">{{.Title}}</a></h3><small>{{.Book.ID}}</small></div></div><div>{{.Book.Stage.Label}} <span class="tag">{{.Book.Status}}</span><small>{{.Progress}}</small></div><a class="link" href="/books/{{.Book.ID}}">View pipeline</a></div>{{else}}<p class="empty">No books here yet.</p>{{end}}</section>
 {{else}}
 {{with .Status.NeedsYou}}<section class="section"><h2>Needs your decision <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{else}}{{if .Review}}<p class="empty">No books need your decision.</p>{{end}}{{end}}
@@ -83,6 +117,7 @@
 {{with .Status.Stopped}}<section class="section"><h2>Stopped <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{end}}
 {{with .Status.Completed}}<section class="section"><h2>Completed <span class="count">{{len .}}</span></h2>{{template "items" .}}</section>{{end}}
 {{if not .Books}}<p class="empty">No active books. Add a book to the inbox or browse the <a class="link" href="/library">library</a>.</p>{{end}}
+{{end}}
 {{end}}
 {{end}}
 {{if .Waiting}}<p class="info">{{.Waiting}}</p>{{end}}

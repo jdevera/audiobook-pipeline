@@ -249,7 +249,11 @@ func (l *local) LibraryJSON(ctx context.Context, id string) ([]byte, error) {
 	return rec.Document, nil
 }
 
-type LibraryBook struct{ ID, Title, Path string }
+type LibraryBook struct {
+	ID, Title, Path                          string
+	SortTitle, Author, Narrator, ReleaseDate string
+	Duration                                 float64
+}
 
 func (l *local) Library(ctx context.Context) ([]LibraryBook, error) {
 	list, err := l.r.Store.Imported(ctx)
@@ -262,7 +266,22 @@ func (l *local) Library(ctx context.Context) ([]LibraryBook, error) {
 		if err != nil {
 			return nil, translate(err, "internal")
 		}
-		out = append(out, LibraryBook{d.ID, d.Details.Title, rec.Path})
+		item := LibraryBook{ID: d.ID, Title: d.Details.Title, Path: rec.Path, SortTitle: d.Details.SortTitle, ReleaseDate: d.Details.ReleaseDate}
+		var authors, narrators []string
+		for _, credit := range d.Details.Credits {
+			switch credit.Role {
+			case "author":
+				authors = append(authors, credit.Name)
+			case "narrator":
+				narrators = append(narrators, credit.Name)
+			}
+		}
+		item.Author = strings.Join(authors, ", ")
+		item.Narrator = strings.Join(narrators, ", ")
+		if d.Audio != nil {
+			item.Duration = d.Audio.Duration
+		}
+		out = append(out, item)
 	}
 	return out, nil
 }

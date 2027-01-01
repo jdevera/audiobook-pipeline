@@ -2,11 +2,13 @@ package web
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	_ "embed"
 	"fmt"
 	"html/template"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -77,6 +79,8 @@ type data struct {
 	Status                        service.Status
 	Books                         []service.Summary
 	Authors                       []book.Author
+	Shelf                         []service.LibraryBook
+	View, Sort, Order             string
 	All, Library, Review, Refresh bool
 	Detail                        *service.Detail
 	Files                         service.Files
@@ -85,6 +89,34 @@ type data struct {
 	Phases                        []phase
 	Passed                        int
 	Current, Selected, Tab        string
+}
+
+func (d *data) sortShelf() {
+	key := func(b service.LibraryBook) string {
+		switch d.Sort {
+		case "author":
+			return b.Author
+		case "narrator":
+			return b.Narrator
+		case "release":
+			return b.ReleaseDate
+		default:
+			return b.SortTitle
+		}
+	}
+	slices.SortStableFunc(d.Shelf, func(a, b service.LibraryBook) int {
+		order := cmp.Compare(strings.ToLower(key(a)), strings.ToLower(key(b)))
+		if d.Sort == "duration" {
+			order = cmp.Compare(a.Duration, b.Duration)
+		}
+		if order == 0 {
+			order = cmp.Compare(strings.ToLower(a.SortTitle), strings.ToLower(b.SortTitle))
+		}
+		if d.Order == "desc" {
+			return -order
+		}
+		return order
+	})
 }
 
 func (d *data) loadArtwork(ctx context.Context, reader service.Artifacts) {
@@ -285,11 +317,37 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 		}
 	})
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
-	for _, path := range []string{"/{$}", "/review", "/library"} {
+	mux.HandleFunc("GET /library", func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.Library(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		active, err := s.WorkerActive(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		q := r.URL.Query()
+		d := data{Library: true, Shelf: list, View: "covers", Sort: "title", Order: "asc"}
+		d.Status.Worker = active
+		if q.Get("view") == "table" {
+			d.View = "table"
+		}
+		switch q.Get("sort") {
+		case "author", "narrator", "release", "duration":
+			d.Sort = q.Get("sort")
+		}
+		if q.Get("order") == "desc" {
+			d.Order = "desc"
+		}
+		d.sortShelf()
+		render(w, d)
+	})
+	for _, path := range []string{"/{$}", "/review"} {
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
 			all := r.URL.Query().Get("all") == "true"
-			library := path == "/library"
-			items, err := s.List(r.Context(), all || library)
+			items, err := s.List(r.Context(), all)
 			if err != nil {
 				http.Error(w, err.Error(), 500)
 				return
@@ -299,15 +357,7 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 				http.Error(w, err.Error(), 500)
 				return
 			}
-			d := data{Books: items, All: all, Library: library, Review: path == "/review", Refresh: true, Status: service.GroupStatus(items, active)}
-			if library {
-				d.Books = nil
-				for _, item := range items {
-					if item.Book.Status == book.Imported {
-						d.Books = append(d.Books, item)
-					}
-				}
-			}
+			d := data{Books: items, All: all, Review: path == "/review", Refresh: true, Status: service.GroupStatus(items, active)}
 			render(w, d)
 		})
 	}
