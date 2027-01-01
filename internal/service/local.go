@@ -250,6 +250,7 @@ func (l *local) LibraryJSON(ctx context.Context, id string) ([]byte, error) {
 }
 
 type LibraryBook struct {
+	Authors                                  []book.Credit
 	ID, Title, Path                          string
 	SortTitle, Author, Narrator, ReleaseDate string
 	Duration                                 float64
@@ -271,6 +272,7 @@ func (l *local) Library(ctx context.Context) ([]LibraryBook, error) {
 		for _, credit := range d.Details.Credits {
 			switch credit.Role {
 			case "author":
+				item.Authors = append(item.Authors, credit)
 				authors = append(authors, credit.Name)
 			case "narrator":
 				narrators = append(narrators, credit.Name)

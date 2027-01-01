@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jdevera/audiobook-pipeline/internal/api"
+	"github.com/jdevera/audiobook-pipeline/internal/authors"
 	"github.com/jdevera/audiobook-pipeline/internal/book"
 	"github.com/jdevera/audiobook-pipeline/internal/history"
 	"github.com/jdevera/audiobook-pipeline/internal/review"
@@ -57,10 +58,10 @@ func detailsChapterMark(doc *book.Document, index int) review.Mark {
 	return mark
 }
 
-func creditGroups(credits []book.Credit) map[string][]string {
-	groups := make(map[string][]string)
+func creditGroups(credits []book.Credit) map[string][]book.Credit {
+	groups := make(map[string][]book.Credit)
 	for _, credit := range credits {
-		groups[credit.Role] = append(groups[credit.Role], credit.Name)
+		groups[credit.Role] = append(groups[credit.Role], credit)
 	}
 	return groups
 }
@@ -89,6 +90,17 @@ type data struct {
 	Phases                        []phase
 	Passed                        int
 	Current, Selected, Tab        string
+}
+
+func (d data) AuthorID(credit book.Credit) string {
+	if credit.Role != "author" {
+		return ""
+	}
+	author, err := authors.Match(d.Authors, credit.Name, credit.ASIN)
+	if err != nil {
+		return ""
+	}
+	return author.ID
 }
 
 func (d *data) sortShelf() {
@@ -246,7 +258,7 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 			}
 		})
 	}
-	mux.HandleFunc("GET /authors", func(w http.ResponseWriter, r *http.Request) {
+	authorPage := func(w http.ResponseWriter, r *http.Request) {
 		list, err := s.Authors(r.Context())
 		if err != nil {
 			http.Error(w, err.Error(), 500)
@@ -259,8 +271,30 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 		}
 		d := data{Tab: "authors", Authors: list}
 		d.Status.Worker = active
+		if id := r.PathValue("id"); id != "" {
+			index := slices.IndexFunc(list, func(a book.Author) bool { return a.ID == id })
+			if index < 0 {
+				http.NotFound(w, r)
+				return
+			}
+			books, err := s.Library(r.Context())
+			if err != nil {
+				http.Error(w, err.Error(), 500)
+				return
+			}
+			for _, item := range books {
+				if slices.ContainsFunc(item.Authors, func(c book.Credit) bool { return d.AuthorID(c) == id }) {
+					d.Shelf = append(d.Shelf, item)
+				}
+			}
+			d.sortShelf()
+			d.Authors = list[index : index+1]
+			d.Selected = id
+		}
 		render(w, d)
-	})
+	}
+	mux.HandleFunc("GET /authors", authorPage)
+	mux.HandleFunc("GET /authors/{id}", authorPage)
 	mux.HandleFunc("GET /authors/{id}/photo", func(w http.ResponseWriter, r *http.Request) {
 		list, err := s.Authors(r.Context())
 		if err != nil {
@@ -341,6 +375,11 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 		if q.Get("order") == "desc" {
 			d.Order = "desc"
 		}
+		d.Authors, err = s.Authors(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
 		d.sortShelf()
 		render(w, d)
 	})
@@ -386,6 +425,9 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 		}
 		if reader, ok := s.(service.Artifacts); ok {
 			d.loadArtwork(ctx, reader)
+		}
+		if detail.Document != nil && detail.Document.Details != nil && (d.Tab == "details" || d.Tab == "pipeline" || d.Tab == "") {
+			d.Authors, _ = s.Authors(ctx)
 		}
 		if detail.Book.Status == book.NeedsApproval {
 			d.Question = review.Ask(detail, q.Get("all") == "true")

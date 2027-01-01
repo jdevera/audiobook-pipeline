@@ -33,6 +33,11 @@ func (m *Manager) find(ctx context.Context, name, id string) (book.Author, error
 	if err != nil {
 		return book.Author{}, err
 	}
+	return Match(list, name, id)
+}
+
+// Match resolves an author by Audible ID or an unambiguous name or alias.
+func Match(list []book.Author, name, id string) (book.Author, error) {
 	var matches []book.Author
 	for _, a := range list {
 		if id == "" && name == a.ID || id != "" && id == a.ASIN {

@@ -57,11 +57,11 @@
 {{if eq .Tab "pipeline"}}{{if .DetailsLabel}}<details class="full"><summary class="link">{{.DetailsLabel}}</summary>{{template "details" .}}</details>{{end}}{{else if eq .Tab "details"}}{{if .DetailsLabel}}{{template "details" .}}{{else}}<p>Book details will appear after Match.</p>{{end}}{{end}}
 <script type="application/json" id="data">{{.Payload}}</script>
 {{else if eq .Tab "authors"}}
-<h1>Authors</h1>
+{{if .Selected}}<a href="/authors" class="link back">All authors</a>{{else}}<h1>Authors</h1>{{end}}
 {{range .Authors}}
 <article class="section panel authorCard">
 {{if .Photo}}<a data-cover href="/authors/{{.ID}}/photo"><img class="cover" loading="lazy" src="/authors/{{.ID}}/photo" alt="Photo of {{.Name}}"></a>{{end}}
-<div><h2>{{.Name}}</h2><small>{{.ID}}</small>
+<div><h2>{{if $.Selected}}{{.Name}}{{else}}<a href="/authors/{{.ID}}">{{.Name}}</a>{{end}}</h2><small>{{.ID}}</small>
 <dl class="bookDetails">
 {{with .OtherNames}}<div class="keyvalue"><dt>Other names</dt><dd><ul role="list">{{range .}}<li>{{.}}</li>{{end}}</ul></dd></div>{{end}}
 {{with .ASIN}}<div class="keyvalue"><dt>Audible ID</dt><dd>{{.}}</dd></div>{{end}}
@@ -72,6 +72,9 @@
 {{with .Bio}}<h3>Biography</h3><p class="bookDescription">{{.}}</p>{{end}}
 </div></article>
 {{else}}<p class="empty">No authors yet.</p>{{end}}
+{{if .Selected}}<section class="section"><h2>Books in the library</h2>
+<div class="libraryGrid">{{range .Shelf}}<a href="/books/{{.ID}}?tab=details"><img class="cover" src="/books/{{.ID}}/cover" alt=""><strong>{{.Title}}</strong></a>{{else}}<p>No imported books yet.</p>{{end}}</div>
+</section>{{end}}
 {{else}}
 {{if .Library}}
 <div class="flex spread"><h1>Library</h1><a class="link" href="/check">Library check</a></div>
@@ -98,14 +101,13 @@
 <thead><tr><th>Title</th><th>Author</th><th>Narrator</th><th>Release date</th><th>Duration</th></tr></thead>
 <tbody>{{range .Shelf}}<tr>
 <td data-label="Title"><a class="stageName" href="/books/{{.ID}}?tab=details"><img loading="lazy" class="cover" src="/books/{{.ID}}/cover" alt="">{{.Title}}</a></td>
-<td data-label="Author">{{.Author}}</td><td data-label="Narrator">{{.Narrator}}</td>
+<td data-label="Author">{{range $i, $c := .Authors}}{{if $i}}, {{end}}{{with $.AuthorID $c}}<a class="authorLink" href="/authors/{{.}}">{{$c.Name}}</a>{{else}}{{$c.Name}}{{end}}{{end}}</td><td data-label="Narrator">{{.Narrator}}</td>
 <td data-label="Release date">{{.ReleaseDate}}</td><td data-label="Duration">{{if .Duration}}{{bookDuration .Duration}}{{end}}</td>
 </tr>{{end}}</tbody></table>
 {{else}}
-<div class="libraryGrid">{{range .Shelf}}<a href="/books/{{.ID}}?tab=details">
+<div class="libraryGrid">{{range .Shelf}}<div><a href="/books/{{.ID}}?tab=details">
 <img loading="lazy" class="cover" src="/books/{{.ID}}/cover" alt="">
-<strong>{{.Title}}</strong><small>{{.Author}}</small>
-</a>{{end}}</div>
+<strong>{{.Title}}</strong></a><small>{{range $i, $c := .Authors}}{{if $i}}, {{end}}{{with $.AuthorID $c}}<a class="authorLink" href="/authors/{{.}}">{{$c.Name}}</a>{{else}}{{$c.Name}}{{end}}{{end}}</small></div>{{end}}</div>
 {{end}}
 {{else}}
 {{if .Review}}<h1>Review</h1>{{else}}<div class="flex spread"><h1>Pipeline</h1>{{if .All}}<a class="link" href="/">Active books</a>{{else}}<a class="link" href="/?all=true">All books</a>{{end}}</div>{{end}}
@@ -134,7 +136,7 @@
 {{range $role, $names := creditGroups .Credits}}
 <div class="keyvalue">
 <dt>{{if eq $role "narrator"}}Narrators{{else if eq $role "author"}}Authors{{else}}{{$role}}{{end}}</dt>
-<dd>{{if eq (len $names) 1}}{{index $names 0}}{{else}}<ul role="list">{{range $names}}<li>{{.}}</li>{{end}}</ul>{{end}}</dd>
+<dd>{{if eq (len $names) 1}}{{with index $names 0}}{{with $.AuthorID .}}<a class="authorLink" href="/authors/{{.}}">{{(index $names 0).Name}}</a>{{else}}{{.Name}}{{end}}{{end}}{{else}}<ul role="list">{{range $c := $names}}<li>{{with $.AuthorID $c}}<a class="authorLink" href="/authors/{{.}}">{{$c.Name}}</a>{{else}}{{$c.Name}}{{end}}</li>{{end}}</ul>{{end}}</dd>
 </div>
 {{end}}
 {{range .Series}}<div class="keyvalue"><dt>Series</dt><dd>{{.Name}}{{with .Position}} {{.}}{{end}}</dd></div>{{end}}

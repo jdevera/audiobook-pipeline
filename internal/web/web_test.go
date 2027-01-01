@@ -41,7 +41,7 @@ type libraryList struct{ authorList }
 
 func (libraryList) Library(context.Context) ([]service.LibraryBook, error) {
 	return []service.LibraryBook{
-		{ID: "one", Title: "The Garden", SortTitle: "Garden", Duration: 120},
+		{ID: "one", Title: "The Garden", SortTitle: "Garden", Duration: 120, Authors: []book.Credit{{Role: "author", Name: "Alex Stone"}}},
 		{ID: "two", Title: "Sunrise", SortTitle: "Sunrise", Duration: 60},
 	}, nil
 }
@@ -56,6 +56,9 @@ func TestLibraryViews(t *testing.T) {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", "/library"+tc.query, nil))
 		body := w.Body.String()
+		if !strings.Contains(body, `href="/authors/btest">Alex Stone</a>`) {
+			t.Error("missing author link")
+		}
 		if !strings.Contains(body, `aria-label="Covers"`) || !strings.Contains(body, `aria-label="Table"`) || !strings.Contains(body, `aria-label="Sort by"`) {
 			t.Error("missing accessible library controls")
 		}
@@ -70,6 +73,15 @@ func TestLibraryViews(t *testing.T) {
 }
 
 type authorList struct{ service.Service }
+
+func TestAuthorProfile(t *testing.T) {
+	h := Handler(libraryList{})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/authors/btest", nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "The Garden") || strings.Contains(w.Body.String(), "Sunrise") {
+		t.Fatal("expected only the author's books")
+	}
+}
 
 func (authorList) WorkerActive(context.Context) (bool, error) { return true, nil }
 

@@ -590,9 +590,13 @@ h1{font-weight:500}
 .libraryControls a[aria-label^="Descending"] .uiIcon{transform:scaleY(-1)}
 .libraryControls select{height:42px;font:inherit;color:inherit;padding:9px;border:1px solid #bec9ce;border-radius:7px;background:var(--surface)}
 .libraryGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,45%),1fr));gap:26px 20px}
-.libraryGrid a{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.libraryGrid>div>a,.libraryGrid>a{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
 .libraryGrid .cover{width:100%;margin-bottom:6px;border-radius:6px}
-.libraryGrid a:hover strong{color:var(--blue)}
+.libraryGrid a:hover strong,.authorCard h2 a:hover,.authorLink{color:var(--blue)}
+.authorLink:hover{text-decoration:underline}
+.libraryGrid>div{min-width:0;overflow-wrap:anywhere}
+.libraryGrid>div small{display:block;margin-top:4px}
+.section h2+.libraryGrid{margin-top:20px}
 .libraryTable .cover{width:42px}
 .libraryTable td:nth-child(n+4){white-space:nowrap}
 .authorCard{display:flex;align-items:flex-start;gap:20px;padding:24px}
