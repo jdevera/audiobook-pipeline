@@ -20,20 +20,20 @@ func author(s service.Service) *cobra.Command {
 			return err
 		}
 		for _, a := range list {
-			if _, err = fmt.Fprintln(cmd.OutOrStdout(), a.Name, a.ASIN); err != nil {
+			if _, err = fmt.Fprintln(cmd.OutOrStdout(), a.ID, a.Name, a.ASIN); err != nil {
 				return err
 			}
 		}
 		return nil
 	}})
-	root.AddCommand(&cobra.Command{Use: "show NAME", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	root.AddCommand(&cobra.Command{Use: "show ID_OR_NAME", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		a, err := s.Author(cmd.Context(), args[0])
 		if err != nil {
 			return err
 		}
 		return json.NewEncoder(cmd.OutOrStdout()).Encode(a)
 	}})
-	root.AddCommand(&cobra.Command{Use: "set NAME FIELD VALUE", Args: cobra.ExactArgs(3), RunE: func(cmd *cobra.Command, args []string) error {
+	root.AddCommand(&cobra.Command{Use: "set ID_OR_NAME FIELD VALUE", Args: cobra.ExactArgs(3), RunE: func(cmd *cobra.Command, args []string) error {
 		var raw []byte
 		if args[1] == "photo" {
 			f, err := os.Open(args[2])

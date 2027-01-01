@@ -81,7 +81,7 @@ func TestAuthor(t *testing.T) {
 		if err = m.Record(t.Context(), dir, d); err != nil || r.calls != calls {
 			t.Fatal(err, r.calls)
 		}
-		if err = m.Set(t.Context(), d.FileUnder, "other_names", "R. Wilson", nil); err != nil {
+		if err = m.Set(t.Context(), a.ID, "other_names", "R. Wilson", nil); err != nil {
 			t.Fatal(err)
 		}
 		if other, err := m.Find(t.Context(), "R. Wilson"); err != nil || other.ID != a.ID {

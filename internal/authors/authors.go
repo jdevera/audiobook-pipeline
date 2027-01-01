@@ -35,7 +35,7 @@ func (m *Manager) find(ctx context.Context, name, id string) (book.Author, error
 	}
 	var matches []book.Author
 	for _, a := range list {
-		if id != "" && id == a.ASIN {
+		if id == "" && name == a.ID || id != "" && id == a.ASIN {
 			return a, nil
 		}
 		if strings.EqualFold(name, a.Name) || slices.ContainsFunc(a.OtherNames, func(other string) bool { return strings.EqualFold(other, name) }) {

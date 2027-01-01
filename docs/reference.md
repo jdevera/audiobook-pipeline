@@ -25,7 +25,7 @@
 | `abp checkin DIR` | Returns the edited copy. `abp checkin --discard BOOK` drops it |
 | `abp library` | Lists books in the library |
 | `abp check [BOOK] [--quick] [--json]` | Compares the library with the database, Plex and Audiobookshelf |
-| `abp author ls`, `show NAME`, `set NAME FIELD VALUE` | Lists, shows and corrects authors |
+| `abp author ls`, `show ID_OR_NAME`, `set ID_OR_NAME FIELD VALUE` | Lists, shows and corrects authors |
 | `abp context ls`, `add`, `use`, `map`, `rm` | Manages connections to other `abp` servers |
 
 `abp add` copies the source. With `--move`, `abp` takes the files and deletes them after the book is published. If you cancel a moved book, its files go to `returned/`.
@@ -86,7 +86,7 @@ abp set BOOK cover cover.jpg
 - `file_under`: the author whose folder holds the book
 - `duplicate`: `keep` or `replace`, when the library already has the recording
 
-Author fields are `name`, `bio`, `photo`, `asin` and `other_names`.
+Use the ABP author ID from `abp author ls` to distinguish authors with the same name. Author fields are `name`, `bio`, `photo`, `asin` and `other_names`.
 
 ### Chapter files
 
