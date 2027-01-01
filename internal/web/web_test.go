@@ -56,6 +56,12 @@ func TestLibraryViews(t *testing.T) {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", "/library"+tc.query, nil))
 		body := w.Body.String()
+		if !strings.Contains(body, `aria-label="Covers"`) || !strings.Contains(body, `aria-label="Table"`) || !strings.Contains(body, `aria-label="Sort by"`) {
+			t.Error("missing accessible library controls")
+		}
+		if tc.layout == "dataTable" && !strings.Contains(body, `src="/books/one/cover"`) {
+			t.Error("missing table cover")
+		}
 		if w.Code != 200 || !strings.Contains(body, tc.layout) || !strings.Contains(body, "Covers") || !strings.Contains(body, "Table") ||
 			(strings.Index(body, "The Garden") < strings.Index(body, "Sunrise")) != (tc.first == "The Garden") {
 			t.Errorf("unexpected library layout or order for %q", tc.query)

@@ -58,3 +58,6 @@ document.addEventListener('click', event => {
   dialog.querySelector('img').src = link.href
   dialog.showModal()
 })
+
+const librarySort = document.querySelector('.libraryControls select')
+if (librarySort) librarySort.addEventListener('change', () => librarySort.form.requestSubmit())

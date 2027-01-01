@@ -579,17 +579,21 @@ h1{font-weight:500}
 .bookDetails dd{margin:0;font-weight:550}
 .bookDetails ul{list-style:none;padding:0;margin:0}
 .bookDetails li+li{margin-top:4px}
-.libraryControls,.libraryViews,.libraryControls label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.libraryControls,.libraryViews{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .libraryControls{margin:24px 0}
 .libraryViews{margin-right:auto;gap:0}
 .libraryViews .btn:first-child{border-radius:7px 0 0 7px}
 .libraryViews .btn:last-child{border-radius:0 7px 7px 0;margin-left:-1px}
 .libraryViews [aria-current]{background:var(--selected);color:var(--blue);border-color:var(--blue);z-index:1}
-.libraryControls select{font:inherit;color:inherit;padding:9px;border:1px solid #bec9ce;border-radius:7px;background:var(--surface)}
+.libraryControls .btn{width:42px;height:42px;padding:0}
+.libraryControls .uiIcon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.libraryControls a[aria-label^="Descending"] .uiIcon{transform:scaleY(-1)}
+.libraryControls select{height:42px;font:inherit;color:inherit;padding:9px;border:1px solid #bec9ce;border-radius:7px;background:var(--surface)}
 .libraryGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,45%),1fr));gap:26px 20px}
 .libraryGrid a{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
 .libraryGrid .cover{width:100%;margin-bottom:6px;border-radius:6px}
 .libraryGrid a:hover strong{color:var(--blue)}
+.libraryTable .cover{width:42px}
 .libraryTable td:nth-child(n+4){white-space:nowrap}
 .authorCard{display:flex;align-items:flex-start;gap:20px;padding:24px}
 .authorCard>div{min-width:0;overflow-wrap:anywhere}

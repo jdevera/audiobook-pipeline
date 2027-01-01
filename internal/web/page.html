@@ -77,26 +77,27 @@
 <div class="flex spread"><h1>Library</h1><a class="link" href="/check">Library check</a></div>
 <form class="libraryControls" action="/library">
 <div class="libraryViews">
-<a class="btn" href="?view=covers&amp;sort={{.Sort}}&amp;order={{.Order}}" {{if eq .View "covers"}}aria-current="page"{{end}}>Covers</a>
-<a class="btn" href="?view=table&amp;sort={{.Sort}}&amp;order={{.Order}}" {{if eq .View "table"}}aria-current="page"{{end}}>Table</a>
+<a class="btn" aria-label="Covers" title="Cover grid" href="?view=covers&amp;sort={{.Sort}}&amp;order={{.Order}}" {{if eq .View "covers"}}aria-current="page"{{end}}><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></a>
+<a class="btn" aria-label="Table" title="Table view" href="?view=table&amp;sort={{.Sort}}&amp;order={{.Order}}" {{if eq .View "table"}}aria-current="page"{{end}}><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></a>
 </div>
 <input type="hidden" name="view" value="{{.View}}">
-<label>Sort by <select name="sort">
+<input type="hidden" name="order" value="{{.Order}}">
+<select name="sort" aria-label="Sort by" title="Sort by">
 <option value="title" {{if eq .Sort "title"}}selected{{end}}>Title</option>
 <option value="author" {{if eq .Sort "author"}}selected{{end}}>Author</option>
 <option value="narrator" {{if eq .Sort "narrator"}}selected{{end}}>Narrator</option>
 <option value="release" {{if eq .Sort "release"}}selected{{end}}>Release date</option>
 <option value="duration" {{if eq .Sort "duration"}}selected{{end}}>Duration</option>
-</select></label>
-<select name="order" aria-label="Sort order"><option value="asc">Ascending</option><option value="desc" {{if eq .Order "desc"}}selected{{end}}>Descending</option></select>
-<button class="btn" type="submit">Sort</button>
+</select>
+<a class="btn" href="?view={{.View}}&amp;sort={{.Sort}}&amp;order={{if eq .Order "asc"}}desc{{else}}asc{{end}}" aria-label="{{if eq .Order "asc"}}Ascending. Switch to descending{{else}}Descending. Switch to ascending{{end}}" title="{{if eq .Order "asc"}}Ascending. Switch to descending{{else}}Descending. Switch to ascending{{end}}"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h7M4 12h5M4 18h3M17 4v16M12 15l5 5 5-5"/></svg></a>
+<noscript><button class="btn" type="submit">Sort</button></noscript>
 </form>
 {{if not .Shelf}}<p class="empty">No books in the library yet.</p>
 {{else if eq .View "table"}}
 <table class="dataTable libraryTable">
 <thead><tr><th>Title</th><th>Author</th><th>Narrator</th><th>Release date</th><th>Duration</th></tr></thead>
 <tbody>{{range .Shelf}}<tr>
-<td data-label="Title"><a class="stageName" href="/books/{{.ID}}?tab=details">{{.Title}}</a></td>
+<td data-label="Title"><a class="stageName" href="/books/{{.ID}}?tab=details"><img loading="lazy" class="cover" src="/books/{{.ID}}/cover" alt="">{{.Title}}</a></td>
 <td data-label="Author">{{.Author}}</td><td data-label="Narrator">{{.Narrator}}</td>
 <td data-label="Release date">{{.ReleaseDate}}</td><td data-label="Duration">{{if .Duration}}{{bookDuration .Duration}}{{end}}</td>
 </tr>{{end}}</tbody></table>
