@@ -19,6 +19,20 @@ import (
 	"github.com/jdevera/audiobook-pipeline/internal/store"
 )
 
+func TestBookDetailsRows(t *testing.T) {
+	w := httptest.NewRecorder()
+	doc := &book.Document{Details: &book.Details{
+		Language: "en", Publisher: "Recorded Books", ReleaseDate: "2018-03-29",
+		Cover: &book.Cover{Width: 2400, Height: 2400},
+	}}
+	render(w, data{Tab: "details", Detail: &service.Detail{Book: book.Book{ID: "test"}, Document: doc}})
+	for _, row := range []string{"Language</dt><dd>en", "Publisher</dt><dd>Recorded Books", "Release date</dt><dd>2018-03-29", "Cover</dt><dd>2400 × 2400 px"} {
+		if !strings.Contains(w.Body.String(), row) {
+			t.Errorf("missing details row %q", row)
+		}
+	}
+}
+
 func TestSavedRunSelection(t *testing.T) {
 	w := httptest.NewRecorder()
 	render(w, data{
@@ -264,7 +278,7 @@ func TestProposalPage(t *testing.T) {
 	path := "/books/" + b.ID
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
-	for _, want := range []string{"check the title", "<h1>Spin</h1>", "1h2m3s", "20×20", "Opening", path + "/cover", "Book pipeline", "Transform", "Chapters", "Publish", "Activity", "pipeline.json"} {
+	for _, want := range []string{"check the title", "<h1>Spin</h1>", "1h2m3s", "20 × 20 px", "Opening", path + "/cover", "Book pipeline", "Transform", "Chapters", "Publish", "Activity", "pipeline.json"} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Fatal(want)
 		}
