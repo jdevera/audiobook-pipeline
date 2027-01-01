@@ -6,9 +6,10 @@
 <body>
 <header><div><a class="brand" href="/"><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>abp</a>
 <nav>
-<a href="/" {{if and (not .Review) (not .Library)}}class="active"{{end}}><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13M3 12h8M3 18h16"/><circle cx="19" cy="6" r="2"/><circle cx="14" cy="12" r="2"/><circle cx="5" cy="18" r="2" fill="currentColor"/></svg>Pipeline</a>
+<a href="/" {{if and (not .Review) (not .Library) (ne .Tab "authors")}}class="active"{{end}}><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13M3 12h8M3 18h16"/><circle cx="19" cy="6" r="2"/><circle cx="14" cy="12" r="2"/><circle cx="5" cy="18" r="2" fill="currentColor"/></svg>Pipeline</a>
 <a href="/review" {{if .Review}}class="active"{{end}}><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg>Review</a>
 <a href="/library" {{if .Library}}class="active"{{end}}><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8 4v16M12 4v16M16 4l4 16"/></svg>Library</a>
+<a href="/authors" {{if eq .Tab "authors"}}class="active"{{end}}><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Authors</a>
 </nav><span class="worker">{{if .Status.Worker}}<i class="dot"></i>Worker running{{else}}Worker stopped{{end}}</span></div></header>
 <main>
 {{if .Detail}}
@@ -54,8 +55,23 @@
 <section class="reviewbox full"><h2>{{.Question.Question}}</h2><div id="review"></div></section>
 {{else if eq .Tab "details"}}<section id="details" class="section"><h2>Book details</h2></section>{{end}}
 {{if eq .Tab "pipeline"}}{{if .DetailsLabel}}<details class="full"><summary class="link">{{.DetailsLabel}}</summary>{{template "details" .}}</details>{{end}}{{else if eq .Tab "details"}}{{if .DetailsLabel}}{{template "details" .}}{{else}}<p>Book details will appear after Match.</p>{{end}}{{end}}
-<dialog id="coverDialog" aria-label="Book cover"><form method="dialog"><button aria-label="Close cover" autofocus><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form><img alt="Book cover"></dialog>
 <script type="application/json" id="data">{{.Payload}}</script>
+{{else if eq .Tab "authors"}}
+<h1>Authors</h1>
+{{range .Authors}}
+<article class="section panel authorCard">
+{{if .Photo}}<a data-cover href="/authors/{{.ID}}/photo"><img class="cover" loading="lazy" src="/authors/{{.ID}}/photo" alt="Photo of {{.Name}}"></a>{{end}}
+<div><h2>{{.Name}}</h2><small>{{.ID}}</small>
+<dl class="bookDetails">
+{{with .OtherNames}}<div class="keyvalue"><dt>Other names</dt><dd><ul role="list">{{range .}}<li>{{.}}</li>{{end}}</ul></dd></div>{{end}}
+{{with .ASIN}}<div class="keyvalue"><dt>Audible ID</dt><dd>{{.}}</dd></div>{{end}}
+{{with .Store}}<div class="keyvalue"><dt>Store</dt><dd>Audible {{.}}</dd></div>{{end}}
+{{if index .Corrected "photo"}}<div class="keyvalue"><dt>Photo</dt><dd>Photo added manually</dd></div>{{end}}
+{{range $field, $manual := .Corrected}}{{if and $manual (ne $field "photo")}}<div class="keyvalue"><dt>Manual edit</dt><dd>{{$field}}</dd></div>{{end}}{{end}}
+</dl>
+{{with .Bio}}<h3>Biography</h3><p class="bookDescription">{{.}}</p>{{end}}
+</div></article>
+{{else}}<p class="empty">No authors yet.</p>{{end}}
 {{else}}
 {{if .Library}}<div class="flex spread"><h1>Library</h1><a class="link" href="/check">Library check</a></div>{{else if .Review}}<h1>Review</h1>{{else}}<div class="flex spread"><h1>Pipeline</h1>{{if .All}}<a class="link" href="/">Active books</a>{{else}}<a class="link" href="/?all=true">All books</a>{{end}}</div>{{end}}
 {{if or .Library .All}}
@@ -71,6 +87,7 @@
 {{end}}
 {{if .Waiting}}<p class="info">{{.Waiting}}</p>{{end}}
 {{end}}
+{{if or .Detail (eq .Tab "authors")}}<dialog id="coverDialog" aria-label="Image preview"><form method="dialog"><button aria-label="Close cover" autofocus><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form><img alt="Image preview"></dialog>{{end}}
 </main></body></html>
 {{define "items"}}{{range .}}<div class="row"><div class="flex"><img loading="lazy" class="cover" src="/books/{{.ID}}/cover" alt=""><div class="title"><h3><a href="/books/{{.ID}}">{{.Title}}</a></h3><small>{{.ID}}</small></div></div>
 <div><div class="state {{if eq .State "needs_you"}}warn{{else if eq .State "running"}}blue{{end}}">{{.Stage}} <span>{{if eq .State "needs_you"}}Needs you{{else}}{{.State}}{{end}}</span></div><small>{{if .Progress}}{{.Progress}}{{else if or (eq .State "needs_you") (eq .State "failed")}}{{.LastLine}}{{else}}{{.Next}}{{end}}</small></div>
@@ -90,7 +107,17 @@
 {{with .Language}}<div class="keyvalue"><dt>Language</dt><dd>{{.}}</dd></div>{{end}}
 {{with .Publisher}}<div class="keyvalue"><dt>Publisher</dt><dd>{{.}}</dd></div>{{end}}
 {{with .ReleaseDate}}<div class="keyvalue"><dt>Release date</dt><dd>{{.}}</dd></div>{{end}}
-{{with .Cover}}{{if and .Width .Height}}<div class="keyvalue"><dt>Cover</dt><dd>{{.Width}} × {{.Height}} px</dd></div>{{end}}{{end}}
+{{$id := $.Detail.Book.ID}}
+{{$art := $.Files}}{{if $.Artwork.Run}}{{$art = $.Artwork}}{{end}}
+{{if or .Cover $art.Record.Covers}}
+<div class="keyvalue"><dt>Artwork</dt><dd class="coverstrip">
+{{with .Cover}}<a data-cover href="/books/{{$id}}/cover"><img class="cover" src="/books/{{$id}}/cover" alt="Current cover"><small>Cover{{if and .Width .Height}}<br>{{.Width}} × {{.Height}} px{{end}}</small></a>{{end}}
+{{range $i, $name := $art.Record.Covers}}
+{{$url := printf "/books/%s/covers/%d?run=%s" $id $i $art.Run}}
+<a data-cover href="{{$url}}"><img class="cover" src="{{$url}}" alt="{{$name}}" loading="lazy"><small>Saved</small></a>
+{{end}}
+</dd></div>
+{{end}}
 </dl>
 {{with .Description}}<h3>Description</h3><p class="bookDescription">{{.}}</p>{{end}}</div>{{end}}
 {{$doc := .}}{{with .FinalChapters}}{{if .List}}

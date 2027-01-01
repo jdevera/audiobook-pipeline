@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"image"
 	"image/png"
 	"net/http/httptest"
@@ -36,6 +37,48 @@ func TestBookChapterTable(t *testing.T) {
 	}
 }
 
+type authorList struct{ service.Service }
+
+func (authorList) WorkerActive(context.Context) (bool, error) { return true, nil }
+
+func (authorList) Authors(context.Context) ([]book.Author, error) {
+	return []book.Author{{ID: "btest", Name: "Alex Stone", Bio: "Writer", Photo: []byte{0xff, 0xd8, 0xff}, Corrected: map[string]bool{"photo": true}}}, nil
+}
+
+func TestAuthorsPage(t *testing.T) {
+	h := Handler(authorList{})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/authors", nil))
+	for _, want := range []string{"Alex Stone", "Writer", "Photo added manually", "/authors/btest/photo"} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/authors/btest/photo", nil))
+	if w.Header().Get("Content-Type") != "image/jpeg" {
+		t.Fatal("missing author photo")
+	}
+}
+
+type artworkHistory struct{ service.Artifacts }
+
+func (artworkHistory) History(_ context.Context, _ service.Detail, run string) (service.Files, error) {
+	return service.Files{Run: run, Record: history.Record{Covers: []string{"original.jpg"}}}, nil
+}
+
+func TestEarlierArtwork(t *testing.T) {
+	d := data{Tab: "details", Detail: &service.Detail{Book: book.Book{ID: "test", Status: book.Imported}},
+		Files: service.Files{Run: "edit", Runs: []history.Run{{ID: "edit"}, {ID: "original"}}}}
+	d.loadArtwork(context.Background(), artworkHistory{})
+	w := httptest.NewRecorder()
+	d.Detail.Document = &book.Document{Details: &book.Details{Title: "Spin"}}
+	render(w, d)
+	if !strings.Contains(w.Body.String(), "covers/0?run=original") || d.Files.Run != "edit" {
+		t.Fatal("expected earlier artwork without changing the selected run")
+	}
+}
+
 func TestBookDetailsRows(t *testing.T) {
 	w := httptest.NewRecorder()
 	doc := &book.Document{Audio: &book.Audio{Duration: 11010.64}, Details: &book.Details{
@@ -48,7 +91,13 @@ func TestBookDetailsRows(t *testing.T) {
 		Language: "en", Publisher: "Recorded Books", ReleaseDate: "2018-03-29",
 		Cover: &book.Cover{Width: 2400, Height: 2400},
 	}}
-	render(w, data{Tab: "details", Detail: &service.Detail{Book: book.Book{ID: "test"}, Document: doc}})
+	render(w, data{Tab: "details", Detail: &service.Detail{Book: book.Book{ID: "test"}, Document: doc},
+		Files: service.Files{Run: "saved", Record: history.Record{Covers: []string{"original.jpg", "edition.png"}}}})
+	for _, path := range []string{"cover", "covers/0?run=saved", "covers/1?run=saved"} {
+		if !strings.Contains(w.Body.String(), `<a data-cover href="/books/test/`+path+`"><img`) {
+			t.Errorf("missing artwork preview for %s", path)
+		}
+	}
 	if !strings.Contains(w.Body.String(), "Duration</dt><dd>3h 4m</dd>") || strings.Contains(w.Body.String(), "3h3m31s") {
 		t.Fatal("expected rounded duration only in the details rows")
 	}
@@ -57,7 +106,7 @@ func TestBookDetailsRows(t *testing.T) {
 		!strings.Contains(w.Body.String(), "<li>Sam Bell</li><li>Jo Lee</li>") {
 		t.Fatal("expected a labeled subtitle and one ordered narrator list")
 	}
-	for _, row := range []string{"Language</dt><dd>en", "Publisher</dt><dd>Recorded Books", "Release date</dt><dd>2018-03-29", "Cover</dt><dd>2400 × 2400 px"} {
+	for _, row := range []string{"Language</dt><dd>en", "Publisher</dt><dd>Recorded Books", "Release date</dt><dd>2018-03-29", "2400 × 2400 px"} {
 		if !strings.Contains(w.Body.String(), row) {
 			t.Errorf("missing details row %q", row)
 		}

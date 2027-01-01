@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"fmt"
 	"html/template"
@@ -75,13 +76,31 @@ type phase struct {
 type data struct {
 	Status                        service.Status
 	Books                         []service.Summary
+	Authors                       []book.Author
 	All, Library, Review, Refresh bool
 	Detail                        *service.Detail
 	Files                         service.Files
+	Artwork                       service.Files
 	Question                      review.Question
 	Phases                        []phase
 	Passed                        int
 	Current, Selected, Tab        string
+}
+
+func (d *data) loadArtwork(ctx context.Context, reader service.Artifacts) {
+	if d.Tab != "details" || d.Detail.Book.Status != book.Imported || len(d.Files.Record.Covers) > 0 {
+		return
+	}
+	for _, run := range d.Files.Runs {
+		if run.ID == d.Files.Run {
+			continue
+		}
+		files, err := reader.History(ctx, *d.Detail, run.ID)
+		if err == nil && len(files.Record.Covers) > 0 {
+			d.Artwork = files
+			return
+		}
+	}
 }
 
 func (d data) Waiting() string { return review.Waiting(d.Books) }
@@ -195,6 +214,36 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 			}
 		})
 	}
+	mux.HandleFunc("GET /authors", func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.Authors(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		active, err := s.WorkerActive(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		d := data{Tab: "authors", Authors: list}
+		d.Status.Worker = active
+		render(w, d)
+	})
+	mux.HandleFunc("GET /authors/{id}/photo", func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.Authors(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		for _, author := range list {
+			if author.ID == r.PathValue("id") && len(author.Photo) > 0 {
+				w.Header().Set("Cache-Control", "no-store")
+				serveImage(w, author.Photo, nil)
+				return
+			}
+		}
+		http.NotFound(w, r)
+	})
 	mux.HandleFunc("GET /books/{id}/cover", func(w http.ResponseWriter, r *http.Request) {
 		raw, err := s.Cover(r.Context(), r.PathValue("id"))
 		if e, ok := err.(*service.Error); ok && e.Code == "not_found" && e.Message == "no cover" {
@@ -284,6 +333,9 @@ func WithAPI(s service.Service, server http.Handler) http.Handler {
 			}
 		} else if detail.Document != nil {
 			d.Files.Record = history.Build(detail.Document, detail.Events, detail.Differences)
+		}
+		if reader, ok := s.(service.Artifacts); ok {
+			d.loadArtwork(ctx, reader)
 		}
 		if detail.Book.Status == book.NeedsApproval {
 			d.Question = review.Ask(detail, q.Get("all") == "true")

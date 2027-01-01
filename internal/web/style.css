@@ -579,6 +579,11 @@ h1{font-weight:500}
 .bookDetails dd{margin:0;font-weight:550}
 .bookDetails ul{list-style:none;padding:0;margin:0}
 .bookDetails li+li{margin-top:4px}
+.authorCard{display:flex;align-items:flex-start;gap:20px;padding:24px}
+.authorCard>div{min-width:0;overflow-wrap:anywhere}
+.authorCard .cover{width:96px}
+.authorCard .bookDetails:last-child{margin-bottom:0}
+@media(max-width:540px){.authorCard{display:block;padding:18px}.authorCard .cover{margin-bottom:14px}}
 .bookDescription{max-width:76ch;margin-top:8px;white-space:pre-line;overflow-wrap:anywhere}
 .savedRuns{justify-content:flex-start;flex-wrap:wrap}
 .savedRuns .link{border:1px solid var(--line);border-radius:7px;padding:6px 10px}
@@ -590,6 +595,9 @@ nav[aria-labelledby="runHeading"]+#files{margin-top:0}
 .coverstrip a{display:block;text-align:center}
 .coverstrip .cover{width:75px}
 .coverstrip small{font-size:13px}
+.bookDetails .coverstrip{margin:0;align-items:flex-start}
+.bookDetails .coverstrip a{display:grid;justify-items:center;gap:6px}
+.bookDetails .coverstrip a:hover .cover{outline:2px solid var(--blue)}
 .artifact{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:16px 0;gap:12px}
 .artifact .link{white-space:nowrap}
 .artifact:hover strong{color:var(--blue)}
