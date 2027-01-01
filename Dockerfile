@@ -1,4 +1,6 @@
-FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS tools
+FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS go-base
+
+FROM go-base AS tools
 WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends atomicparsley bzip2 autoconf automake libtool nasm xz-utils \
  && rm -rf /var/lib/apt/lists/*
@@ -88,7 +90,7 @@ RUN mkdir -p /whisper.cpp-notices \
  && cp whisper.cpp-${WHISPER}/LICENSE /whisper.cpp-notices/ \
  && find whisper.cpp-${WHISPER} -iname "license*" -type f -exec cp --parents -t /whisper.cpp-notices/ {} +
 
-FROM tools AS build
+FROM go-base AS build
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 WORKDIR /app
 COPY go.mod go.sum ./
@@ -114,7 +116,8 @@ FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b50
 RUN apt-get update && apt-get install -y --no-install-recommends atomicparsley ca-certificates busybox-static libgomp1 \
  && rm -rf /var/lib/apt/lists/* \
  && test -s /etc/ssl/certs/ca-certificates.crt
-COPY --from=build /usr/local/bin/abp /usr/local/bin/ffmpeg /usr/local/bin/ffprobe /usr/local/bin/mp4chaps /usr/local/bin/
+COPY --from=build /usr/local/bin/abp /usr/local/bin/
+COPY --from=tools /usr/local/bin/ffmpeg /usr/local/bin/ffprobe /usr/local/bin/mp4chaps /usr/local/bin/
 COPY --from=speech /usr/local/bin/parakeet-cli /usr/local/bin/
 COPY --from=tools /notices/ /usr/share/doc/abp/
 COPY --from=build /go-notices/ /usr/share/doc/abp/go-modules/
