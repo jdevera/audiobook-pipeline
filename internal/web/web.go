@@ -33,9 +33,16 @@ var ui string
 
 var view = template.Must(template.New("page").Funcs(template.FuncMap{
 	"duration":     duration,
-	"chapterMark":  review.ChapterMark,
+	"chapterMark":  detailsChapterMark,
 	"creditGroups": creditGroups,
 }).Parse(page))
+
+func detailsChapterMark(doc *book.Document, index int) review.Mark {
+	mark := review.ChapterMark(doc, index)
+	mark.Time, _, _ = strings.Cut(mark.Time, ".")
+	mark.Duration, _, _ = strings.Cut(mark.Duration, ".")
+	return mark
+}
 
 func creditGroups(credits []book.Credit) map[string][]string {
 	groups := make(map[string][]string)

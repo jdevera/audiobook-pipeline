@@ -29,7 +29,7 @@ func TestBookChapterTable(t *testing.T) {
 	}
 	w := httptest.NewRecorder()
 	render(w, data{Tab: "details", Detail: &service.Detail{Book: book.Book{ID: "test"}, Document: doc}})
-	for _, want := range []string{"<table", "00:00:15.250</td>", "00:00:50.250</td>", "Closing"} {
+	for _, want := range []string{"<table", "00:00:15</td>", "00:00:50</td>", "Closing"} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("missing chapter table content %q", want)
 		}
